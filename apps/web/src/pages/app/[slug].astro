@@ -57,7 +57,6 @@ const canonicalFullUrl = `${siteConfig.siteUrl}/app/${app.slug}/`;
   description={app.tldr}
   canonicalPath={`/app/${app.slug}/`}
   markdownTwinHref={markdownTwinHref}
-  activeOs={primaryOs}
   jsonLd={jsonLd}
   ogType="article"
 >
@@ -345,12 +344,12 @@ const canonicalFullUrl = `${siteConfig.siteUrl}/app/${app.slug}/`;
                   </caption>
                   <thead>
                     <tr>
-                      <th scope="col">{ui.colAppName}</th>
-                      <th scope="col">{ui.colPricing}</th>
-                      <th scope="col">{ui.colOpenSource}</th>
-                      <th scope="col">{ui.colAdFree}</th>
-                      <th scope="col">{ui.colPlatforms}</th>
-                      <th scope="col">{ui.colRating}</th>
+                      <th scope="col" class="whitespace-nowrap">{ui.colAppName}</th>
+                      <th scope="col" class="whitespace-nowrap">{ui.colPricing}</th>
+                      <th scope="col" class="whitespace-nowrap">{ui.colOpenSource}</th>
+                      <th scope="col" class="whitespace-nowrap">{ui.colAdFree}</th>
+                      <th scope="col" class="whitespace-nowrap">{ui.colPlatforms}</th>
+                      <th scope="col" class="whitespace-nowrap">{ui.colRating}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -358,28 +357,28 @@ const canonicalFullUrl = `${siteConfig.siteUrl}/app/${app.slug}/`;
                       const isCurrent = peer.slug === app.slug;
                       return (
                         <tr class={isCurrent ? 'bg-[#F9F9F9]' : ''}>
-                          <th scope="row">
+                          <th scope="row" class="whitespace-nowrap">
                             {isCurrent ? (
-                              <span>
-                                {peer.name}{' '}
-                                <span class="ml-1 rounded-full bg-[#242424] px-2 py-0.5 text-[10px] font-medium text-white">
+                              <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+                                <span>{peer.name}</span>
+                                <span class="rounded-full bg-[#242424] px-2 py-0.5 text-[10px] font-medium text-white whitespace-nowrap">
                                   {ui.alternativesCurrentBadge}
                                 </span>
                               </span>
                             ) : (
                               <a
                                 href={`/app/${peer.slug}/`}
-                                class="text-[#242424] underline decoration-[#E5E5E5] underline-offset-4 hover:decoration-[#242424]"
+                                class="whitespace-nowrap text-[#242424] underline decoration-[#E5E5E5] underline-offset-4 hover:decoration-[#242424]"
                               >
                                 {peer.name}
                               </a>
                             )}
                           </th>
-                          <td>{peer.pricingLabel}</td>
-                          <td>{peer.openSource ? ui.yesLabel : ui.noLabel}</td>
-                          <td>{peer.adFree ? ui.yesLabel : ui.noLabel}</td>
-                          <td>{peer.platforms.map(formatOsLabel).join(', ')}</td>
-                          <td class="font-mono">{peer.rating.toFixed(1)}</td>
+                          <td class="whitespace-nowrap">{peer.pricingLabel}</td>
+                          <td class="whitespace-nowrap">{peer.openSource ? ui.yesLabel : ui.noLabel}</td>
+                          <td class="whitespace-nowrap">{peer.adFree ? ui.yesLabel : ui.noLabel}</td>
+                          <td class="min-w-[140px]">{peer.platforms.map(formatOsLabel).join(', ')}</td>
+                          <td class="whitespace-nowrap font-mono">{peer.rating.toFixed(1)}</td>
                         </tr>
                       );
                     })}

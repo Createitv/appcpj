@@ -338,7 +338,7 @@ const DICTIONARIES: Record<SiteTarget, UiDictionary> = {
     headerVideosBtn: 'Videos',
     headerSubscribeBtn: 'Subscribe',
     headerAiIndexBtn: 'llms.txt',
-    searchPlaceholder: 'Search apps, tools, or alternatives...',
+    searchPlaceholder: 'Search apps, categories, or alternatives...',
     searchInPrefix: 'In',
     searchNoResults: 'No matching apps found. Try another keyword.',
     searchHint: 'Static Pagefind full-text index — fast and zero tracking.',
