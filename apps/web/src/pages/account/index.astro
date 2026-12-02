@@ -17,6 +17,11 @@ const copy = isCn
       emailUnbound: '未绑定邮箱',
       wechatBound: '已绑定微信',
       wechatUnbound: '未绑定微信',
+      googleBound: '已绑定 Google',
+      googleUnbound: '未绑定 Google',
+      githubBound: '已绑定 GitHub',
+      githubUnbound: '未绑定 GitHub',
+      bindNowBtn: '去绑定',
       signOutBtn: '退出登录',
       tabLikes: '我赞过的内容',
       tabSubmissions: '我的推荐投稿',
@@ -67,6 +72,11 @@ const copy = isCn
       emailUnbound: 'No email linked',
       wechatBound: 'WeChat linked',
       wechatUnbound: 'WeChat not linked',
+      googleBound: 'Google linked',
+      googleUnbound: 'Google not linked',
+      githubBound: 'GitHub linked',
+      githubUnbound: 'GitHub not linked',
+      bindNowBtn: 'Bind',
       signOutBtn: 'Sign out',
       tabLikes: 'Liked Content',
       tabSubmissions: 'My Submissions',
@@ -111,7 +121,7 @@ const copy = isCn
   title={copy.pageTitle}
   description={copy.pageDesc}
   canonicalPath="/account/"
-  robots="noindex, nofollow"
+  robots="noindex, follow"
 >
   <div
     class="mx-auto max-w-[760px] px-4 pb-20 pt-8 sm:px-6"
@@ -297,23 +307,64 @@ const copy = isCn
 
       <!-- TAB 4: Security & Devices -->
       <section data-acct-panel="security" class="hidden space-y-10 pt-6">
-        <!-- Account Bindings -->
+        <!-- Account Bindings (4 Channels: Email · Google · GitHub · WeChat) -->
         <div>
           <h2 class="text-[17px] font-bold text-[#242424]">{copy.securityBindingsTitle}</h2>
           <div class="mt-3 divide-y divide-[#F2F2F2] rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] px-4">
             <div class="flex items-center justify-between gap-4 py-3.5 text-[14px]">
               <div>
-                <div class="font-medium text-[#242424]">Email</div>
+                <div class="font-medium text-[#242424]">{isCn ? '邮箱账号 (Email)' : 'Email'}</div>
                 <div id="acct-sec-email" class="mt-0.5 font-mono text-[12px] text-[#6B6B6B]">-</div>
               </div>
               <span id="acct-sec-email-badge" class="rounded-full bg-white px-2.5 py-0.5 text-[12px] text-[#6B6B6B] ring-1 ring-[#E5E5E5]">-</span>
             </div>
             <div class="flex items-center justify-between gap-4 py-3.5 text-[14px]">
               <div>
-                <div class="font-medium text-[#242424]">WeChat</div>
+                <div class="font-medium text-[#242424]">Google</div>
+                <div id="acct-sec-google" class="mt-0.5 text-[12px] text-[#6B6B6B]">-</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="acct-sec-google-badge" class="rounded-full bg-white px-2.5 py-0.5 text-[12px] text-[#6B6B6B] ring-1 ring-[#E5E5E5]">-</span>
+                <a
+                  id="acct-bind-google-btn"
+                  href="/api/auth/google/start?bind=1&returnTo=%2Faccount%2F%23security"
+                  class="hidden rounded-full border border-[#242424] bg-white px-3 py-1 text-[12px] font-medium text-[#242424] transition-colors hover:bg-[#242424] hover:text-white"
+                >
+                  {copy.bindNowBtn}
+                </a>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-4 py-3.5 text-[14px]">
+              <div>
+                <div class="font-medium text-[#242424]">GitHub</div>
+                <div id="acct-sec-github" class="mt-0.5 font-mono text-[12px] text-[#6B6B6B]">-</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="acct-sec-github-badge" class="rounded-full bg-white px-2.5 py-0.5 text-[12px] text-[#6B6B6B] ring-1 ring-[#E5E5E5]">-</span>
+                <button
+                  type="button"
+                  id="acct-bind-github-btn"
+                  class="hidden cursor-pointer rounded-full border border-[#242424] bg-white px-3 py-1 text-[12px] font-medium text-[#242424] transition-colors hover:bg-[#242424] hover:text-white"
+                >
+                  {copy.bindNowBtn}
+                </button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-4 py-3.5 text-[14px]">
+              <div>
+                <div class="font-medium text-[#242424]">{isCn ? '微信 (WeChat)' : 'WeChat'}</div>
                 <div id="acct-sec-wechat" class="mt-0.5 text-[12px] text-[#6B6B6B]">-</div>
               </div>
-              <span id="acct-sec-wechat-badge" class="rounded-full bg-white px-2.5 py-0.5 text-[12px] text-[#6B6B6B] ring-1 ring-[#E5E5E5]">-</span>
+              <div class="flex items-center gap-2">
+                <span id="acct-sec-wechat-badge" class="rounded-full bg-white px-2.5 py-0.5 text-[12px] text-[#6B6B6B] ring-1 ring-[#E5E5E5]">-</span>
+                <button
+                  type="button"
+                  id="acct-bind-wechat-btn"
+                  class="hidden cursor-pointer rounded-full border border-[#242424] bg-white px-3 py-1 text-[12px] font-medium text-[#242424] transition-colors hover:bg-[#242424] hover:text-white"
+                >
+                  {copy.bindNowBtn}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -503,9 +554,24 @@ const copy = isCn
         guestEl?.classList.add('hidden');
         mainEl?.classList.remove('hidden');
 
-        if (avatarEl) avatarEl.textContent = (member.displayName || 'M').slice(0, 1).toUpperCase();
+        if (avatarEl) {
+          if (member.avatarUrl && /^https?:\/\//i.test(member.avatarUrl)) {
+            avatarEl.innerHTML = '';
+            const img = document.createElement('img');
+            img.src = member.avatarUrl;
+            img.alt = member.displayName || 'Member';
+            img.referrerPolicy = 'no-referrer';
+            img.className = 'h-14 w-14 rounded-full object-cover';
+            avatarEl.appendChild(img);
+          } else {
+            avatarEl.textContent = (member.displayName || 'M').slice(0, 1).toUpperCase();
+          }
+        }
         if (nameEl) nameEl.textContent = member.displayName || 'Member';
-        if (emailMetaEl) emailMetaEl.textContent = member.email || copy.emailUnbound || '';
+        if (emailMetaEl) {
+          emailMetaEl.textContent =
+            member.email || (member.githubLogin ? `@${member.githubLogin}` : copy.emailUnbound || '');
+        }
         verifiedPill?.classList.toggle('hidden', !member.emailVerified);
         wechatPill?.classList.toggle('hidden', !member.hasWechat);
         if (joinedMetaEl) {
@@ -525,8 +591,16 @@ const copy = isCn
 
         const secEmail = document.getElementById('acct-sec-email');
         const secEmailBadge = document.getElementById('acct-sec-email-badge');
+        const secGoogle = document.getElementById('acct-sec-google');
+        const secGoogleBadge = document.getElementById('acct-sec-google-badge');
+        const bindGoogleBtn = document.getElementById('acct-bind-google-btn');
+        const secGithub = document.getElementById('acct-sec-github');
+        const secGithubBadge = document.getElementById('acct-sec-github-badge');
+        const bindGithubBtn = document.getElementById('acct-bind-github-btn');
         const secWechat = document.getElementById('acct-sec-wechat');
         const secWechatBadge = document.getElementById('acct-sec-wechat-badge');
+        const bindWechatBtn = document.getElementById('acct-bind-wechat-btn');
+
         if (secEmail) secEmail.textContent = member.email || copy.emailUnbound;
         if (secEmailBadge) {
           secEmailBadge.textContent = member.email
@@ -535,12 +609,27 @@ const copy = isCn
               : copy.emailBound
             : copy.emailUnbound;
         }
+        if (secGoogle) secGoogle.textContent = member.hasGoogle ? copy.googleBound : copy.googleUnbound;
+        if (secGoogleBadge) secGoogleBadge.textContent = member.hasGoogle ? copy.googleBound : copy.googleUnbound;
+        bindGoogleBtn?.classList.toggle('hidden', Boolean(member.hasGoogle));
+
+        if (secGithub) {
+          secGithub.textContent = member.hasGithub
+            ? member.githubLogin
+              ? `@${member.githubLogin}`
+              : copy.githubBound
+            : copy.githubUnbound;
+        }
+        if (secGithubBadge) secGithubBadge.textContent = member.hasGithub ? copy.githubBound : copy.githubUnbound;
+        bindGithubBtn?.classList.toggle('hidden', Boolean(member.hasGithub));
+
         if (secWechat) {
           secWechat.textContent = member.hasWechat ? copy.wechatBound : copy.wechatUnbound;
         }
         if (secWechatBadge) {
           secWechatBadge.textContent = member.hasWechat ? copy.wechatBound : copy.wechatUnbound;
         }
+        bindWechatBtn?.classList.toggle('hidden', Boolean(member.hasWechat));
 
         if (pwHeading) {
           pwHeading.textContent = member.hasPassword
@@ -710,6 +799,20 @@ const copy = isCn
             loadActivity();
           }
         } catch {}
+      });
+
+      document.getElementById('acct-bind-github-btn')?.addEventListener('click', () => {
+        if (window.__apAuth && typeof window.__apAuth.startGithubBind === 'function') {
+          window.__apAuth.startGithubBind();
+        } else {
+          window.location.href = '/api/auth/github/start?bind=1&returnTo=%2Faccount%2F%23security';
+        }
+      });
+
+      document.getElementById('acct-bind-wechat-btn')?.addEventListener('click', () => {
+        if (window.__apAuth && typeof window.__apAuth.openModal === 'function') {
+          window.__apAuth.openModal({ tab: 'wechat', redirectTo: '/account/#security' });
+        }
       });
 
       document.getElementById('acct-logout-btn')?.addEventListener('click', async () => {

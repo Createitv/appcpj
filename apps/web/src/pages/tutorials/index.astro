@@ -53,7 +53,9 @@ const jsonLd = buildTutorialHubGraph(
 <BaseLayout
   title={pageTitle}
   description={pageDescription}
+  keywords={isCn ? ['软件视频教程', 'Obsidian教程', 'Windows装机教程', 'macOS效率教程', '开源软件教程'] : ['software video courses', 'Obsidian tutorial', 'open source workflows']}
   canonicalPath="/tutorials/"
+  markdownTwinHref="/tutorials.md"
   jsonLd={jsonLd}
   hideFooter
 >

@@ -50,6 +50,16 @@ const copy = isCn
       wechatUnconfiguredTitle: '微信开放平台授权暂未开启',
       wechatUnconfiguredBody: '生产环境尚未配置微信开放平台 AppID，推荐直接使用「邮箱账号」注册或登录，功能完全一致。',
       switchToEmailRegister: '前往邮箱注册 / 登录',
+      googleBtn: '使用 Google 账号登录',
+      githubBtn: '使用 GitHub 账号登录',
+      oauthDivider: '或使用邮箱 / 微信登录',
+      ghDeviceTitle: 'GitHub 设备授权登录',
+      ghDeviceHint: '复制下方 8 位验证码，在弹出的 GitHub 官方验证页粘贴并确认授权，本窗口将自动完成登录：',
+      ghDeviceCopy: '复制验证码',
+      ghDeviceCopied: '已复制',
+      ghDeviceOpen: '打开 GitHub 验证页 ↗',
+      ghDeviceWaiting: '正在等待 GitHub 确认授权…',
+      ghDeviceCancel: '取消',
     }
   : {
       dialogLabel: 'Sign in or create an App Picks account',
@@ -97,6 +107,16 @@ const copy = isCn
       wechatUnconfiguredTitle: 'WeChat QR is not enabled yet',
       wechatUnconfiguredBody: 'WeChat Open Platform credentials are not configured in production. Please use email sign-in or registration instead.',
       switchToEmailRegister: 'Use email sign-in / sign-up',
+      googleBtn: 'Continue with Google',
+      githubBtn: 'Continue with GitHub',
+      oauthDivider: 'or continue with email',
+      ghDeviceTitle: 'GitHub Device Sign-In',
+      ghDeviceHint: 'Copy the 8-character code below and paste it on GitHub to authorize. This window will sign you in automatically:',
+      ghDeviceCopy: 'Copy code',
+      ghDeviceCopied: 'Copied',
+      ghDeviceOpen: 'Open GitHub Verification ↗',
+      ghDeviceWaiting: 'Waiting for GitHub authorization…',
+      ghDeviceCancel: 'Cancel',
     };
 ---
 
@@ -126,6 +146,85 @@ const copy = isCn
       <p class="mt-2 text-[13px] leading-[20px] text-[#6B6B6B]">
         {copy.subtitle}
       </p>
+    </div>
+
+    <!-- Social OAuth Quick Buttons (Google + GitHub) -->
+    <div id="ap-oauth-buttons-wrap" class="mt-5 hidden space-y-2.5">
+      <button
+        type="button"
+        id="ap-oauth-google-btn"
+        class="hidden w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-[#E5E5E5] bg-white px-4 py-2.5 text-[14px] font-medium text-[#242424] transition-colors hover:border-[#242424] hover:bg-[#F9F9F9]"
+      >
+        <svg class="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
+          <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z" />
+          <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z" />
+          <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z" />
+        </svg>
+        <span>{copy.googleBtn}</span>
+      </button>
+
+      <button
+        type="button"
+        id="ap-oauth-github-btn"
+        class="hidden w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-[#E5E5E5] bg-white px-4 py-2.5 text-[14px] font-medium text-[#242424] transition-colors hover:border-[#242424] hover:bg-[#F9F9F9]"
+      >
+        <svg class="h-[18px] w-[18px] shrink-0 text-[#242424]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z" />
+        </svg>
+        <span>{copy.githubBtn}</span>
+      </button>
+
+      <!-- GitHub Official Device Flow Box (inline crisp Medium paper panel) -->
+      <div
+        id="ap-gh-device-box"
+        class="hidden rounded-[6px] border border-[#E5E5E5] bg-[#F9F9F9] p-4 text-center"
+      >
+        <div class="text-[14px] font-bold text-[#242424]">{copy.ghDeviceTitle}</div>
+        <p class="mt-1.5 text-[12px] leading-[18px] text-[#6B6B6B]">{copy.ghDeviceHint}</p>
+        <div class="mt-3 flex items-center justify-center gap-2">
+          <code
+            id="ap-gh-device-code"
+            class="rounded-[4px] border border-[#E5E5E5] bg-white px-4 py-2 font-mono text-[20px] font-bold tracking-[0.18em] text-[#242424]"
+          >
+            ----
+          </code>
+          <button
+            type="button"
+            id="ap-gh-device-copy-btn"
+            class="cursor-pointer rounded-full border border-[#242424] bg-white px-3.5 py-2 text-[12px] font-medium text-[#242424] transition-colors hover:bg-[#242424] hover:text-white"
+          >
+            {copy.ghDeviceCopy}
+          </button>
+        </div>
+        <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+          <a
+            id="ap-gh-device-link"
+            href="https://github.com/login/device"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center rounded-full bg-[#242424] px-4 py-1.5 text-[12px] font-medium text-white hover:bg-[#191919]"
+          >
+            {copy.ghDeviceOpen}
+          </a>
+          <button
+            type="button"
+            id="ap-gh-device-cancel-btn"
+            class="cursor-pointer rounded-full border border-[#E5E5E5] bg-white px-3.5 py-1.5 text-[12px] text-[#6B6B6B] hover:border-[#242424] hover:text-[#242424]"
+          >
+            {copy.ghDeviceCancel}
+          </button>
+        </div>
+        <div id="ap-gh-device-status" class="mt-2.5 text-[12px] text-[#6B6B6B]">
+          {copy.ghDeviceWaiting}
+        </div>
+      </div>
+
+      <div class="relative flex items-center py-1.5">
+        <div class="flex-1 border-t border-[#F2F2F2]"></div>
+        <span class="px-3 text-[12px] text-[#6B6B6B]">{copy.oauthDivider}</span>
+        <div class="flex-1 border-t border-[#F2F2F2]"></div>
+      </div>
     </div>
 
     <!-- Clean Medium Tab Switcher -->
@@ -540,15 +639,39 @@ const copy = isCn
     const wxDevBox = document.getElementById('ap-wechat-dev-box');
     const wxUnconfBox = document.getElementById('ap-wechat-unconfigured-box');
 
+    const oauthWrap = document.getElementById('ap-oauth-buttons-wrap');
+    const googleBtn = document.getElementById('ap-oauth-google-btn');
+    const githubBtn = document.getElementById('ap-oauth-github-btn');
+    const ghDeviceBox = document.getElementById('ap-gh-device-box');
+    const ghDeviceCodeEl = document.getElementById('ap-gh-device-code');
+    const ghDeviceCopyBtn = document.getElementById('ap-gh-device-copy-btn');
+    const ghDeviceLinkEl = document.getElementById('ap-gh-device-link');
+    const ghDeviceCancelBtn = document.getElementById('ap-gh-device-cancel-btn');
+    const ghDeviceStatusEl = document.getElementById('ap-gh-device-status');
+
     let currentMember = null;
     let providers = {
       emailPassword: true,
       emailOtp: false,
       wechatQr: false,
       wechatConfigured: false,
+      google: false,
+      github: false,
+      githubMode: 'none',
     };
     let providersLoaded = false;
     let pendingRedirect = null;
+    let ghDevicePollTimer = null;
+    let ghDeviceActive = false;
+
+    function stopGithubDeviceFlow() {
+      ghDeviceActive = false;
+      if (ghDevicePollTimer) {
+        clearTimeout(ghDevicePollTimer);
+        ghDevicePollTimer = null;
+      }
+      ghDeviceBox?.classList.add('hidden');
+    }
 
     const encoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
 
@@ -646,10 +769,24 @@ const copy = isCn
             emailOtp: Boolean(data.emailOtp),
             wechatQr: Boolean(data.wechatQr),
             wechatConfigured: Boolean(data.wechatConfigured),
+            google: Boolean(data.google),
+            github: Boolean(data.github),
+            githubMode: data.githubMode || 'none',
           };
           providersLoaded = true;
         }
       } catch {}
+
+      const hasSocial = providers.google || providers.github;
+      oauthWrap?.classList.toggle('hidden', !hasSocial);
+      if (googleBtn) {
+        googleBtn.classList.toggle('hidden', !providers.google);
+        googleBtn.classList.toggle('flex', providers.google);
+      }
+      if (githubBtn) {
+        githubBtn.classList.toggle('hidden', !providers.github);
+        githubBtn.classList.toggle('flex', providers.github);
+      }
 
       otpToggleRow?.classList.toggle('hidden', !providers.emailOtp);
       if (providers.wechatConfigured) {
@@ -699,12 +836,14 @@ const copy = isCn
     }
 
     function closeModal() {
+      stopGithubDeviceFlow();
       modal.classList.add('hidden');
       modal.classList.remove('flex');
       clearAlert();
     }
 
     function finishAuth(member) {
+      stopGithubDeviceFlow();
       broadcastMember(member);
       closeModal();
       if (pendingRedirect) {
@@ -714,12 +853,105 @@ const copy = isCn
       }
     }
 
+    async function startGithubAuth(isBind) {
+      clearAlert();
+      const loaded = await loadProviders();
+      const returnTo = pendingRedirect || (window.location.pathname + window.location.search);
+      if (loaded.githubMode === 'redirect') {
+        const bindParam = isBind ? '&bind=1' : '';
+        window.location.href = `/api/auth/github/start?returnTo=${encodeURIComponent(returnTo)}${bindParam}`;
+        return;
+      }
+      if (loaded.githubMode !== 'device') {
+        showAlert(copy.networkError || 'GitHub OAuth unavailable', 'error');
+        return;
+      }
+
+      stopGithubDeviceFlow();
+      try {
+        const res = await fetch('/api/auth/github/device/start', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ bind: Boolean(isBind) }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok || !data.userCode || !data.pollToken) {
+          showAlert((data && data.error) || copy.networkError, 'error');
+          return;
+        }
+
+        if (ghDeviceCodeEl) ghDeviceCodeEl.textContent = data.userCode;
+        if (ghDeviceLinkEl) ghDeviceLinkEl.setAttribute('href', data.verificationUri || 'https://github.com/login/device');
+        if (ghDeviceStatusEl) ghDeviceStatusEl.textContent = copy.ghDeviceWaiting || 'Waiting...';
+        ghDeviceBox?.classList.remove('hidden');
+
+        // Copy code best-effort & open centered popup window
+        try {
+          await navigator.clipboard.writeText(data.userCode);
+        } catch {}
+        try {
+          const w = 540;
+          const h = 680;
+          const left = Math.max(0, Math.round((window.screen.width - w) / 2));
+          const top = Math.max(0, Math.round((window.screen.height - h) / 2));
+          window.open(
+            data.verificationUri || 'https://github.com/login/device',
+            'ap-github-device',
+            `width=${w},height=${h},left=${left},top=${top},noopener,noreferrer`,
+          );
+        } catch {}
+
+        ghDeviceActive = true;
+        let intervalMs = Math.max(5, Number(data.interval || 5)) * 1000;
+        const pollToken = data.pollToken;
+
+        const schedulePoll = () => {
+          if (!ghDeviceActive) return;
+          ghDevicePollTimer = setTimeout(async () => {
+            if (!ghDeviceActive) return;
+            try {
+              const pRes = await fetch('/api/auth/github/device/poll', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pollToken }),
+              });
+              const pData = await pRes.json().catch(() => null);
+              if (!ghDeviceActive) return;
+              if (pRes.ok && pData && pData.ok) {
+                if (pData.status === 'authenticated' && pData.member) {
+                  finishAuth(pData.member);
+                  return;
+                }
+                if (pData.slowDown) intervalMs += 5000;
+                schedulePoll();
+                return;
+              }
+              stopGithubDeviceFlow();
+              showAlert((pData && pData.error) || copy.networkError, 'error');
+            } catch {
+              if (ghDeviceActive) schedulePoll();
+            }
+          }, intervalMs);
+        };
+        schedulePoll();
+      } catch {
+        showAlert(copy.networkError, 'error');
+      }
+    }
+
     // Expose global auth API
     window.__apAuth = {
       getMember: () => currentMember,
       refresh: refreshSession,
       openModal,
       closeModal,
+      getProviders: loadProviders,
+      startGithubBind: () => {
+        openModal({ tab: 'login' });
+        startGithubAuth(true);
+      },
       logout: async (opts) => {
         try {
           await fetch('/api/auth/logout', {
@@ -1092,6 +1324,48 @@ const copy = isCn
         showAlert(copy.networkError, 'error');
       }
     });
+
+    // Google & GitHub OAuth button handlers
+    googleBtn?.addEventListener('click', () => {
+      const returnTo = pendingRedirect || (window.location.pathname + window.location.search);
+      window.location.href = `/api/auth/google/start?returnTo=${encodeURIComponent(returnTo)}`;
+    });
+
+    githubBtn?.addEventListener('click', () => {
+      startGithubAuth(false);
+    });
+
+    ghDeviceCopyBtn?.addEventListener('click', async () => {
+      const code = (ghDeviceCodeEl?.textContent || '').trim();
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        ghDeviceCopyBtn.textContent = copy.ghDeviceCopied || 'Copied';
+        setTimeout(() => {
+          ghDeviceCopyBtn.textContent = copy.ghDeviceCopy || 'Copy';
+        }, 1600);
+      } catch {}
+    });
+
+    ghDeviceCancelBtn?.addEventListener('click', () => {
+      stopGithubDeviceFlow();
+    });
+
+    // Surface OAuth callback errors cleanly if redirected with ?authError=
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const authError = params.get('authError');
+      if (authError) {
+        params.delete('authError');
+        const nextUrl =
+          window.location.pathname +
+          (params.toString() ? `?${params.toString()}` : '') +
+          window.location.hash;
+        window.history.replaceState(null, '', nextUrl);
+        openModal({ tab: 'login' });
+        showAlert(authError, 'error');
+      }
+    } catch {}
 
     // Initial session hydration
     refreshSession();

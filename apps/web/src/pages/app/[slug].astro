@@ -63,10 +63,19 @@ const canonicalFullUrl = `${siteConfig.siteUrl}/app/${app.slug}/`;
 <BaseLayout
   title={`${app.name}${isCn ? '：' : ' — '}${app.subtitle}`}
   description={app.tldr}
+  keywords={
+    isCn
+      ? [app.name, `${app.name}下载`, `${app.name}评测`, category?.name ?? app.categorySlug, ...app.platforms.map(formatOsLabel), ...app.tags]
+      : [app.name, `${app.name} review`, `${app.name} download`, category?.name ?? app.categorySlug, ...app.platforms.map(formatOsLabel), ...app.tags]
+  }
   canonicalPath={`/app/${app.slug}/`}
   markdownTwinHref={markdownTwinHref}
   jsonLd={jsonLd}
   ogType="article"
+  publishedTime={app.publishedAt}
+  modifiedTime={app.updatedAt}
+  articleSection={category?.name ?? app.categorySlug}
+  articleTags={app.tags}
 >
   <div class="mx-auto max-w-[1160px] px-4 pb-16 pt-8 sm:px-6">
     <div class="relative flex justify-center xl:gap-14">

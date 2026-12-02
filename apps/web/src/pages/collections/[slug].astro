@@ -47,7 +47,9 @@ const jsonLd = buildListPageGraph(
 <BaseLayout
   title={topic.title}
   description={topic.tldr}
+  keywords={[topic.badge, topic.title, ...topicApps.slice(0, 6).map((a) => a.name)]}
   canonicalPath={`/collections/${topic.slug}/`}
+  markdownTwinHref={`/collections/${topic.slug}.md`}
   jsonLd={jsonLd}
   hideFooter
 >

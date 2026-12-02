@@ -17,7 +17,8 @@
     "build:global": "pnpm --filter @app-picks/web build:global",
     "preview": "pnpm --filter @app-picks/web preview",
     "typecheck": "pnpm --filter @app-picks/shared typecheck && pnpm --filter @app-picks/cms typecheck && pnpm --filter @app-picks/web typecheck",
-    "seo:push": "node scripts/seo-push.mjs"
+    "seo:push": "node scripts/seo-push.mjs",
+    "ingest:github": "node scripts/ingest-github.mjs"
   },
   "devDependencies": {
     "typescript": "^5.8.3"

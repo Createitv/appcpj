@@ -15,5 +15,7 @@ export function isAlternativesIndexable(alternativesCount: number): boolean {
 }
 
 export function getRobotsContent(indexable: boolean): string {
-  return indexable ? 'index, follow' : 'noindex, follow';
+  return indexable
+    ? 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1'
+    : 'noindex, follow';
 }

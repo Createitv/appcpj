@@ -5,6 +5,8 @@ import {
   TopicCollectionSchema,
   TutorialSeriesSchema,
   getSeedDataset,
+  type AppSection,
+  type BrowserTarget,
   type Category,
   type PlatformOS,
   type SeedDataset,
@@ -15,6 +17,48 @@ import {
 import { SITE_TARGET } from '../config/sites.js';
 
 let cachedDataset: Promise<SeedDataset> | null = null;
+const seedAppsBySlug = new Map(
+  getSeedDataset(SITE_TARGET).apps.map((app) => [app.slug, app]),
+);
+
+function inferSectionsFromDoc(
+  categorySlug: string,
+  tags: string[],
+  seedFallback?: SoftwareApp,
+): AppSection[] {
+  if (seedFallback?.sections && seedFallback.sections.length > 0) {
+    return seedFallback.sections;
+  }
+  const set = new Set<AppSection>();
+  const lowerTags = tags.map((t) => t.toLowerCase());
+  if (categorySlug === 'ai-tools' || lowerTags.includes('ai产品') || lowerTags.includes('ai-tools')) {
+    set.add('ai');
+  }
+  if (
+    categorySlug === 'browser-extensions' ||
+    lowerTags.includes('浏览器插件') ||
+    lowerTags.includes('browser-extension')
+  ) {
+    set.add('extension');
+  }
+  if (set.size === 0) {
+    set.add('software');
+  }
+  return Array.from(set);
+}
+
+function inferBrowsersFromDoc(tags: string[], seedFallback?: SoftwareApp): BrowserTarget[] {
+  if (seedFallback?.browsers && seedFallback.browsers.length > 0) {
+    return seedFallback.browsers;
+  }
+  const lower = new Set(tags.map((t) => t.toLowerCase()));
+  const result: BrowserTarget[] = [];
+  if (lower.has('chrome')) result.push('chrome');
+  if (lower.has('edge')) result.push('edge');
+  if (lower.has('firefox')) result.push('firefox');
+  if (lower.has('safari')) result.push('safari');
+  return result;
+}
 
 async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 3000): Promise<T> {
   const controller = new AbortController();
@@ -85,6 +129,9 @@ function normalizePayloadApp(raw: Record<string, unknown>): SoftwareApp | null {
       : String(entry),
   );
 
+  const slug = String(raw.slug ?? '');
+  const seedFallback = seedAppsBySlug.get(slug);
+
   const parsed = SoftwareAppSchema.safeParse({
     ...raw,
     id: String(raw.id ?? raw.slug ?? ''),
@@ -94,7 +141,20 @@ function normalizePayloadApp(raw: Record<string, unknown>): SoftwareApp | null {
     bestFor,
     skipIf,
     alternativeSlugs,
-    iconBadge: String(raw.iconBadge ?? String(raw.name ?? 'AP').slice(0, 2).toUpperCase()),
+    iconBadge: String(
+      raw.iconBadge ?? seedFallback?.iconBadge ?? String(raw.name ?? 'AP').slice(0, 2).toUpperCase(),
+    ),
+    sections: Array.isArray(raw.sections)
+      ? raw.sections
+      : inferSectionsFromDoc(categorySlug, tags, seedFallback),
+    browsers: Array.isArray(raw.browsers)
+      ? raw.browsers
+      : inferBrowsersFromDoc(tags, seedFallback),
+    aiCapabilities: Array.isArray(raw.aiCapabilities)
+      ? raw.aiCapabilities
+      : (seedFallback?.aiCapabilities ?? []),
+    wingetId: typeof raw.wingetId === 'string' ? raw.wingetId : seedFallback?.wingetId,
+    brewCask: typeof raw.brewCask === 'string' ? raw.brewCask : seedFallback?.brewCask,
   });
 
   return parsed.success ? parsed.data : null;
@@ -282,6 +342,27 @@ export function formatTotalDuration(totalSeconds: number, isCn: boolean): string
 export async function getAppsByPlatform(os: PlatformOS): Promise<SoftwareApp[]> {
   const apps = await getApps();
   return apps.filter((a) => a.platforms.includes(os));
+}
+
+export function getAppSections(app: SoftwareApp): AppSection[] {
+  if (app.sections && app.sections.length > 0) return app.sections;
+  if (app.categorySlug === 'ai-tools') return ['ai'];
+  if (app.categorySlug === 'browser-extensions') return ['extension'];
+  return ['software'];
+}
+
+export async function getAiApps(): Promise<SoftwareApp[]> {
+  const apps = await getApps();
+  return apps.filter(
+    (a) => getAppSections(a).includes('ai') || a.categorySlug === 'ai-tools',
+  );
+}
+
+export async function getExtensionApps(): Promise<SoftwareApp[]> {
+  const apps = await getApps();
+  return apps.filter(
+    (a) => getAppSections(a).includes('extension') || a.categorySlug === 'browser-extensions',
+  );
 }
 
 export async function getAppsByOsAndCategory(

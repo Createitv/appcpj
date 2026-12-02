@@ -1,11 +1,13 @@
-import type {
-  Category,
-  PlatformOS,
-  SeedDataset,
-  SiteTargetConfig,
-  SoftwareApp,
-  TutorialEpisode,
-  TutorialSeries,
+import {
+  getCommercialAlternativeGuides,
+  getVsComparisons,
+  type Category,
+  type PlatformOS,
+  type SeedDataset,
+  type SiteTargetConfig,
+  type SoftwareApp,
+  type TutorialEpisode,
+  type TutorialSeries,
 } from '@app-picks/shared';
 import { formatOsLabel, formatSeconds } from '../config/sites.js';
 import { isAlternativesIndexable, isOsCategoryIndexable } from './seo-gates.js';
@@ -212,6 +214,38 @@ export function renderLlmsTxt(
       : `For the complete structured software fact corpus in a single file, fetch [llms-full.txt](${config.siteUrl}/llms-full.txt).`,
   );
   lines.push('');
+
+  lines.push(isCn ? '## 核心分区与工具索引 (.md 孪生页)' : '## Core Partitions & Tools (Markdown Twins)');
+  lines.push('');
+  lines.push(`- [${isCn ? '首页导览' : 'Home Index'}](${config.siteUrl}/index.md) (${config.siteUrl}/)`);
+  lines.push(`- [${isCn ? 'AI 产品专区' : 'AI Tools Hub'}](${config.siteUrl}/ai.md) (${config.siteUrl}/ai/)`);
+  lines.push(`- [${isCn ? '浏览器插件专区' : 'Browser Extensions Hub'}](${config.siteUrl}/extensions.md) (${config.siteUrl}/extensions/)`);
+  lines.push(`- [${isCn ? '一键纯净装机命令生成器' : 'Clean Install Pack Generator'}](${config.siteUrl}/install-pack.md) (${config.siteUrl}/install-pack/)`);
+  lines.push(`- [${isCn ? '开源免费软件精选' : 'Open Source Picks'}](${config.siteUrl}/open-source.md) (${config.siteUrl}/open-source/)`);
+  lines.push(`- [${isCn ? '软件平替中心' : 'Software Alternatives Hub'}](${config.siteUrl}/alternatives.md) (${config.siteUrl}/alternatives/)`);
+  lines.push(`- [${isCn ? 'A vs B 软件横向对比中心' : 'Head-to-Head Comparisons'}](${config.siteUrl}/vs.md) (${config.siteUrl}/vs/)`);
+  lines.push(`- [${isCn ? '系列视频教程目录' : 'Video Courses'}](${config.siteUrl}/tutorials.md) (${config.siteUrl}/tutorials/)`);
+  lines.push('');
+
+  const guides = getCommercialAlternativeGuides(config.target);
+  if (guides.length > 0) {
+    lines.push(isCn ? '## 商业软件开源平替专题' : '## Commercial Software Replacement Guides');
+    lines.push('');
+    for (const g of guides) {
+      lines.push(`- [${g.title}](${config.siteUrl}/alternatives/${g.slug}.md): ${g.tldr}`);
+    }
+    lines.push('');
+  }
+
+  const vsList = getVsComparisons(config.target);
+  if (vsList.length > 0) {
+    lines.push(isCn ? '## A vs B 深度横向对比 (8 维矩阵)' : '## Head-to-Head Comparisons (8 Dimensions)');
+    lines.push('');
+    for (const v of vsList) {
+      lines.push(`- [${v.title}](${config.siteUrl}/vs/${v.pair}.md): ${v.tldr}`);
+    }
+    lines.push('');
+  }
 
   lines.push(isCn ? '## 实测软件 Markdown 孪生页' : '## Verified Software Reviews (Markdown Twins)');
   lines.push('');

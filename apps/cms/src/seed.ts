@@ -10,8 +10,9 @@ function slugifyTag(name: string): string {
 }
 
 /**
- * Automatic idempotent first-boot seeder for fresh PostgreSQL databases.
- * Seeds CN categories, tags, all 34 CN software reviews, topics, and all 4 tutorial series (22 episodes).
+ * Automatic idempotent incremental seeder for PostgreSQL.
+ * Checks existing slugs across categories, tags, apps, topics, and tutorial series,
+ * and inserts ONLY newly added entries that do not yet exist in PostgreSQL.
  * Every item create is isolated in try/catch so startup never crashes.
  */
 export async function seedInitialData(payload: Payload): Promise<void> {
@@ -19,40 +20,47 @@ export async function seedInitialData(payload: Payload): Promise<void> {
     return;
   }
 
+  const dataset = getSeedDataset('cn');
+  const seedContext = { skipRebuildWebhook: true };
+
+  // Pre-flight probe to make sure DB tables exist before running incremental checks
   try {
-    const existing = await payload.count({ collection: 'apps' });
-    if (existing.totalDocs > 0) {
-      payload.logger.info(
-        `[auto-seed] Skipping initial seed: ${existing.totalDocs} apps already present.`,
-      );
-      return;
-    }
+    await payload.count({ collection: 'apps' });
   } catch (err) {
     payload.logger.warn(
-      `[auto-seed] Could not query apps count yet (${err instanceof Error ? err.message : String(err)}); skipping seed.`,
+      `[auto-seed] Could not query apps collection yet (${err instanceof Error ? err.message : String(err)}); skipping incremental seed.`,
     );
     return;
   }
 
-  const dataset = getSeedDataset('cn');
-  const seedContext = { skipRebuildWebhook: true };
-  payload.logger.info(
-    `[auto-seed] Fresh database detected. Seeding ${dataset.categories.length} categories, ${dataset.apps.length} apps, ${dataset.topics.length} topics, and ${dataset.tutorialSeries.length} tutorial series...`,
-  );
+  let createdCategories = 0;
+  let createdTags = 0;
+  let createdApps = 0;
+  let createdTopics = 0;
+  let createdTutorials = 0;
 
-  // 1. Seed Categories
+  // 1. Incremental Categories
   const categoryIdBySlug = new Map<string, number | string>();
-  for (const cat of dataset.categories) {
-    try {
-      const existingCat = await payload.find({
-        collection: 'categories',
-        where: { slug: { equals: cat.slug } },
-        limit: 1,
-      });
-      if (existingCat.docs[0]) {
-        categoryIdBySlug.set(cat.slug, existingCat.docs[0].id);
-        continue;
+  try {
+    const existingCats = await payload.find({
+      collection: 'categories',
+      limit: 500,
+      depth: 0,
+    });
+    for (const doc of existingCats.docs as Array<{ id: number | string; slug?: unknown }>) {
+      if (typeof doc.slug === 'string') {
+        categoryIdBySlug.set(doc.slug, doc.id);
       }
+    }
+  } catch (err) {
+    payload.logger.warn(
+      `[auto-seed] Failed to list existing categories: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+
+  for (const cat of dataset.categories) {
+    if (categoryIdBySlug.has(cat.slug)) continue;
+    try {
       const created = await payload.create({
         collection: 'categories',
         context: seedContext,
@@ -65,6 +73,7 @@ export async function seedInitialData(payload: Payload): Promise<void> {
         },
       });
       categoryIdBySlug.set(cat.slug, created.id);
+      createdCategories++;
     } catch (err) {
       payload.logger.warn(
         `[auto-seed] Failed to seed category "${cat.slug}": ${err instanceof Error ? err.message : String(err)}`,
@@ -72,21 +81,30 @@ export async function seedInitialData(payload: Payload): Promise<void> {
     }
   }
 
-  // 2. Seed Unique Tags
+  // 2. Incremental Tags
   const tagIdByName = new Map<string, number | string>();
+  try {
+    const existingTags = await payload.find({
+      collection: 'tags',
+      limit: 1000,
+      depth: 0,
+    });
+    for (const doc of existingTags.docs as Array<{ id: number | string; name?: unknown }>) {
+      if (typeof doc.name === 'string') {
+        tagIdByName.set(doc.name, doc.id);
+      }
+    }
+  } catch (err) {
+    payload.logger.warn(
+      `[auto-seed] Failed to list existing tags: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+
   const uniqueTags = Array.from(new Set(dataset.apps.flatMap((a) => a.tags)));
   for (const tagName of uniqueTags) {
+    if (tagIdByName.has(tagName)) continue;
     const slug = slugifyTag(tagName);
     try {
-      const existingTag = await payload.find({
-        collection: 'tags',
-        where: { name: { equals: tagName } },
-        limit: 1,
-      });
-      if (existingTag.docs[0]) {
-        tagIdByName.set(tagName, existingTag.docs[0].id);
-        continue;
-      }
       const created = await payload.create({
         collection: 'tags',
         context: seedContext,
@@ -97,6 +115,7 @@ export async function seedInitialData(payload: Payload): Promise<void> {
         },
       });
       tagIdByName.set(tagName, created.id);
+      createdTags++;
     } catch (err) {
       payload.logger.warn(
         `[auto-seed] Failed to seed tag "${tagName}": ${err instanceof Error ? err.message : String(err)}`,
@@ -104,11 +123,30 @@ export async function seedInitialData(payload: Payload): Promise<void> {
     }
   }
 
-  // 3. Seed Apps (Pass 1 — core fields without self-referential alternatives)
+  // 3. Incremental Apps (Pass 1 — insert missing slugs)
   const appIdBySlug = new Map<string, number | string>();
+  const newlyCreatedAppSlugs = new Set<string>();
+  try {
+    const existingApps = await payload.find({
+      collection: 'apps',
+      limit: 1000,
+      depth: 0,
+    });
+    for (const doc of existingApps.docs as Array<{ id: number | string; slug?: unknown }>) {
+      if (typeof doc.slug === 'string') {
+        appIdBySlug.set(doc.slug, doc.id);
+      }
+    }
+  } catch (err) {
+    payload.logger.warn(
+      `[auto-seed] Failed to list existing apps: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+
   const fallbackCategoryId = Array.from(categoryIdBySlug.values())[0];
 
   for (const app of dataset.apps) {
+    if (appIdBySlug.has(app.slug)) continue;
     const categoryId = categoryIdBySlug.get(app.categorySlug) ?? fallbackCategoryId;
     if (!categoryId) continue;
 
@@ -177,6 +215,8 @@ export async function seedInitialData(payload: Payload): Promise<void> {
         },
       });
       appIdBySlug.set(app.slug, created.id);
+      newlyCreatedAppSlugs.add(app.slug);
+      createdApps++;
     } catch (err) {
       payload.logger.warn(
         `[auto-seed] Failed to seed app "${app.slug}": ${err instanceof Error ? err.message : String(err)}`,
@@ -184,8 +224,9 @@ export async function seedInitialData(payload: Payload): Promise<void> {
     }
   }
 
-  // 4. Seed Apps (Pass 2 — link alternative app relationships)
+  // 4. Link alternative app relationships for newly inserted apps
   for (const app of dataset.apps) {
+    if (!newlyCreatedAppSlugs.has(app.slug)) continue;
     const id = appIdBySlug.get(app.slug);
     if (!id || app.alternativeSlugs.length === 0) continue;
     const altIds = app.alternativeSlugs
@@ -207,8 +248,27 @@ export async function seedInitialData(payload: Payload): Promise<void> {
     }
   }
 
-  // 5. Seed Topics
+  // 5. Incremental Topics / Collections
+  const existingTopicSlugs = new Set<string>();
+  try {
+    const existingTopics = await payload.find({
+      collection: 'topics',
+      limit: 500,
+      depth: 0,
+    });
+    for (const doc of existingTopics.docs as Array<{ slug?: unknown }>) {
+      if (typeof doc.slug === 'string') {
+        existingTopicSlugs.add(doc.slug);
+      }
+    }
+  } catch (err) {
+    payload.logger.warn(
+      `[auto-seed] Failed to list existing topics: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+
   for (const topic of dataset.topics) {
+    if (existingTopicSlugs.has(topic.slug)) continue;
     const topicAppIds = topic.appSlugs
       .map((s) => appIdBySlug.get(s))
       .filter((id): id is number | string => id !== undefined);
@@ -229,6 +289,7 @@ export async function seedInitialData(payload: Payload): Promise<void> {
           editorNote: topic.editorNote,
         },
       });
+      createdTopics++;
     } catch (err) {
       payload.logger.warn(
         `[auto-seed] Failed to seed topic "${topic.slug}": ${err instanceof Error ? err.message : String(err)}`,
@@ -236,8 +297,27 @@ export async function seedInitialData(payload: Payload): Promise<void> {
     }
   }
 
-  // 6. Seed Tutorial Series (all 4 series / 22 episodes)
+  // 6. Incremental Tutorial Series
+  const existingSeriesSlugs = new Set<string>();
+  try {
+    const existingSeries = await payload.find({
+      collection: 'tutorial-series',
+      limit: 200,
+      depth: 0,
+    });
+    for (const doc of existingSeries.docs as Array<{ slug?: unknown }>) {
+      if (typeof doc.slug === 'string') {
+        existingSeriesSlugs.add(doc.slug);
+      }
+    }
+  } catch (err) {
+    payload.logger.warn(
+      `[auto-seed] Failed to list existing tutorial series: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+
   for (const series of dataset.tutorialSeries) {
+    if (existingSeriesSlugs.has(series.slug)) continue;
     const relatedAppIds = series.relatedAppSlugs
       .map((s) => appIdBySlug.get(s))
       .filter((id): id is number | string => id !== undefined);
@@ -276,6 +356,7 @@ export async function seedInitialData(payload: Payload): Promise<void> {
           })),
         },
       });
+      createdTutorials++;
     } catch (err) {
       payload.logger.warn(
         `[auto-seed] Failed to seed tutorial series "${series.slug}": ${err instanceof Error ? err.message : String(err)}`,
@@ -284,6 +365,6 @@ export async function seedInitialData(payload: Payload): Promise<void> {
   }
 
   payload.logger.info(
-    `[auto-seed] Initial seed completed: ${categoryIdBySlug.size} categories, ${appIdBySlug.size} apps, ${dataset.topics.length} topics, ${dataset.tutorialSeries.length} tutorial series.`,
+    `[auto-seed] Incremental sync finished: +${createdCategories} categories, +${createdTags} tags, +${createdApps} apps, +${createdTopics} topics, +${createdTutorials} tutorial series (total apps tracked: ${appIdBySlug.size}).`,
   );
 }

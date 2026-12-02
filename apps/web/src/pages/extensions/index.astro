@@ -1,0 +1,291 @@
+---
+import { ALL_BROWSERS, type BrowserTarget } from '@app-picks/shared';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AppCard from '../../components/AppCard.astro';
+import EditorialSidebar from '../../components/EditorialSidebar.astro';
+import SparkleIcon from '../../components/SparkleIcon.astro';
+import { SITE_TARGET, siteConfig, ui } from '../../config/sites.js';
+import { getDataset, getExtensionApps } from '../../lib/cms.js';
+import { buildListPageGraph } from '../../lib/jsonld.js';
+
+const isCn = SITE_TARGET === 'cn';
+const [{ apps: allApps, categories, topics, tutorialSeries }, extApps] = await Promise.all([
+  getDataset(),
+  getExtensionApps(),
+]);
+
+const categoriesBySlug = new Map(categories.map((c) => [c.slug, c]));
+const sortedExtApps = [...extApps].sort((a, b) => (b.recommendCount ?? 0) - (a.recommendCount ?? 0));
+
+const BROWSER_LABELS: Record<BrowserTarget, string> = {
+  chrome: 'Chrome',
+  edge: 'Edge',
+  firefox: 'Firefox',
+  safari: 'Safari',
+};
+
+const faqs = isCn
+  ? [
+      {
+        question: '国内网络无法打开 Chrome 网上应用店，怎么安装这些开源浏览器插件？',
+        answer:
+          '优先推荐直接使用 Microsoft Edge 官方扩展商店（国内直连免代理，几乎收录了全部主流开源扩展）或 Firefox Add-ons；此外本站每一款扩展评测页均提供 GitHub Releases 官方离线包地址，核对校验后即可安全安装。',
+      },
+      {
+        question: '安装太多浏览器插件会拖慢速度或泄露隐私吗？',
+        answer:
+          '会，尤其是来源不明的闭源插件。建议只保留 5~8 款经过社区审计的开源必备扩展（例如 uBlock Origin、暴力猴、Bitwarden、SingleFile、沉浸式翻译），并定期关闭不常用插件的「访问所有网站」权限。',
+      },
+      {
+        question: 'Chrome Manifest V3 时代，广告拦截与脚本扩展该怎么选？',
+        answer:
+          '在 Chrome 中推荐使用原班作者出品的 uBlock Origin Lite（纯 MV3 零常驻内存）与支持 userScripts API 的暴力猴 Violentmonkey；如需完整动态过滤与最宽松扩展生态，推荐主力使用 Firefox 桌面版。',
+      },
+    ]
+  : [
+      {
+        question: 'How do I pick privacy-safe browser extensions without slowing down my browser?',
+        answer:
+          'Stick to a lean set of 5-8 auditable open-source add-ons such as uBlock Origin, Violentmonkey, Bitwarden, SingleFile, and ClearURLs, and restrict site access permissions wherever possible.',
+      },
+      {
+        question: 'Which ad blocker works best under Chrome Manifest V3 vs Firefox?',
+        answer:
+          'On Chrome, install uBlock Origin Lite by Raymond Hill for clean MV3 filtering; on Firefox and Edge, full uBlock Origin delivers unmatched dynamic filtering and CNAME uncloaking.',
+      },
+    ];
+
+const pageTitle = isCn
+  ? '浏览器插件精选 — Chrome / Edge / Firefox / Safari 开源纯净扩展评测'
+  : 'Browser Extensions — Open-Source Add-Ons for Chrome, Edge, Firefox & Safari';
+const pageDescription = isCn
+  ? '严选 12+ 款零广告、开源无遥测的高口碑浏览器扩展插件，覆盖 uBlock Origin、暴力猴 Violentmonkey、SingleFile、Dark Reader、Vimium C、SponsorBlock、ClearURLs、沙拉查词与 RSSHub Radar。'
+  : 'Audited open-source browser extensions for Chrome, Edge, Firefox, and Safari: uBlock Origin, Violentmonkey, SingleFile, Dark Reader, Vimium C, SponsorBlock, ClearURLs, and Refined GitHub.';
+const pageKeywords = isCn
+  ? ['浏览器插件', 'Chrome插件推荐', 'Edge扩展', 'Firefox扩展', 'Safari插件', 'uBlock Origin', '暴力猴', 'SingleFile', 'Dark Reader', 'Vimium C', '开源浏览器扩展']
+  : ['browser extensions', 'Chrome extensions', 'Edge add-ons', 'Firefox add-ons', 'Safari extensions', 'uBlock Origin', 'Violentmonkey', 'SingleFile', 'Dark Reader', 'Vimium C'];
+
+const breadcrumbs = [
+  { name: ui.breadcrumbHome, url: `${siteConfig.siteUrl}/` },
+  { name: isCn ? '浏览器插件' : 'Browser Extensions', url: `${siteConfig.siteUrl}/extensions/` },
+];
+
+const jsonLd = buildListPageGraph(
+  `${siteConfig.siteUrl}/extensions/`,
+  pageTitle,
+  pageDescription,
+  breadcrumbs,
+  sortedExtApps,
+  siteConfig,
+  faqs,
+);
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  keywords={pageKeywords}
+  canonicalPath="/extensions/"
+  markdownTwinHref="/extensions.md"
+  rssHref="/extensions/rss.xml"
+  jsonLd={jsonLd}
+  hideFooter
+>
+  <div class="mx-auto flex max-w-[1336px] justify-center">
+    <div class="min-w-0 flex-1 border-[#F2F2F2] px-4 pb-16 pt-8 sm:px-6 lg:border-r lg:pr-12">
+      <div class="mx-auto max-w-[728px]" data-pagefind-body>
+        <header class="border-b border-[#F2F2F2] pb-8">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#6B6B6B]">
+            <div class="inline-flex items-center gap-1.5 rounded-full bg-[#F2F2F2] px-3 py-1 font-medium text-[#242424]">
+              <SparkleIcon variant="verified" size={12} />
+              <span>{isCn ? '浏览器插件专区 · 开源无遥测' : 'Extensions Hub · Open-Source & Clean'}</span>
+            </div>
+            <div class="flex items-center gap-2 font-mono" data-pagefind-ignore>
+              <a href="/extensions.md" class="rounded-full bg-[#F9F9F9] px-2.5 py-0.5 text-[#242424] ring-1 ring-[#F2F2F2] hover:bg-[#F2F2F2]">
+                /extensions.md
+              </a>
+              <a href="/extensions/rss.xml" class="rounded-full bg-[#F9F9F9] px-2.5 py-0.5 text-[#242424] ring-1 ring-[#F2F2F2] hover:bg-[#F2F2F2]">
+                RSS
+              </a>
+            </div>
+          </div>
+
+          <h1 class="editorial-h1 mt-4 font-bold">
+            {isCn ? '浏览器插件精选' : 'Browser Extensions Directory'}
+          </h1>
+          <p class="editorial-digest-prose mt-3">
+            {
+              isCn
+                ? `严选 ${sortedExtApps.length} 款高口碑纯净浏览器扩展，覆盖广告与隐私拦截、开源脚本管理、离线网页归档、护眼暗色、全键盘操控、视频跳过恰饭与开发者效率增强，附 Edge 国内直连源与离线包。`
+                : `Featuring ${sortedExtApps.length} hand-verified browser extensions spanning content blocking, open-source userscripts, single-file archiving, dark mode, keyboard navigation, and GitHub workflows.`
+            }
+          </p>
+
+          <!-- Browser Compatibility Filter Pills -->
+          <div
+            class="no-scrollbar mt-6 flex items-center gap-2 overflow-x-auto"
+            role="tablist"
+            data-pagefind-ignore
+          >
+            <button
+              type="button"
+              role="tab"
+              data-browser-filter="all"
+              aria-selected="true"
+              class="shrink-0 cursor-pointer rounded-full bg-[#242424] px-3.5 py-1.5 text-[13px] font-medium text-white transition-colors"
+            >
+              {isCn ? '全部浏览器' : 'All Browsers'}
+            </button>
+            {
+              ALL_BROWSERS.map((b) => (
+                <button
+                  type="button"
+                  role="tab"
+                  data-browser-filter={b}
+                  aria-selected="false"
+                  class="shrink-0 cursor-pointer rounded-full bg-[#F2F2F2] px-3.5 py-1.5 text-[13px] font-medium text-[#242424] transition-colors hover:bg-[#E5E5E5]"
+                >
+                  {BROWSER_LABELS[b]}
+                </button>
+              ))
+            }
+          </div>
+        </header>
+
+        <!-- Answer-First Browser Extension Comparison Table -->
+        <section class="border-b border-[#F2F2F2] py-8">
+          <h2 class="text-[20px] font-bold tracking-[-0.015em] text-[#242424]">
+            {isCn ? '2026 必备开源浏览器插件兼容性对比表' : '2026 Browser Extensions Compatibility Matrix'}
+          </h2>
+          <div class="mt-3 overflow-x-auto">
+            <table class="fact-table">
+              <caption>
+                {isCn ? '编辑部实测扩展插件浏览器支持矩阵与开源协议一览' : 'Verified browser compatibility, licensing, and core capabilities'}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{isCn ? '插件名称' : 'Extension'}</th>
+                  <th scope="col">{isCn ? '兼容浏览器' : 'Browsers'}</th>
+                  <th scope="col">{ui.colOpenSource}</th>
+                  <th scope="col">{ui.colAdFree}</th>
+                  <th scope="col">{ui.colRating}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {
+                  sortedExtApps.map((app) => (
+                    <tr>
+                      <th scope="row">
+                        <a
+                          href={`/app/${app.slug}/`}
+                          class="text-[#242424] underline decoration-[#E5E5E5] underline-offset-4 hover:decoration-[#242424]"
+                        >
+                          {app.name}
+                        </a>
+                      </th>
+                      <td>
+                        <div class="flex flex-wrap gap-1">
+                          {(app.browsers && app.browsers.length > 0 ? app.browsers : (['chrome', 'edge', 'firefox'] as BrowserTarget[])).map(
+                            (b) => (
+                              <span class="rounded-full bg-[#F9F9F9] px-2 py-0.5 text-[11px] font-medium text-[#242424] ring-1 ring-[#E5E5E5]">
+                                {BROWSER_LABELS[b]}
+                              </span>
+                            ),
+                          )}
+                        </div>
+                      </td>
+                      <td>{app.openSource ? ui.yesLabel : ui.noLabel}</td>
+                      <td>{app.adFree ? ui.yesLabel : ui.noLabel}</td>
+                      <td class="font-mono">{app.rating.toFixed(1)}</td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Filtered Extensions Stream -->
+        <section class="pt-4">
+          <div class="flex items-baseline justify-between pb-2">
+            <h2 class="text-[20px] font-bold text-[#242424]">
+              {isCn ? '浏览器插件实测评测列表' : 'Verified Browser Extension Reviews'}
+            </h2>
+            <span id="ext-visible-count" class="font-mono text-[12px] text-[#6B6B6B]">
+              {sortedExtApps.length} {isCn ? '款插件' : 'extensions'}
+            </span>
+          </div>
+
+          <div id="ext-cards-list">
+            {
+              sortedExtApps.map((app) => {
+                const browserList =
+                  app.browsers && app.browsers.length > 0 ? app.browsers : ['chrome', 'edge', 'firefox'];
+                return (
+                  <div data-ext-card data-browsers={browserList.join(',')}>
+                    <AppCard app={app} category={categoriesBySlug.get(app.categorySlug)} />
+                  </div>
+                );
+              })
+            }
+          </div>
+        </section>
+
+        <!-- FAQ Section -->
+        <section class="mt-10 border-t border-[#F2F2F2] pt-8">
+          <h2 class="text-[20px] font-bold text-[#242424]">{ui.faqSectionTitle}</h2>
+          <div class="mt-4 divide-y divide-[#F2F2F2]">
+            {
+              faqs.map((faq) => (
+                <div class="py-4 first:pt-1">
+                  <h3 class="text-[16px] font-bold text-[#242424]">{faq.question}</h3>
+                  <p class="font-editorial-serif mt-2 text-[16px] leading-[27px] text-[#6B6B6B]">
+                    {faq.answer}
+                  </p>
+                </div>
+              ))
+            }
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <EditorialSidebar
+      apps={allApps}
+      categories={categories}
+      topics={topics}
+      tutorialSeries={tutorialSeries}
+    />
+  </div>
+
+  <script is:inline>
+    (() => {
+      const buttons = document.querySelectorAll('[data-browser-filter]');
+      const cards = document.querySelectorAll('[data-ext-card]');
+      const countEl = document.getElementById('ext-visible-count');
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const browser = btn.getAttribute('data-browser-filter') || 'all';
+          buttons.forEach((b) => {
+            const active = b === btn;
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+            b.classList.toggle('bg-[#242424]', active);
+            b.classList.toggle('text-white', active);
+            b.classList.toggle('bg-[#F2F2F2]', !active);
+            b.classList.toggle('text-[#242424]', !active);
+          });
+          let shown = 0;
+          cards.forEach((card) => {
+            const list = (card.getAttribute('data-browsers') || '').split(',');
+            const match = browser === 'all' || list.includes(browser);
+            card.classList.toggle('hidden', !match);
+            if (match) shown++;
+          });
+          if (countEl) {
+            countEl.textContent = countEl.textContent.replace(/^\d+/, String(shown));
+          }
+        });
+      });
+    })();
+  </script>
+</BaseLayout>

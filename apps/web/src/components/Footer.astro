@@ -1,5 +1,6 @@
 ---
 import { siteConfig, ui } from '../config/sites.js';
+const isCn = siteConfig.target === 'cn';
 ---
 
 <footer
@@ -9,11 +10,16 @@ import { siteConfig, ui } from '../config/sites.js';
   <div class="mx-auto flex max-w-[1336px] flex-wrap items-center justify-between gap-4 px-6">
     <span>{siteConfig.organizationName}</span>
     <div class="flex flex-wrap items-center gap-4">
+      <a href="/ai/" class="hover:text-[#242424]">{isCn ? 'AI 产品' : 'AI Tools'}</a>
+      <a href="/extensions/" class="hover:text-[#242424]">{isCn ? '浏览器插件' : 'Extensions'}</a>
+      <a href="/install-pack/" class="hover:text-[#242424]">{isCn ? '一键装机' : 'Install Pack'}</a>
+      <a href="/alternatives/" class="hover:text-[#242424]">{isCn ? '软件平替' : 'Alternatives'}</a>
+      <a href="/vs/" class="hover:text-[#242424]">{isCn ? '软件PK' : 'Compare'}</a>
       <a href="/tutorials/" class="hover:text-[#242424]">
-        {siteConfig.target === 'cn' ? '系列教程' : 'Video Courses'}
+        {isCn ? '系列教程' : 'Video Courses'}
       </a>
       <a href="/submit/" class="hover:text-[#242424]">
-        {siteConfig.target === 'cn' ? '推荐产品' : 'Submit'}
+        {isCn ? '推荐产品' : 'Submit'}
       </a>
       <a href="/rss.xml" class="hover:text-[#242424]">{ui.footerRss}</a>
       <a href="/sitemap-index.xml" class="hover:text-[#242424]">{ui.footerSitemap}</a>

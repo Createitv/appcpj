@@ -14,6 +14,19 @@ export const ALL_PLATFORMS: readonly PlatformOS[] = [
   'linux',
 ] as const;
 
+export const AppSectionSchema = z.enum(['software', 'ai', 'extension']);
+export type AppSection = z.infer<typeof AppSectionSchema>;
+
+export const BrowserTargetSchema = z.enum(['chrome', 'edge', 'firefox', 'safari']);
+export type BrowserTarget = z.infer<typeof BrowserTargetSchema>;
+
+export const ALL_BROWSERS: readonly BrowserTarget[] = [
+  'chrome',
+  'edge',
+  'firefox',
+  'safari',
+] as const;
+
 export const PricingModelSchema = z.enum([
   'open-source',
   'free',
@@ -128,8 +141,77 @@ export const SoftwareAppSchema = z.object({
   recommendCount: z.number().int().nonnegative().default(128),
   accentColor: z.string().default('#242424'),
   iconBadge: z.string().min(1).max(4),
+  sections: z.array(AppSectionSchema).optional(),
+  browsers: z.array(BrowserTargetSchema).optional(),
+  aiCapabilities: z.array(z.string()).optional(),
+  wingetId: z.string().optional(),
+  brewCask: z.string().optional(),
 });
 export type SoftwareApp = z.infer<typeof SoftwareAppSchema>;
+
+export interface CommercialAlternativeRow {
+  name: string;
+  slug?: string;
+  pricing: string;
+  openSource: boolean;
+  adFree: boolean;
+  platforms: string;
+  highlight: string;
+}
+
+export interface CommercialAlternativeGuide {
+  slug: string;
+  siteTarget: SiteTarget;
+  targetName: string;
+  title: string;
+  subtitle: string;
+  tldr: string;
+  painPoints: string[];
+  recommendedAppSlugs: string[];
+  comparisonRows: CommercialAlternativeRow[];
+  faqs: FaqItem[];
+  keywords: string[];
+  updatedAt: string;
+}
+
+export interface VsDimensionRow {
+  dimension: string;
+  appA: string;
+  appB: string;
+  winner?: 'a' | 'b' | 'tie';
+}
+
+export interface VsComparison {
+  pair: string;
+  siteTarget: SiteTarget;
+  title: string;
+  subtitle: string;
+  tldr: string;
+  appAName: string;
+  appASlug?: string;
+  appBName: string;
+  appBSlug?: string;
+  dimensions: VsDimensionRow[];
+  chooseAIf: string[];
+  chooseBIf: string[];
+  verdict: string;
+  faqs: FaqItem[];
+  keywords: string[];
+  updatedAt: string;
+}
+
+export interface InstallPackEntry {
+  id: string;
+  name: string;
+  appSlug?: string;
+  category: 'essentials' | 'ai' | 'media' | 'productivity' | 'security' | 'dev';
+  taglineCn: string;
+  taglineEn: string;
+  wingetId?: string;
+  brewCask?: string;
+  openSource: boolean;
+  defaultChecked?: boolean;
+}
 
 export const CategorySchema = z.object({
   slug: z.string().regex(/^[a-z0-9-]+$/),

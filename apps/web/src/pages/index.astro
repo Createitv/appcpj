@@ -31,16 +31,28 @@ const jsonLd = buildListPageGraph(
   siteConfig,
 );
 
+const homeTitle =
+  SITE_TARGET === 'cn'
+    ? '软件测评君 - 分享免费、开源、无广告的实用软件评测、AI 工具、浏览器插件与视频教程'
+    : 'App Picks - Free, Open-Source & Ad-Free Software, AI Tools & Browser Extensions';
+
+const homeKeywords =
+  SITE_TARGET === 'cn'
+    ? ['软件测评君', '免费软件推荐', '开源软件', '无广告软件', 'AI工具', '本地大模型', '浏览器插件', '一键装机', '软件平替', '视频教程']
+    : ['App Picks', 'free software', 'open source software', 'ad-free apps', 'AI tools', 'browser extensions', 'install pack', 'software alternatives'];
+
 const digestParagraph =
   SITE_TARGET === 'cn'
-    ? '每一款软件在进入软件测评君清单之前，都会在真机多系统环境下完成纯净度核验与核心场景实测。本周我们重点更新了覆盖 iOS、Windows、macOS、Android 与 Linux 五大平台的开源与独立工具库，并全部提供结构化参数表、系列视频教程与无广告官方下载渠道。'
-    : 'Every review in App Picks is hands-on tested on real hardware across iOS, Windows, macOS, Android, and Linux. This week we expanded our verified directory with fast, ad-free open-source utilities paired with structured specs, CLI install commands, and multi-episode video walkthroughs.';
+    ? '每一款软件在进入软件测评君清单之前，都会在真机多系统环境下完成纯净度核验与核心场景实测。本周我们全新上线了「AI 产品」与「浏览器插件」两大独立分区，以及一键纯净装机生成器与 10 组软件深度 PK 对比矩阵，全面覆盖 iOS、Windows、macOS、Android 与 Linux 五大平台。'
+    : 'Every review in App Picks is hands-on tested on real hardware across iOS, Windows, macOS, Android, and Linux. Explore our new AI Tools and Browser Extensions directories, interactive Install Pack generator, and head-to-head software comparisons.';
 ---
 
 <BaseLayout
-  title={siteConfig.siteName}
+  title={homeTitle}
   description={siteConfig.description}
+  keywords={homeKeywords}
   canonicalPath="/"
+  markdownTwinHref="/index.md"
   jsonLd={jsonLd}
   hideFooter
 >

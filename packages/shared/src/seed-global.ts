@@ -1,6 +1,25 @@
 import type { Category, SoftwareApp, TopicCollection } from './schemas.js';
+import { GLOBAL_AI_APPS, GLOBAL_EXTENSION_APPS } from './seed-global-ai-ext.js';
 
 export const GLOBAL_CATEGORIES: Category[] = [
+  {
+    slug: 'ai-tools',
+    siteTarget: 'global',
+    name: 'AI Tools',
+    description:
+      'Local-first LLM runtimes, open-source multi-model desktop clients, offline Whisper transcription, and AI image upscalers.',
+    seoDescription:
+      'Verified open-source and local-first AI tools for Windows, macOS, and Linux with zero adware.',
+  },
+  {
+    slug: 'browser-extensions',
+    siteTarget: 'global',
+    name: 'Browser Extensions',
+    description:
+      'Audited open-source ad blockers, userscript managers, web archivers, and keyboard navigation add-ons for Chrome, Edge, Firefox, and Safari.',
+    seoDescription:
+      'Best privacy-first open-source browser extensions verified across Chrome, Edge, Firefox, and Safari.',
+  },
   {
     slug: 'utilities',
     siteTarget: 'global',
@@ -231,6 +250,10 @@ Rather than juggling separate tools for window snapping, clipboard history, and 
     recommendCount: 342,
     accentColor: '#e11d48',
     iconBadge: 'RC',
+    sections: ['software', 'ai'],
+    aiCapabilities: ['Built-in AI Commands'],
+    wingetId: 'Raycast.Raycast',
+    brewCask: 'raycast',
   },
   {
     id: 'global-obsidian',
@@ -355,6 +378,10 @@ Unlike commercial password managers that restrict free users to a single device 
     recommendCount: 388,
     accentColor: '#175ddc',
     iconBadge: 'BW',
+    sections: ['software', 'extension'],
+    browsers: ['chrome', 'edge', 'firefox', 'safari'],
+    wingetId: 'Bitwarden.Bitwarden',
+    brewCask: 'bitwarden',
   },
   {
     id: 'global-kde-connect',
@@ -620,9 +647,58 @@ Filter thousands of local images by camera lens, ISO, country, or custom XMP tag
     accentColor: '#0369a1',
     iconBadge: 'AV',
   },
+  ...GLOBAL_AI_APPS,
+  ...GLOBAL_EXTENSION_APPS,
 ];
 
 export const GLOBAL_TOPICS: TopicCollection[] = [
+  {
+    slug: 'ai-local-stack',
+    siteTarget: 'global',
+    title: '2026 Local-First AI & Open-Source LLM Stack',
+    tldr: 'Ten verified, ad-free desktop and browser AI tools covering Ollama, LM Studio, Cherry Studio, Buzz Whisper transcription, and Upscayl.',
+    description:
+      'Own your AI workflow locally with zero forced cloud subscriptions. Every tool in this collection runs offline or connects directly to your own API keys.',
+    badge: 'AI Stack',
+    updatedAt: '2026-12-01',
+    appSlugs: [
+      'cherry-studio',
+      'ollama',
+      'lm-studio',
+      'chatwise',
+      'open-webui',
+      'pot-app',
+      'buzz-whisper',
+      'upscayl',
+      'page-assist',
+      'zed-editor',
+    ],
+    editorNote: 'All installers verified with official links, Winget, and Homebrew Casks.',
+  },
+  {
+    slug: 'browser-essential-extensions',
+    siteTarget: 'global',
+    title: '2026 Essential Open-Source Browser Extensions (Chrome, Edge & Firefox)',
+    tldr: 'Eleven auditable, zero-telemetry browser extensions for ad blocking, userscripts, offline web archiving, dark mode, and keyboard navigation.',
+    description:
+      'Upgrade your browser without surrendering privacy. Each extension is open-source, lightweight, and verified on Chrome, Edge, Firefox, or Safari.',
+    badge: 'Extensions',
+    updatedAt: '2026-12-01',
+    appSlugs: [
+      'ublock-origin',
+      'violentmonkey',
+      'bitwarden',
+      'singlefile',
+      'dark-reader',
+      'vimium-c',
+      'sponsorblock',
+      'clearurls',
+      'saladict',
+      'rsshub-radar',
+      'refined-github',
+    ],
+    editorNote: 'Direct links to Chrome Web Store, Edge Add-ons, Firefox Add-ons, and GitHub Releases.',
+  },
   {
     slug: 'indie-essentials',
     siteTarget: 'global',

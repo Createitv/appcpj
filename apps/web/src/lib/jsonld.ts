@@ -1,5 +1,6 @@
 import type {
   Category,
+  FaqItem,
   SiteTargetConfig,
   SoftwareApp,
   TutorialEpisode,
@@ -23,6 +24,38 @@ export function secondsToIsoDuration(seconds: number): string {
 export function buildCoreNodes(config: SiteTargetConfig): JsonLdNode[] {
   const orgId = `${config.siteUrl}/#organization`;
   const websiteId = `${config.siteUrl}/#website`;
+  const navId = `${config.siteUrl}/#site-navigation`;
+  const isCn = config.target === 'cn';
+
+  const navItems = isCn
+    ? [
+        { name: 'AI 产品', url: `${config.siteUrl}/ai/` },
+        { name: '浏览器插件', url: `${config.siteUrl}/extensions/` },
+        { name: 'Windows 专区', url: `${config.siteUrl}/windows/` },
+        { name: 'macOS 专区', url: `${config.siteUrl}/macos/` },
+        { name: 'iOS 专区', url: `${config.siteUrl}/ios/` },
+        { name: 'Android 专区', url: `${config.siteUrl}/android/` },
+        { name: 'Linux 专区', url: `${config.siteUrl}/linux/` },
+        { name: '开源免费', url: `${config.siteUrl}/open-source/` },
+        { name: '视频教程', url: `${config.siteUrl}/tutorials/` },
+        { name: '一键装机', url: `${config.siteUrl}/install-pack/` },
+        { name: '软件平替', url: `${config.siteUrl}/alternatives/` },
+        { name: '软件PK', url: `${config.siteUrl}/vs/` },
+      ]
+    : [
+        { name: 'AI Tools', url: `${config.siteUrl}/ai/` },
+        { name: 'Browser Extensions', url: `${config.siteUrl}/extensions/` },
+        { name: 'Windows', url: `${config.siteUrl}/windows/` },
+        { name: 'macOS', url: `${config.siteUrl}/macos/` },
+        { name: 'iOS', url: `${config.siteUrl}/ios/` },
+        { name: 'Android', url: `${config.siteUrl}/android/` },
+        { name: 'Linux', url: `${config.siteUrl}/linux/` },
+        { name: 'Open Source', url: `${config.siteUrl}/open-source/` },
+        { name: 'Video Courses', url: `${config.siteUrl}/tutorials/` },
+        { name: 'Install Pack', url: `${config.siteUrl}/install-pack/` },
+        { name: 'Alternatives', url: `${config.siteUrl}/alternatives/` },
+        { name: 'Compare', url: `${config.siteUrl}/vs/` },
+      ];
 
   return [
     {
@@ -30,12 +63,21 @@ export function buildCoreNodes(config: SiteTargetConfig): JsonLdNode[] {
       '@id': orgId,
       name: config.organizationName,
       url: config.organizationUrl,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${config.siteUrl}/icon-512.png`,
+        width: 512,
+        height: 512,
+      },
     },
     {
       '@type': 'WebSite',
       '@id': websiteId,
       url: config.siteUrl,
       name: config.siteName,
+      alternateName: isCn
+        ? ['App Picks', 'appcpj', '软件测评君编辑部']
+        : ['App Picks Editorial', 'app-picks.dev'],
       description: config.description,
       inLanguage: config.lang,
       publisher: { '@id': orgId },
@@ -44,6 +86,16 @@ export function buildCoreNodes(config: SiteTargetConfig): JsonLdNode[] {
         target: `${config.siteUrl}/?q={search_term_string}`,
         'query-input': 'required name=search_term_string',
       },
+    },
+    {
+      '@type': 'SiteNavigationElement',
+      '@id': navId,
+      name: isCn ? '全站分区导航' : 'Primary Site Navigation',
+      hasPart: navItems.map((item) => ({
+        '@type': 'WebPage',
+        name: item.name,
+        url: item.url,
+      })),
     },
   ];
 }
@@ -149,11 +201,35 @@ export function buildAppDetailGraph(
     },
   };
 
+  const techArticleNode: JsonLdNode = {
+    '@type': 'TechArticle',
+    '@id': `${pageUrl}#article`,
+    headline:
+      config.target === 'cn'
+        ? `${app.name}：${app.subtitle}`
+        : `${app.name} — ${app.subtitle}`,
+    description: app.tldr,
+    url: pageUrl,
+    inLanguage: config.lang,
+    datePublished: app.publishedAt,
+    dateModified: app.updatedAt,
+    image: `${config.siteUrl}/${config.target === 'cn' ? 'og-default.png' : 'og-global.png'}`,
+    author: {
+      '@type': 'Person',
+      name: app.reviewAuthor,
+      worksFor: { '@id': orgId },
+    },
+    publisher: { '@id': orgId },
+    about: { '@id': softwareId },
+    keywords: app.tags.join(', '),
+  };
+
   const graph: JsonLdNode[] = [
     ...buildCoreNodes(config),
     buildBreadcrumbNode(breadcrumbs, pageUrl),
     softwareNode,
     reviewNode,
+    techArticleNode,
   ];
 
   if (app.video) {
@@ -188,12 +264,28 @@ export function buildAppDetailGraph(
     graph.push(videoNode);
   }
 
-  if (app.faqs.length > 0) {
+  const synthesizedFaqs: FaqItem[] = [...app.faqs];
+  const hasFreeQ = synthesizedFaqs.some((f) => /免费|收费|free|price|cost/i.test(f.question));
+  if (!hasFreeQ) {
+    synthesizedFaqs.push(
+      config.target === 'cn'
+        ? {
+            question: `${app.name} 免费无广告吗？支持哪些系统平台？`,
+            answer: `${app.name} 当前实测版本 v${app.version}，收费模式为「${app.pricingLabel}」（${app.license}），纯净状态：${app.adFreeNote}，支持 ${app.platforms.map(formatOsLabel).join('、')} 平台。`,
+          }
+        : {
+            question: `Is ${app.name} free and ad-free, and which platforms does it support?`,
+            answer: `${app.name} v${app.version} (${app.license}) is ${app.pricingLabel}. Ad-free status: ${app.adFreeNote}. Supported platforms: ${app.platforms.map(formatOsLabel).join(', ')}.`,
+          },
+    );
+  }
+
+  if (synthesizedFaqs.length > 0) {
     const faqNode: JsonLdNode = {
       '@type': 'FAQPage',
       '@id': faqId,
       about: { '@id': softwareId },
-      mainEntity: app.faqs.map((faq) => ({
+      mainEntity: synthesizedFaqs.map((faq) => ({
         '@type': 'Question',
         name: faq.question,
         acceptedAnswer: {
@@ -349,10 +441,23 @@ export function buildListPageGraph(
   breadcrumbs: BreadcrumbItem[],
   apps: SoftwareApp[],
   config: SiteTargetConfig,
+  faqs?: FaqItem[],
 ): Record<string, unknown> {
+  const itemListId = `${pageUrl}#itemlist`;
+  const collectionPageNode: JsonLdNode = {
+    '@type': 'CollectionPage',
+    '@id': `${pageUrl}#webpage`,
+    url: pageUrl,
+    name: pageTitle,
+    description: pageDescription,
+    inLanguage: config.lang,
+    isPartOf: { '@id': `${config.siteUrl}/#website` },
+    mainEntity: { '@id': itemListId },
+  };
+
   const itemListNode: JsonLdNode = {
     '@type': 'ItemList',
-    '@id': `${pageUrl}#itemlist`,
+    '@id': itemListId,
     name: pageTitle,
     description: pageDescription,
     numberOfItems: apps.length,
@@ -365,12 +470,82 @@ export function buildListPageGraph(
     })),
   };
 
+  const graph: JsonLdNode[] = [
+    ...buildCoreNodes(config),
+    buildBreadcrumbNode(breadcrumbs, pageUrl),
+    collectionPageNode,
+    itemListNode,
+  ];
+
+  if (faqs && faqs.length > 0) {
+    graph.push({
+      '@type': 'FAQPage',
+      '@id': `${pageUrl}#faq`,
+      mainEntity: faqs.map((faq) => ({
+        '@type': 'Question',
+        name: faq.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: faq.answer,
+        },
+      })),
+    });
+  }
+
   return {
     '@context': 'https://schema.org',
-    '@graph': [
-      ...buildCoreNodes(config),
-      buildBreadcrumbNode(breadcrumbs, pageUrl),
-      itemListNode,
-    ],
+    '@graph': graph,
+  };
+}
+
+export function buildArticleFaqGraph(params: {
+  pageUrl: string;
+  title: string;
+  description: string;
+  breadcrumbs: BreadcrumbItem[];
+  faqs: FaqItem[];
+  dateModified: string;
+  keywords?: string[];
+  config: SiteTargetConfig;
+}): Record<string, unknown> {
+  const { pageUrl, title, description, breadcrumbs, faqs, dateModified, keywords, config } = params;
+  const orgId = `${config.siteUrl}/#organization`;
+  const graph: JsonLdNode[] = [
+    ...buildCoreNodes(config),
+    buildBreadcrumbNode(breadcrumbs, pageUrl),
+    {
+      '@type': 'TechArticle',
+      '@id': `${pageUrl}#article`,
+      headline: title,
+      description,
+      url: pageUrl,
+      inLanguage: config.lang,
+      datePublished: dateModified,
+      dateModified,
+      image: `${config.siteUrl}/${config.target === 'cn' ? 'og-default.png' : 'og-global.png'}`,
+      author: { '@type': 'Person', name: config.authorName, worksFor: { '@id': orgId } },
+      publisher: { '@id': orgId },
+      ...(keywords && keywords.length > 0 ? { keywords: keywords.join(', ') } : {}),
+    },
+  ];
+
+  if (faqs.length > 0) {
+    graph.push({
+      '@type': 'FAQPage',
+      '@id': `${pageUrl}#faq`,
+      mainEntity: faqs.map((faq) => ({
+        '@type': 'Question',
+        name: faq.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: faq.answer,
+        },
+      })),
+    });
+  }
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': graph,
   };
 }

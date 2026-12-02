@@ -21,20 +21,20 @@ Create one public-read bucket named `app-picks-media` in Sealos Object Storage a
 - `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY`
 - `S3_BUCKET=app-picks-media`
 
-### Step 3: Deploy 4 Containers on Sealos App Launchpad
+### Step 3: Deploy 4 Containers on Sealos 广州腾讯云 (`gzg.sealos.run`, namespace `ns-ssqii65n`)
 
 Production-verified Kubernetes manifests are maintained under [`deploy/sealos/k8s/`](./k8s/):
 - `k8s/init-dbs.sql` — idempotent PostgreSQL database initialization (`appcpj_cms`, `appcpj_comment`, `appcpj_analytics`)
 - `k8s/01-infra.yaml` — `ObjectStorageBucket` (`appcpj-media`), cert-manager `Issuer`, and TLS `Certificate` resources
-- `k8s/02-workloads.yaml` — `Deployment` and `Service` manifests for all 4 services (credentials injected via `secretKeyRef`)
-- `k8s/03-ingresses.yaml` — generated `.sealosbja.site` Ingresses (`wildcard-cert`) and split custom-domain Ingresses
+- `k8s/02-workloads.yaml` — `Deployment` and `Service` manifests for all 4 services (credentials injected via `secretKeyRef` from `dev-tencent-conn-credential`, `object-storage-key-ssqii65n-appcpj-media`, and `appcpj-secrets` including `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, and optional `GITHUB_CLIENT_SECRET`)
+- `k8s/03-ingresses.yaml` — generated `.sealosgzg.site` Ingresses (`wildcard-cert`, with same-origin `/api/*` routing to `appcpj-cms:3001`) and split custom-domain Ingresses
 
-| # | Container | Image / Build Context | Port | Database / Storage | CNAME Target (`.sealosbja.site`) | Purpose |
+| # | Container | Image / Build Context | Port | Database / Storage | CNAME Target (`.sealosgzg.site`) | Purpose |
 |---|---|---|---|---|---|---|
-| 1 | `appcpj-web` | `ghcr.io/createitv/appcpj-web:latest` (`caddy:2-alpine`, HTTP/3 + zstd/gzip) | `8080` | None (pure static SSG + Pagefind) | `appcpj-web-ewryfpxj.sealosbja.site` | Public CN frontend (`https://appcpj.com`, `https://www.appcpj.com`) |
-| 2 | `appcpj-cms` | `ghcr.io/createitv/appcpj-cms:latest` (Payload CMS 3.x) | `3001` | `appcpj_cms` + `appcpj-media` (S3) | `appcpj-cms-ewryfpxj.sealosbja.site` | Headless CMS admin & REST API (`https://cms.appcpj.com`) |
-| 3 | `appcpj-comment` | `artalk/artalk-go:latest` | `23366` | `appcpj_comment` | `appcpj-comment-ewryfpxj.sealosbja.site` | Self-hosted Chinese community comments (`https://comment.appcpj.com`) |
-| 4 | `appcpj-analytics` | `ghcr.io/umami-software/umami:postgresql-latest` | `3000` | `appcpj_analytics` | `appcpj-analytics-ewryfpxj.sealosbja.site` | Cookie-free privacy analytics (`https://analytics.appcpj.com`) |
+| 1 | `appcpj-web` | `ghcr.io/createitv/appcpj-web:latest` (`caddy:2-alpine`, HTTP/3 + zstd/gzip) | `8080` | None (pure static SSG + Pagefind) | `appcpj-web-ssqii65n.sealosgzg.site` | Public CN frontend (`https://appcpj.com`, `https://www.appcpj.com`) |
+| 2 | `appcpj-cms` | `ghcr.io/createitv/appcpj-cms:latest` (Payload CMS 3.x) | `3001` | `appcpj_cms` + `appcpj-media` (S3) | `appcpj-cms-ssqii65n.sealosgzg.site` | Headless CMS admin, OAuth & REST API (`https://cms.appcpj.com`) |
+| 3 | `appcpj-comment` | `artalk/artalk-go:latest` | `23366` | `appcpj_comment` | `appcpj-comment-ssqii65n.sealosgzg.site` | Self-hosted Chinese community comments (`https://comment.appcpj.com`) |
+| 4 | `appcpj-analytics` | `ghcr.io/umami-software/umami:postgresql-latest` | `3000` | `appcpj_analytics` | `appcpj-analytics-ssqii65n.sealosgzg.site` | Cookie-free privacy analytics (`https://analytics.appcpj.com`) |
 
 Apply in order after creating the `appcpj-secrets` Secret and running `k8s/init-dbs.sql`:
 

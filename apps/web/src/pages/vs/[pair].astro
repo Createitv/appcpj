@@ -1,0 +1,246 @@
+---
+import { getVsComparisons, type VsComparison } from '@app-picks/shared';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EditorialSidebar from '../../components/EditorialSidebar.astro';
+import { SITE_TARGET, siteConfig, ui } from '../../config/sites.js';
+import { getDataset } from '../../lib/cms.js';
+import { buildArticleFaqGraph } from '../../lib/jsonld.js';
+
+export async function getStaticPaths() {
+  const list = getVsComparisons(SITE_TARGET);
+  return list.map((item) => ({
+    params: { pair: item.pair },
+    props: { item },
+  }));
+}
+
+interface Props {
+  item: VsComparison;
+}
+
+const { item } = Astro.props;
+const isCn = SITE_TARGET === 'cn';
+const { apps, categories, topics, tutorialSeries } = await getDataset();
+const otherPairs = getVsComparisons(SITE_TARGET).filter((v) => v.pair !== item.pair).slice(0, 4);
+
+const canonicalPath = `/vs/${item.pair}/`;
+const markdownTwinHref = `/vs/${item.pair}.md`;
+
+const jsonLd = buildArticleFaqGraph({
+  pageUrl: `${siteConfig.siteUrl}${canonicalPath}`,
+  title: item.title,
+  description: item.tldr,
+  breadcrumbs: [
+    { name: ui.breadcrumbHome, url: `${siteConfig.siteUrl}/` },
+    { name: isCn ? '软件PK' : 'Compare', url: `${siteConfig.siteUrl}/vs/` },
+    { name: `${item.appAName} vs ${item.appBName}`, url: `${siteConfig.siteUrl}${canonicalPath}` },
+  ],
+  faqs: item.faqs,
+  dateModified: item.updatedAt,
+  keywords: item.keywords,
+  config: siteConfig,
+});
+---
+
+<BaseLayout
+  title={item.title}
+  description={item.tldr}
+  keywords={item.keywords}
+  canonicalPath={canonicalPath}
+  markdownTwinHref={markdownTwinHref}
+  jsonLd={jsonLd}
+  ogType="article"
+  modifiedTime={item.updatedAt}
+  articleSection={isCn ? '软件对比' : 'Software Comparison'}
+  articleTags={item.keywords}
+  hideFooter
+>
+  <div class="mx-auto flex max-w-[1336px] justify-center">
+    <div class="min-w-0 flex-1 border-[#F2F2F2] px-4 pb-16 pt-8 sm:px-6 lg:border-r lg:pr-12">
+      <article class="mx-auto max-w-[728px]" data-pagefind-body>
+        <nav aria-label="Breadcrumb" class="text-[13px] text-[#6B6B6B]" data-pagefind-ignore>
+          <ol class="flex flex-wrap items-center gap-1.5">
+            <li><a href="/" class="hover:text-[#242424] hover:underline">{ui.breadcrumbHome}</a></li>
+            <li aria-hidden="true">/</li>
+            <li><a href="/vs/" class="hover:text-[#242424] hover:underline">{isCn ? '软件PK' : 'Compare'}</a></li>
+            <li aria-hidden="true">/</li>
+            <li class="font-medium text-[#242424]">{item.appAName} vs {item.appBName}</li>
+          </ol>
+        </nav>
+
+        <header class="border-b border-[#F2F2F2] pb-7 pt-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#6B6B6B]">
+            <span class="rounded-full bg-[#F2F2F2] px-3 py-1 font-medium text-[#242424]">
+              {item.appAName} vs {item.appBName} · {isCn ? '8 维度深度实测' : '8-Dimension Review'}
+            </span>
+            <a
+              href={markdownTwinHref}
+              class="rounded-full bg-[#F9F9F9] px-2.5 py-0.5 font-mono text-[#242424] ring-1 ring-[#F2F2F2] hover:bg-[#F2F2F2]"
+              data-pagefind-ignore
+            >
+              .md
+            </a>
+          </div>
+          <h1 class="editorial-h1 mt-4 font-bold">{item.title}</h1>
+          <p class="mt-2.5 text-[17px] leading-[26px] text-[#6B6B6B]">{item.subtitle}</p>
+
+          <!-- Quick Links to Reviewed Apps -->
+          <div class="mt-4 flex flex-wrap items-center gap-2.5 text-[13px]" data-pagefind-ignore>
+            {
+              item.appASlug && (
+                <a
+                  href={`/app/${item.appASlug}/`}
+                  class="rounded-full border border-[#242424] bg-white px-3.5 py-1 font-medium text-[#242424] hover:bg-[#242424] hover:text-white"
+                >
+                  {isCn ? `查看 ${item.appAName} 评测 →` : `${item.appAName} Review →`}
+                </a>
+              )
+            }
+            {
+              item.appBSlug && (
+                <a
+                  href={`/app/${item.appBSlug}/`}
+                  class="rounded-full border border-[#242424] bg-white px-3.5 py-1 font-medium text-[#242424] hover:bg-[#242424] hover:text-white"
+                >
+                  {isCn ? `查看 ${item.appBName} 评测 →` : `${item.appBName} Review →`}
+                </a>
+              )
+            }
+          </div>
+
+          <!-- TL;DR Verdict -->
+          <div class="mt-6 rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] p-5">
+            <div class="text-[12px] font-semibold uppercase tracking-wide text-[#6B6B6B]">
+              {ui.quickVerdictTitle}
+            </div>
+            <p class="font-editorial-serif mt-2 text-[18px] leading-[29px] text-[#242424]">
+              {item.tldr}
+            </p>
+          </div>
+        </header>
+
+        <!-- 8-Dimension Structured HTML Comparison Table -->
+        <section class="border-b border-[#F2F2F2] py-8">
+          <h2 class="text-[22px] font-bold tracking-[-0.02em] text-[#242424]">
+            {isCn ? `${item.appAName} vs ${item.appBName} 核心 8 维对比矩阵` : `${item.appAName} vs ${item.appBName}: 8-Dimension Matrix`}
+          </h2>
+          <div class="mt-4 overflow-x-auto">
+            <table class="fact-table">
+              <caption>
+                {item.appAName} vs {item.appBName} — {isCn ? '编辑部实机核验 8 维度参数与体验对照表' : 'Hands-on 8-dimension comparison table'}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" class="w-36">{isCn ? '对比维度' : 'Dimension'}</th>
+                  <th scope="col">{item.appAName}</th>
+                  <th scope="col">{item.appBName}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {
+                  item.dimensions.map((row) => (
+                    <tr>
+                      <th scope="row">{row.dimension}</th>
+                      <td class={row.winner === 'a' ? 'bg-[#F9F9F9] font-medium' : ''}>
+                        {row.appA}
+                        {row.winner === 'a' && (
+                          <span class="ml-1.5 inline-block rounded-full bg-[#242424] px-2 py-0.5 text-[10px] font-medium text-white">
+                            {isCn ? '胜出' : 'Edge'}
+                          </span>
+                        )}
+                      </td>
+                      <td class={row.winner === 'b' ? 'bg-[#F9F9F9] font-medium' : ''}>
+                        {row.appB}
+                        {row.winner === 'b' && (
+                          <span class="ml-1.5 inline-block rounded-full bg-[#242424] px-2 py-0.5 text-[10px] font-medium text-white">
+                            {isCn ? '胜出' : 'Edge'}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Scenario Decision Boundary -->
+        <section class="border-b border-[#F2F2F2] py-8">
+          <h2 class="text-[22px] font-bold tracking-[-0.02em] text-[#242424]">
+            {isCn ? '一句话选型建议：选 A 还是选 B？' : 'Decision Verdict: Which One Should You Pick?'}
+          </h2>
+          <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="border-l-2 border-[#242424] bg-[#F9F9F9] p-5">
+              <h3 class="text-[15px] font-bold text-[#242424]">
+                {isCn ? `选 ${item.appAName}，如果你…` : `Pick ${item.appAName} if…`}
+              </h3>
+              <ul class="mt-2.5 list-disc space-y-1.5 pl-4 text-[14px] leading-[22px] text-[#242424]">
+                {item.chooseAIf.map((pt) => <li>{pt}</li>)}
+              </ul>
+            </div>
+            <div class="border-l-2 border-[#E5E5E5] bg-[#F9F9F9] p-5">
+              <h3 class="text-[15px] font-bold text-[#242424]">
+                {isCn ? `选 ${item.appBName}，如果你…` : `Pick ${item.appBName} if…`}
+              </h3>
+              <ul class="mt-2.5 list-disc space-y-1.5 pl-4 text-[14px] leading-[22px] text-[#6B6B6B]">
+                {item.chooseBIf.map((pt) => <li>{pt}</li>)}
+              </ul>
+            </div>
+          </div>
+
+          <p class="editorial-digest-prose mt-6">
+            <strong>{isCn ? '编辑部最终结论：' : 'Editorial Verdict: '}</strong>
+            {item.verdict}
+          </p>
+        </section>
+
+        <!-- FAQ -->
+        <section class="border-b border-[#F2F2F2] py-8">
+          <h2 class="text-[20px] font-bold text-[#242424]">{ui.faqSectionTitle}</h2>
+          <div class="mt-4 divide-y divide-[#F2F2F2]">
+            {
+              item.faqs.map((faq) => (
+                <div class="py-4 first:pt-1">
+                  <h3 class="text-[16px] font-bold text-[#242424]">{faq.question}</h3>
+                  <p class="font-editorial-serif mt-2 text-[16px] leading-[27px] text-[#6B6B6B]">
+                    {faq.answer}
+                  </p>
+                </div>
+              ))
+            }
+          </div>
+        </section>
+
+        <!-- More Comparisons -->
+        <section class="pt-8" data-pagefind-ignore>
+          <h2 class="text-[17px] font-bold text-[#242424]">
+            {isCn ? '更多热门软件横向对比' : 'More Head-to-Head Comparisons'}
+          </h2>
+          <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {
+              otherPairs.map((other) => (
+                <a
+                  href={`/vs/${other.pair}/`}
+                  class="rounded-[4px] border border-[#F2F2F2] bg-white p-3.5 transition-colors hover:border-[#242424]"
+                >
+                  <div class="text-[14px] font-bold text-[#242424]">
+                    {other.appAName} vs {other.appBName}
+                  </div>
+                  <p class="mt-1 line-clamp-2 text-[12px] text-[#6B6B6B]">{other.subtitle}</p>
+                </a>
+              ))
+            }
+          </div>
+        </section>
+      </article>
+    </div>
+
+    <EditorialSidebar
+      apps={apps}
+      categories={categories}
+      topics={topics}
+      tutorialSeries={tutorialSeries}
+    />
+  </div>
+</BaseLayout>

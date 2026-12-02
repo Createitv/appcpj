@@ -1,6 +1,21 @@
 import type { Category, SoftwareApp, TopicCollection } from './schemas.js';
+import { CN_AI_APPS, CN_EXTENSION_APPS } from './seed-cn-ai-ext.js';
 
 export const CN_CATEGORIES: Category[] = [
+  {
+    slug: 'ai-tools',
+    siteTarget: 'cn',
+    name: 'AI 产品',
+    description: '本地离线大模型运行底座、多模型桌面聚合客户端、开源语音转字幕与 AI 画质修复工具。',
+    seoDescription: '精选免费开源、支持本地离线模型与多模型聚合的桌面及浏览器 AI 工具实测评测。',
+  },
+  {
+    slug: 'browser-extensions',
+    siteTarget: 'cn',
+    name: '浏览器插件',
+    description: 'Chrome、Edge、Firefox 与 Safari 必备开源广告拦截、用户脚本、网页归档与全键盘效率扩展。',
+    seoDescription: '精选零广告、开源无遥测的 Chrome/Edge/Firefox/Safari 高口碑浏览器扩展插件推荐。',
+  },
   {
     slug: 'utilities',
     siteTarget: 'cn',
@@ -257,6 +272,9 @@ export const CN_APPS: SoftwareApp[] = [
     recommendCount: 389,
     accentColor: '#e11d48',
     iconBadge: 'IT',
+    sections: ['software', 'ai', 'extension'],
+    browsers: ['chrome', 'edge', 'firefox', 'safari'],
+    aiCapabilities: ['双语对照翻译', '多模型聚合'],
   },
   {
     id: 'cn-pure-writer',
@@ -998,6 +1016,10 @@ export const CN_APPS: SoftwareApp[] = [
     recommendCount: 365,
     accentColor: '#e11d48',
     iconBadge: 'RC',
+    sections: ['software', 'ai'],
+    aiCapabilities: ['内置 AI 快捷指令'],
+    wingetId: 'Raycast.Raycast',
+    brewCask: 'raycast',
   },
   {
     id: 'cn-legado',
@@ -1366,6 +1388,10 @@ export const CN_APPS: SoftwareApp[] = [
     recommendCount: 412,
     accentColor: '#175ddc',
     iconBadge: 'BW',
+    sections: ['software', 'extension'],
+    browsers: ['chrome', 'edge', 'firefox', 'safari'],
+    wingetId: 'Bitwarden.Bitwarden',
+    brewCask: 'bitwarden',
   },
   {
     id: 'cn-flameshot',
@@ -2134,6 +2160,8 @@ GitHub、Cloudflare、Apple ID、NAS 以及各类金融账号开启两步验证�
     recommendCount: 394,
     accentColor: '#0284c7',
     iconBadge: 'BO',
+    sections: ['software', 'ai'],
+    aiCapabilities: ['离线 OCR 识字', '多模型聚合'],
   },
   {
     id: 'cn-maccy',
@@ -2469,9 +2497,59 @@ GitHub、Cloudflare、Apple ID、NAS 以及各类金融账号开启两步验证�
     accentColor: '#0284c7',
     iconBadge: 'BZ',
   },
+  ...CN_AI_APPS,
+  ...CN_EXTENSION_APPS,
 ];
 
 export const CN_TOPICS: TopicCollection[] = [
+  {
+    slug: 'ai-local-stack',
+    siteTarget: 'cn',
+    title: '2026 本地离线 AI 大模型与开源多模型全家桶清单',
+    tldr: '精选 10 款零广告、隐私优先的桌面与浏览器 AI 工具，涵盖 Ollama / LM Studio 本地推理、Cherry Studio 多模型聚合、Buzz 语音转字幕与 Upscayl 图像超分。',
+    description:
+      '告别反复订阅多个封闭会员与数据上传焦虑。这套开源与本地优先 AI 工具栈帮你用自有硬件或按量 API 打造全天候私有 AI 生产力工作站。',
+    badge: 'AI 专题',
+    updatedAt: '2026-12-01',
+    appSlugs: [
+      'cherry-studio',
+      'ollama',
+      'lm-studio',
+      'chatwise',
+      'open-webui',
+      'pot-app',
+      'buzz-whisper',
+      'upscayl',
+      'page-assist',
+      'zed-editor',
+    ],
+    editorNote: '全部实机验证支持 DeepSeek / Qwen / Claude / 本地 Ollama 生态，附官方直链与 Winget/Homebrew 命令。',
+  },
+  {
+    slug: 'browser-essential-extensions',
+    siteTarget: 'cn',
+    title: '2026 浏览器必装 12 款纯净开源扩展插件（Chrome / Edge / Firefox）',
+    tldr: '拒绝流氓注入与隐私窃取！覆盖 uBlock Origin 广告拦截、暴力猴脚本、沉浸式翻译、SingleFile 网页归档、Bitwarden 密码填充与 Vimium C 全键盘操控。',
+    description:
+      '浏览器是现代人停留时间最长的软件。这 12 款经过长期开源审计的轻量扩展，让你的每一次上网、查资料、看视频与写代码都干净高效。',
+    badge: '插件精选',
+    updatedAt: '2026-12-01',
+    appSlugs: [
+      'ublock-origin',
+      'violentmonkey',
+      'immersive-translate',
+      'bitwarden',
+      'singlefile',
+      'dark-reader',
+      'vimium-c',
+      'sponsorblock',
+      'clearurls',
+      'saladict',
+      'rsshub-radar',
+      'refined-github',
+    ],
+    editorNote: '优先提供 Microsoft Edge 商店国内直连源、Firefox Add-ons 与 GitHub Releases 离线包。',
+  },
   {
     slug: 'zhuangji-bibei',
     siteTarget: 'cn',

@@ -92,6 +92,8 @@ export function getAllowedSiteOrigins(): Set<string> {
   const origins = new Set<string>([
     'https://appcpj.com',
     'https://www.appcpj.com',
+    'https://appcpj-web-ssqii65n.sealosgzg.site',
+    'https://appcpj-cms-ssqii65n.sealosgzg.site',
     'https://appcpj-web-ewryfpxj.sealosbja.site',
     'http://localhost:4321',
     'http://localhost:3001',
@@ -116,6 +118,12 @@ export function isAllowedOrigin(origin: string | null | undefined): boolean {
     const parsed = new URL(origin);
     if (getAllowedSiteOrigins().has(parsed.origin)) return true;
     if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
+      return true;
+    }
+    if (
+      parsed.protocol === 'https:' &&
+      (parsed.hostname.endsWith('.sealosgzg.site') || parsed.hostname.endsWith('.sealosbja.site'))
+    ) {
       return true;
     }
     return false;

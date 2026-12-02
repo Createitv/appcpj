@@ -1,162 +1,326 @@
 ---
-import type { SoftwareApp } from '@app-picks/shared';
+import {
+  getCommercialAlternativeGuides,
+  type CommercialAlternativeGuide,
+  type SoftwareApp,
+} from '@app-picks/shared';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import AppCard from '../../components/AppCard.astro';
 import EditorialSidebar from '../../components/EditorialSidebar.astro';
-import { formatOsLabel, siteConfig, ui } from '../../config/sites.js';
+import { SITE_TARGET, formatOsLabel, siteConfig, ui } from '../../config/sites.js';
 import { getAlternativesForApp, getApps, getDataset } from '../../lib/cms.js';
-import { buildListPageGraph } from '../../lib/jsonld.js';
+import { buildArticleFaqGraph, buildListPageGraph } from '../../lib/jsonld.js';
 import { getRobotsContent, isAlternativesIndexable } from '../../lib/seo-gates.js';
 
 export async function getStaticPaths() {
-  const apps = await getApps();
-  return apps.map((app) => ({
-    params: { slug: app.slug },
-    props: { app },
+  const [apps, guides] = await Promise.all([
+    getApps(),
+    Promise.resolve(getCommercialAlternativeGuides(SITE_TARGET)),
+  ]);
+  const guideSlugs = new Set(guides.map((g) => g.slug));
+
+  const guidePaths = guides.map((guide) => ({
+    params: { slug: guide.slug },
+    props: { kind: 'guide' as const, guide, app: undefined },
   }));
+
+  const appPaths = apps
+    .filter((app) => !guideSlugs.has(app.slug))
+    .map((app) => ({
+      params: { slug: app.slug },
+      props: { kind: 'app' as const, guide: undefined, app },
+    }));
+
+  return [...guidePaths, ...appPaths];
 }
 
 interface Props {
-  app: SoftwareApp;
+  kind: 'guide' | 'app';
+  guide?: CommercialAlternativeGuide;
+  app?: SoftwareApp;
 }
 
-const { app } = Astro.props;
-const [alternatives, { apps: allApps, categories, topics, tutorialSeries }] = await Promise.all([
-  getAlternativesForApp(app),
-  getDataset(),
-]);
+const { kind, guide, app } = Astro.props;
+const isCn = SITE_TARGET === 'cn';
+const { apps: allApps, categories, topics, tutorialSeries } = await getDataset();
 const categoriesBySlug = new Map(categories.map((c) => [c.slug, c]));
+const appsBySlug = new Map(allApps.map((a) => [a.slug, a]));
 
-const indexable = isAlternativesIndexable(alternatives.length);
-const robots = getRobotsContent(indexable);
+let pageTitle = '';
+let pageDescription = '';
+let pageKeywords: string[] = [];
+let canonicalPath = '';
+let markdownTwinHref = '';
+let robots = getRobotsContent(true);
+let indexable = true;
+let jsonLd: Record<string, unknown> = {};
+let recommendedApps: SoftwareApp[] = [];
+let comparisonPeers: SoftwareApp[] = [];
 
-const pageTitle = `${app.name} ${ui.alternativesPageTitleSuffix}`;
-const pageDescription = `${ui.alternativesSubtitlePrefix} ${app.name}: ${alternatives.map((a) => a.name).join(', ') || app.subtitle}`;
-
-const breadcrumbs = [
-  { name: ui.breadcrumbHome, url: `${siteConfig.siteUrl}/` },
-  { name: app.name, url: `${siteConfig.siteUrl}/app/${app.slug}/` },
-  {
-    name: ui.alternativesPageTitleSuffix,
-    url: `${siteConfig.siteUrl}/alternatives/${app.slug}/`,
-  },
-];
-
-const comparisonList = [app, ...alternatives];
-const jsonLd = buildListPageGraph(
-  `${siteConfig.siteUrl}/alternatives/${app.slug}/`,
-  pageTitle,
-  pageDescription,
-  breadcrumbs,
-  alternatives,
-  siteConfig,
-);
+if (kind === 'guide' && guide) {
+  pageTitle = guide.title;
+  pageDescription = guide.tldr;
+  pageKeywords = guide.keywords;
+  canonicalPath = `/alternatives/${guide.slug}/`;
+  markdownTwinHref = `/alternatives/${guide.slug}.md`;
+  recommendedApps = guide.recommendedAppSlugs
+    .map((slug) => appsBySlug.get(slug))
+    .filter((item): item is SoftwareApp => Boolean(item));
+  jsonLd = buildArticleFaqGraph({
+    pageUrl: `${siteConfig.siteUrl}${canonicalPath}`,
+    title: guide.title,
+    description: guide.tldr,
+    breadcrumbs: [
+      { name: ui.breadcrumbHome, url: `${siteConfig.siteUrl}/` },
+      { name: isCn ? '软件平替' : 'Alternatives', url: `${siteConfig.siteUrl}/alternatives/` },
+      { name: guide.targetName, url: `${siteConfig.siteUrl}${canonicalPath}` },
+    ],
+    faqs: guide.faqs,
+    dateModified: guide.updatedAt,
+    keywords: guide.keywords,
+    config: siteConfig,
+  });
+} else if (app) {
+  const alternatives = await getAlternativesForApp(app);
+  indexable = isAlternativesIndexable(alternatives.length);
+  robots = getRobotsContent(indexable);
+  pageTitle = `${app.name} ${ui.alternativesPageTitleSuffix}`;
+  pageDescription = `${ui.alternativesSubtitlePrefix} ${app.name}: ${alternatives.map((a) => a.name).join(', ') || app.subtitle}`;
+  pageKeywords = isCn
+    ? [app.name, `${app.name}平替`, `${app.name}替代软件`, ...app.tags]
+    : [app.name, `${app.name} alternatives`, `free ${app.name} replacement`, ...app.tags];
+  canonicalPath = `/alternatives/${app.slug}/`;
+  markdownTwinHref = `/alternatives/${app.slug}.md`;
+  recommendedApps = alternatives;
+  comparisonPeers = [app, ...alternatives];
+  jsonLd = buildListPageGraph(
+    `${siteConfig.siteUrl}${canonicalPath}`,
+    pageTitle,
+    pageDescription,
+    [
+      { name: ui.breadcrumbHome, url: `${siteConfig.siteUrl}/` },
+      { name: isCn ? '软件平替' : 'Alternatives', url: `${siteConfig.siteUrl}/alternatives/` },
+      { name: app.name, url: `${siteConfig.siteUrl}/app/${app.slug}/` },
+    ],
+    alternatives,
+    siteConfig,
+  );
+}
 ---
 
 <BaseLayout
   title={pageTitle}
   description={pageDescription}
-  canonicalPath={`/alternatives/${app.slug}/`}
+  keywords={pageKeywords}
+  canonicalPath={canonicalPath}
+  markdownTwinHref={markdownTwinHref}
   robots={robots}
   jsonLd={jsonLd}
+  ogType="article"
   hideFooter
 >
   <div class="mx-auto flex max-w-[1336px] justify-center">
     <div class="min-w-0 flex-1 border-[#F2F2F2] px-4 pb-16 pt-8 sm:px-6 lg:border-r lg:pr-12">
-      <div class="mx-auto max-w-[728px]">
+      <div class="mx-auto max-w-[728px]" data-pagefind-body>
         <nav aria-label="Breadcrumb" class="text-[13px] text-[#6B6B6B]" data-pagefind-ignore>
           <ol class="flex flex-wrap items-center gap-1.5">
             <li><a href="/" class="hover:text-[#242424] hover:underline">{ui.breadcrumbHome}</a></li>
             <li aria-hidden="true">/</li>
             <li>
-              <a href={`/app/${app.slug}/`} class="hover:text-[#242424] hover:underline">
-                {app.name}
+              <a href="/alternatives/" class="hover:text-[#242424] hover:underline">
+                {isCn ? '软件平替' : 'Alternatives'}
               </a>
             </li>
             <li aria-hidden="true">/</li>
-            <li class="font-medium text-[#242424]">{ui.alternativesPageTitleSuffix}</li>
+            <li class="font-medium text-[#242424]">
+              {kind === 'guide' && guide ? guide.targetName : app?.name}
+            </li>
           </ol>
         </nav>
 
-        <header class="border-b border-[#F2F2F2] pb-7 pt-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <h1 class="editorial-h1 font-bold">{pageTitle}</h1>
-            <span class="rounded-full bg-[#F9F9F9] px-3 py-1 font-mono text-[12px] text-[#6B6B6B] ring-1 ring-[#F2F2F2]">
-              {robots}
-            </span>
-          </div>
-          <p class="mt-2.5 text-[17px] leading-[26px] text-[#6B6B6B]">{app.tldr}</p>
-
-          {
-            !indexable && (
-              <div class="mt-5 border-l-2 border-[#242424] bg-[#F9F9F9] px-4 py-3 text-[13px] text-[#6B6B6B]">
-                <p class="font-semibold text-[#242424]">{ui.thinHubNoticeTitle}</p>
-                <p class="mt-1">{ui.thinHubNoticeBody}</p>
-              </div>
-            )
-          }
-        </header>
-
         {
-          comparisonList.length > 1 && (
-            <section class="border-b border-[#F2F2F2] py-8">
-              <div class="overflow-x-auto">
-                <table class="fact-table">
-                  <caption>
-                    {app.name} — {ui.comparisonCaptionSuffix}
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th scope="col" class="whitespace-nowrap">{ui.colAppName}</th>
-                      <th scope="col" class="whitespace-nowrap">{ui.colPricing}</th>
-                      <th scope="col" class="whitespace-nowrap">{ui.colOpenSource}</th>
-                      <th scope="col" class="whitespace-nowrap">{ui.colAdFree}</th>
-                      <th scope="col" class="whitespace-nowrap">{ui.colPlatforms}</th>
-                      <th scope="col" class="whitespace-nowrap">{ui.colRating}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {comparisonList.map((peer) => {
-                      const isBaseline = peer.slug === app.slug;
-                      return (
-                        <tr class={isBaseline ? 'bg-[#F9F9F9]' : ''}>
-                          <th scope="row" class="whitespace-nowrap">
-                            <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+          kind === 'guide' && guide ? (
+            <>
+              <header class="border-b border-[#F2F2F2] pb-7 pt-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#6B6B6B]">
+                  <span class="rounded-full bg-[#F2F2F2] px-3 py-1 font-medium text-[#242424]">
+                    {isCn ? `告别 ${guide.targetName} · 开源纯净平替` : `Replacing ${guide.targetName}`}
+                  </span>
+                  <a
+                    href={markdownTwinHref}
+                    class="rounded-full bg-[#F9F9F9] px-2.5 py-0.5 font-mono text-[#242424] ring-1 ring-[#F2F2F2] hover:bg-[#F2F2F2]"
+                    data-pagefind-ignore
+                  >
+                    .md
+                  </a>
+                </div>
+                <h1 class="editorial-h1 mt-4 font-bold">{guide.title}</h1>
+                <p class="mt-2.5 text-[17px] leading-[26px] text-[#6B6B6B]">{guide.subtitle}</p>
+                <div class="mt-5 rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] p-5">
+                  <div class="text-[12px] font-semibold uppercase tracking-wide text-[#6B6B6B]">
+                    {ui.quickVerdictTitle}
+                  </div>
+                  <p class="font-editorial-serif mt-2 text-[18px] leading-[29px] text-[#242424]">
+                    {guide.tldr}
+                  </p>
+                </div>
+                <div class="mt-5 border-l-2 border-[#242424] bg-[#F9F9F9] px-5 py-4">
+                  <h2 class="text-[14px] font-bold text-[#242424]">
+                    {isCn ? `为什么用户正在逃离 ${guide.targetName}？` : `Why Users Switch Away from ${guide.targetName}`}
+                  </h2>
+                  <ul class="mt-2 list-disc space-y-1 pl-5 text-[14px] leading-[22px] text-[#6B6B6B]">
+                    {guide.painPoints.map((pt) => <li>{pt}</li>)}
+                  </ul>
+                </div>
+              </header>
+
+              <section class="border-b border-[#F2F2F2] py-8">
+                <h2 class="text-[20px] font-bold text-[#242424]">
+                  {isCn ? `${guide.targetName} vs 主流纯净平替横向对比表` : `${guide.targetName} vs Top Clean Alternatives`}
+                </h2>
+                <div class="mt-3 overflow-x-auto">
+                  <table class="fact-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">{ui.colAppName}</th>
+                        <th scope="col">{ui.colPricing}</th>
+                        <th scope="col">{ui.colOpenSource}</th>
+                        <th scope="col">{ui.colAdFree}</th>
+                        <th scope="col">{ui.colPlatforms}</th>
+                        <th scope="col">{isCn ? '实测亮点' : 'Highlight'}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {guide.comparisonRows.map((row, idx) => (
+                        <tr class={idx === 0 ? 'bg-[#F9F9F9]' : ''}>
+                          <th scope="row">
+                            {row.slug ? (
                               <a
-                                href={`/app/${peer.slug}/`}
+                                href={`/app/${row.slug}/`}
                                 class="text-[#242424] underline decoration-[#E5E5E5] underline-offset-4 hover:decoration-[#242424]"
                               >
-                                {peer.name}
+                                {row.name}
                               </a>
-                              {isBaseline && (
-                                <span class="rounded-full bg-[#242424] px-2 py-0.5 text-[10px] font-medium text-white whitespace-nowrap">
-                                  {ui.alternativesCurrentBadge}
-                                </span>
-                              )}
-                            </span>
+                            ) : (
+                              row.name
+                            )}
                           </th>
-                          <td class="whitespace-nowrap">{peer.pricingLabel}</td>
-                          <td class="whitespace-nowrap">{peer.openSource ? ui.yesLabel : ui.noLabel}</td>
-                          <td class="whitespace-nowrap">{peer.adFree ? ui.yesLabel : ui.noLabel}</td>
-                          <td class="min-w-[140px]">{peer.platforms.map(formatOsLabel).join(', ')}</td>
-                          <td class="whitespace-nowrap font-mono">{peer.rating.toFixed(1)}</td>
+                          <td>{row.pricing}</td>
+                          <td>{row.openSource ? ui.yesLabel : ui.noLabel}</td>
+                          <td>{row.adFree ? ui.yesLabel : ui.noLabel}</td>
+                          <td>{row.platforms}</td>
+                          <td>{row.highlight}</td>
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          )
-        }
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
 
-        <section class="pt-2">
-          {
-            alternatives.map((alt) => (
-              <AppCard app={alt} category={categoriesBySlug.get(alt.categorySlug)} />
-            ))
-          }
-        </section>
+              {recommendedApps.length > 0 && (
+                <section class="border-b border-[#F2F2F2] pt-6">
+                  <h2 class="pb-2 text-[20px] font-bold text-[#242424]">
+                    {isCn ? '推荐平替软件深度评测' : 'Hands-On Reviews of Recommended Replacements'}
+                  </h2>
+                  {recommendedApps.map((item) => (
+                    <AppCard app={item} category={categoriesBySlug.get(item.categorySlug)} />
+                  ))}
+                </section>
+              )}
+
+              <section class="pt-8">
+                <h2 class="text-[20px] font-bold text-[#242424]">{ui.faqSectionTitle}</h2>
+                <div class="mt-4 divide-y divide-[#F2F2F2]">
+                  {guide.faqs.map((faq) => (
+                    <div class="py-4 first:pt-1">
+                      <h3 class="text-[16px] font-bold text-[#242424]">{faq.question}</h3>
+                      <p class="font-editorial-serif mt-2 text-[16px] leading-[27px] text-[#6B6B6B]">
+                        {faq.answer}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </>
+          ) : app ? (
+            <>
+              <header class="border-b border-[#F2F2F2] pb-7 pt-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <h1 class="editorial-h1 font-bold">{pageTitle}</h1>
+                  <a
+                    href={markdownTwinHref}
+                    class="rounded-full bg-[#F9F9F9] px-3 py-1 font-mono text-[12px] text-[#242424] ring-1 ring-[#F2F2F2] hover:bg-[#F2F2F2]"
+                    data-pagefind-ignore
+                  >
+                    .md
+                  </a>
+                </div>
+                <p class="mt-2.5 text-[17px] leading-[26px] text-[#6B6B6B]">{app.tldr}</p>
+                {!indexable && (
+                  <div class="mt-5 border-l-2 border-[#242424] bg-[#F9F9F9] px-4 py-3 text-[13px] text-[#6B6B6B]">
+                    <p class="font-semibold text-[#242424]">{ui.thinHubNoticeTitle}</p>
+                    <p class="mt-1">{ui.thinHubNoticeBody}</p>
+                  </div>
+                )}
+              </header>
+
+              {comparisonPeers.length > 1 && (
+                <section class="border-b border-[#F2F2F2] py-8">
+                  <div class="overflow-x-auto">
+                    <table class="fact-table">
+                      <caption>{app.name} — {ui.comparisonCaptionSuffix}</caption>
+                      <thead>
+                        <tr>
+                          <th scope="col" class="whitespace-nowrap">{ui.colAppName}</th>
+                          <th scope="col" class="whitespace-nowrap">{ui.colPricing}</th>
+                          <th scope="col" class="whitespace-nowrap">{ui.colOpenSource}</th>
+                          <th scope="col" class="whitespace-nowrap">{ui.colAdFree}</th>
+                          <th scope="col" class="whitespace-nowrap">{ui.colPlatforms}</th>
+                          <th scope="col" class="whitespace-nowrap">{ui.colRating}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {comparisonPeers.map((peer) => {
+                          const isBaseline = peer.slug === app.slug;
+                          return (
+                            <tr class={isBaseline ? 'bg-[#F9F9F9]' : ''}>
+                              <th scope="row" class="whitespace-nowrap">
+                                <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+                                  <a
+                                    href={`/app/${peer.slug}/`}
+                                    class="text-[#242424] underline decoration-[#E5E5E5] underline-offset-4 hover:decoration-[#242424]"
+                                  >
+                                    {peer.name}
+                                  </a>
+                                  {isBaseline && (
+                                    <span class="rounded-full bg-[#242424] px-2 py-0.5 text-[10px] font-medium text-white whitespace-nowrap">
+                                      {ui.alternativesCurrentBadge}
+                                    </span>
+                                  )}
+                                </span>
+                              </th>
+                              <td class="whitespace-nowrap">{peer.pricingLabel}</td>
+                              <td class="whitespace-nowrap">{peer.openSource ? ui.yesLabel : ui.noLabel}</td>
+                              <td class="whitespace-nowrap">{peer.adFree ? ui.yesLabel : ui.noLabel}</td>
+                              <td class="min-w-[140px]">{peer.platforms.map(formatOsLabel).join(', ')}</td>
+                              <td class="whitespace-nowrap font-mono">{peer.rating.toFixed(1)}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              )}
+
+              <section class="pt-2">
+                {recommendedApps.map((alt) => (
+                  <AppCard app={alt} category={categoriesBySlug.get(alt.categorySlug)} />
+                ))}
+              </section>
+            </>
+          ) : null
+        }
       </div>
     </div>
 

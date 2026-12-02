@@ -57,6 +57,33 @@ const breadcrumbs = [
   { name: osLabel, url: `${siteConfig.siteUrl}/${os}/` },
 ];
 
+const osFaqs =
+  SITE_TARGET === 'cn'
+    ? [
+        {
+          question: `${osLabel} 上如何安全下载这些免费开源软件而不中广告全家桶？`,
+          answer: `请优先使用每篇评测底部的官方网站直链、GitHub Releases 或包管理器命令（Windows 用 Winget、macOS 用 Homebrew、Android 用 F-Droid / Obtainium），切勿点击搜索引擎顶部的「高速下载器」广告。`,
+        },
+        {
+          question: `${osLabel} 专区目前最推荐优先安装哪几款效率神器？`,
+          answer: `当前最受读者欢迎的前三款工具为：${sortedOsApps
+            .slice(0, 3)
+            .map((a) => `${a.name}（${a.subtitle}）`)
+            .join('、')}。全部经过真机无广告实测核验。`,
+        },
+      ]
+    : [
+        {
+          question: `How can I install verified ${osLabel} apps safely without bundled adware?`,
+          answer: `Use the verified official portals, GitHub Releases, or package manager commands (Winget, Homebrew, F-Droid) listed on each review page rather than third-party download portals.`,
+        },
+      ];
+
+const osKeywords =
+  SITE_TARGET === 'cn'
+    ? [`${osLabel}软件推荐`, `${osLabel}免费软件`, `${osLabel}开源软件`, `${osLabel}装机必备`, ...sortedOsApps.slice(0, 6).map((a) => a.name)]
+    : [`${osLabel} software`, `best ${osLabel} open source apps`, `ad-free ${osLabel} utilities`, ...sortedOsApps.slice(0, 6).map((a) => a.name)];
+
 const jsonLd = buildListPageGraph(
   `${siteConfig.siteUrl}/${os}/`,
   pageTitle,
@@ -64,13 +91,17 @@ const jsonLd = buildListPageGraph(
   breadcrumbs,
   sortedOsApps,
   siteConfig,
+  osFaqs,
 );
 ---
 
 <BaseLayout
   title={pageTitle}
   description={pageDescription}
+  keywords={osKeywords}
   canonicalPath={`/${os}/`}
+  markdownTwinHref={`/${os}.md`}
+  rssHref={`/${os}/rss.xml`}
   activeOs={os}
   jsonLd={jsonLd}
   hideFooter
@@ -173,6 +204,53 @@ const jsonLd = buildListPageGraph(
           )
         }
 
+        <!-- 4.5 Answer-First Quick Comparison Table -->
+        <section class="border-b border-[#F2F2F2] py-8">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 class="text-[20px] font-bold text-[#242424]">
+              {SITE_TARGET === 'cn' ? `${osLabel} 高口碑软件速查对比表` : `Top ${osLabel} Picks Comparison Table`}
+            </h2>
+            <a
+              href={`/${os}.md`}
+              class="rounded-full bg-[#F9F9F9] px-2.5 py-0.5 font-mono text-[12px] text-[#242424] ring-1 ring-[#F2F2F2] hover:bg-[#F2F2F2]"
+              data-pagefind-ignore
+            >
+              /{os}.md
+            </a>
+          </div>
+          <div class="mt-3 overflow-x-auto">
+            <table class="fact-table">
+              <thead>
+                <tr>
+                  <th scope="col">{ui.colAppName}</th>
+                  <th scope="col">{ui.colPricing}</th>
+                  <th scope="col">{ui.colOpenSource}</th>
+                  <th scope="col">{ui.colAdFree}</th>
+                  <th scope="col">{ui.colRating}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedOsApps.slice(0, 10).map((app) => (
+                  <tr>
+                    <th scope="row">
+                      <a
+                        href={`/app/${app.slug}/`}
+                        class="text-[#242424] underline decoration-[#E5E5E5] underline-offset-4 hover:decoration-[#242424]"
+                      >
+                        {app.name}
+                      </a>
+                    </th>
+                    <td>{app.pricingLabel}</td>
+                    <td>{app.openSource ? ui.yesLabel : ui.noLabel}</td>
+                    <td>{app.adFree ? ui.yesLabel : ui.noLabel}</td>
+                    <td class="font-mono">{app.rating.toFixed(1)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
         <!-- 5. Latest Reviews Stream -->
         <section class="pt-6">
           <h2 class="pb-2 text-[20px] font-bold text-[#242424]">
@@ -188,6 +266,21 @@ const jsonLd = buildListPageGraph(
                 />
               ))
             }
+          </div>
+        </section>
+
+        <!-- 6. Structured FAQ -->
+        <section class="mt-10 border-t border-[#F2F2F2] pt-8">
+          <h2 class="text-[20px] font-bold text-[#242424]">{ui.faqSectionTitle}</h2>
+          <div class="mt-4 divide-y divide-[#F2F2F2]">
+            {osFaqs.map((faq) => (
+              <div class="py-4 first:pt-1">
+                <h3 class="text-[16px] font-bold text-[#242424]">{faq.question}</h3>
+                <p class="font-editorial-serif mt-2 text-[16px] leading-[27px] text-[#6B6B6B]">
+                  {faq.answer}
+                </p>
+              </div>
+            ))}
           </div>
         </section>
       </div>

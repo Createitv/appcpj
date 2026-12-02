@@ -38,6 +38,8 @@ const allowedOrigins = Array.from(
       'https://appcpj.com',
       'https://www.appcpj.com',
       'https://cms.appcpj.com',
+      'https://appcpj-web-ssqii65n.sealosgzg.site',
+      'https://appcpj-cms-ssqii65n.sealosgzg.site',
       'https://appcpj-web-ewryfpxj.sealosbja.site',
       'https://appcpj-cms-ewryfpxj.sealosbja.site',
       'http://localhost:4321',

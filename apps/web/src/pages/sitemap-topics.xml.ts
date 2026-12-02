@@ -1,6 +1,10 @@
 import type { APIRoute } from 'astro';
-import { ALL_PLATFORMS } from '@app-picks/shared';
-import { siteConfig } from '../config/sites.js';
+import {
+  ALL_PLATFORMS,
+  getCommercialAlternativeGuides,
+  getVsComparisons,
+} from '@app-picks/shared';
+import { SITE_TARGET, siteConfig } from '../config/sites.js';
 import {
   getAllOsCategoryPairs,
   getAlternativesForApp,
@@ -17,13 +21,22 @@ export const GET: APIRoute = async () => {
     getAllOsCategoryPairs(),
   ]);
 
+  const commercialGuides = getCommercialAlternativeGuides(SITE_TARGET);
+  const commercialSlugs = new Set(commercialGuides.map((g) => g.slug));
+  const vsComparisons = getVsComparisons(SITE_TARGET);
+
   const latestMod =
     apps.map((a) => a.updatedAt).sort().at(-1) ?? new Date().toISOString().slice(0, 10);
 
   const entries: Array<{ loc: string; lastmod: string; priority: string }> = [
     { loc: `${siteConfig.siteUrl}/`, lastmod: latestMod, priority: '1.0' },
+    { loc: `${siteConfig.siteUrl}/ai/`, lastmod: latestMod, priority: '0.95' },
+    { loc: `${siteConfig.siteUrl}/extensions/`, lastmod: latestMod, priority: '0.95' },
+    { loc: `${siteConfig.siteUrl}/install-pack/`, lastmod: latestMod, priority: '0.9' },
+    { loc: `${siteConfig.siteUrl}/alternatives/`, lastmod: latestMod, priority: '0.9' },
+    { loc: `${siteConfig.siteUrl}/vs/`, lastmod: latestMod, priority: '0.9' },
     { loc: `${siteConfig.siteUrl}/tutorials/`, lastmod: latestMod, priority: '0.9' },
-    { loc: `${siteConfig.siteUrl}/open-source/`, lastmod: latestMod, priority: '0.8' },
+    { loc: `${siteConfig.siteUrl}/open-source/`, lastmod: latestMod, priority: '0.85' },
     { loc: `${siteConfig.siteUrl}/videos/`, lastmod: latestMod, priority: '0.8' },
   ];
 
@@ -39,7 +52,7 @@ export const GET: APIRoute = async () => {
     entries.push({
       loc: `${siteConfig.siteUrl}/${os}/`,
       lastmod: latestMod,
-      priority: '0.8',
+      priority: '0.85',
     });
   }
 
@@ -47,6 +60,22 @@ export const GET: APIRoute = async () => {
     entries.push({
       loc: `${siteConfig.siteUrl}/collections/${topic.slug}/`,
       lastmod: topic.updatedAt,
+      priority: '0.85',
+    });
+  }
+
+  for (const guide of commercialGuides) {
+    entries.push({
+      loc: `${siteConfig.siteUrl}/alternatives/${guide.slug}/`,
+      lastmod: guide.updatedAt,
+      priority: '0.85',
+    });
+  }
+
+  for (const vs of vsComparisons) {
+    entries.push({
+      loc: `${siteConfig.siteUrl}/vs/${vs.pair}/`,
+      lastmod: vs.updatedAt,
       priority: '0.85',
     });
   }
@@ -64,6 +93,7 @@ export const GET: APIRoute = async () => {
 
   // Layer 4 Anti-Thin-Content Gate: ONLY >= 2 alternatives enter Sitemap
   for (const app of apps) {
+    if (commercialSlugs.has(app.slug)) continue;
     const alts = await getAlternativesForApp(app);
     if (isAlternativesIndexable(alts.length)) {
       entries.push({

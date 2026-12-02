@@ -11,14 +11,18 @@ const { activePath = Astro.url.pathname, categories = [] } = Astro.props;
 const isCn = SITE_TARGET === 'cn';
 
 const pills: Array<{ label: string; href: string }> = [
+  { label: isCn ? 'AI 产品' : 'AI Tools', href: '/ai/' },
+  { label: isCn ? '浏览器插件' : 'Extensions', href: '/extensions/' },
   ...ALL_PLATFORMS.map((os) => ({ label: formatOsLabel(os), href: `/${os}/` })),
+  { label: isCn ? '一键装机' : 'Install Pack', href: '/install-pack/' },
+  { label: isCn ? '软件平替' : 'Alternatives', href: '/alternatives/' },
+  { label: isCn ? '软件PK' : 'Compare', href: '/vs/' },
   { label: isCn ? '系列教程' : 'Video Courses', href: '/tutorials/' },
   { label: ui.openSourceBadge, href: '/open-source/' },
-  ...categories.slice(0, 3).map((cat) => ({
+  ...categories.slice(0, 2).map((cat) => ({
     label: cat.name,
     href: `/windows/${cat.slug}/`,
   })),
-  { label: ui.headerVideosBtn, href: '/videos/' },
 ];
 ---
 

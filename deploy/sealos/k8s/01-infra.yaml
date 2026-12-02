@@ -2,7 +2,7 @@ apiVersion: objectstorage.sealos.io/v1
 kind: ObjectStorageBucket
 metadata:
   name: appcpj-media
-  namespace: ns-ewryfpxj
+  namespace: ns-ssqii65n
 spec:
   policy: publicRead
 ---
@@ -10,7 +10,7 @@ apiVersion: cert-manager.io/v1
 kind: Issuer
 metadata:
   name: appcpj-issuer
-  namespace: ns-ewryfpxj
+  namespace: ns-ssqii65n
   labels:
     app: appcpj
 spec:
@@ -29,7 +29,7 @@ apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
   name: appcpj-web-tls
-  namespace: ns-ewryfpxj
+  namespace: ns-ssqii65n
   labels:
     app: appcpj-web
 spec:
@@ -46,7 +46,7 @@ apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
   name: appcpj-cms-tls
-  namespace: ns-ewryfpxj
+  namespace: ns-ssqii65n
   labels:
     app: appcpj-cms
 spec:
@@ -62,7 +62,7 @@ apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
   name: appcpj-comment-tls
-  namespace: ns-ewryfpxj
+  namespace: ns-ssqii65n
   labels:
     app: appcpj-comment
 spec:
@@ -78,7 +78,7 @@ apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
   name: appcpj-analytics-tls
-  namespace: ns-ewryfpxj
+  namespace: ns-ssqii65n
   labels:
     app: appcpj-analytics
 spec:

@@ -1,0 +1,292 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AppCard from '../../components/AppCard.astro';
+import EditorialSidebar from '../../components/EditorialSidebar.astro';
+import SparkleIcon from '../../components/SparkleIcon.astro';
+import { SITE_TARGET, formatOsLabel, siteConfig, ui } from '../../config/sites.js';
+import { getAiApps, getDataset } from '../../lib/cms.js';
+import { buildListPageGraph } from '../../lib/jsonld.js';
+
+const isCn = SITE_TARGET === 'cn';
+const [{ apps: allApps, categories, topics, tutorialSeries }, aiApps] = await Promise.all([
+  getDataset(),
+  getAiApps(),
+]);
+
+const categoriesBySlug = new Map(categories.map((c) => [c.slug, c]));
+const sortedAiApps = [...aiApps].sort((a, b) => (b.recommendCount ?? 0) - (a.recommendCount ?? 0));
+
+const faqs = isCn
+  ? [
+      {
+        question: '普通个人电脑本地离线运行 DeepSeek 或 Qwen 需要什么配置？',
+        answer:
+          '8GB 显存显卡或 16GB 统一内存 Mac 即可通过 Ollama 或 LM Studio 流畅运行 7B~8B Q4 量化模型；若拥有 16GB+ 显存或 32GB+ 内存，可流畅运行 14B~32B 模型获得更强代码与推理能力。',
+      },
+      {
+        question: 'Cherry Studio、ChatWise 和 Open WebUI 怎么选？',
+        answer:
+          '个人单机桌面聚合 DeepSeek/Claude/Ollama 首选 Cherry Studio；追求极速启动与极简原生手感选 ChatWise；需要 NAS 或服务器 Docker 部署供全家和团队浏览器共享选 Open WebUI。',
+      },
+      {
+        question: '这些开源 AI 工具都完全免费吗？',
+        answer:
+          '本专区收录的客户端工具本身均免费或开源无广告。搭配本地 Ollama、Buzz（Whisper）、Upscayl 可实现 100% 零成本离线使用；接入云端模型时只需按量支付官方 API 费用，无需高价封闭会员订阅。',
+      },
+    ]
+  : [
+      {
+        question: 'What hardware do I need to run local LLMs offline with Ollama or LM Studio?',
+        answer:
+          'An 8 GB VRAM GPU or 16 GB Apple Silicon Mac runs 7B-8B Q4 quantized models smoothly. For 14B-32B reasoning models, 16 GB+ VRAM or 32 GB+ unified memory is recommended.',
+      },
+      {
+        question: 'How do I choose between Cherry Studio, ChatWise, and Open WebUI?',
+        answer:
+          'Pick Cherry Studio for an all-in-one open-source desktop workspace with MCP and RAG, ChatWise for ultra-fast minimal chats, and Open WebUI for Docker self-hosting across multiple devices.',
+      },
+    ];
+
+const pageTitle = isCn
+  ? 'AI 产品精选 — 免费开源本地大模型、多模型客户端与离线 AI 工具实测'
+  : 'AI Tools — Free, Open-Source Local LLMs & Multi-Model Desktop Clients';
+const pageDescription = isCn
+  ? '精选 10+ 款零广告、隐私优先的开源与本地离线 AI 工具实测评测，覆盖 Cherry Studio、Ollama、LM Studio、Open WebUI、Pot、Buzz 与 Upscayl，含横向参数对比与一键安装命令。'
+  : 'Hands-on reviews of ad-free, open-source and local-first AI tools including Cherry Studio, Ollama, LM Studio, Open WebUI, Buzz Whisper, and Upscayl.';
+const pageKeywords = isCn
+  ? ['AI产品', '本地大模型', '开源AI工具', 'Cherry Studio', 'Ollama', 'LM Studio', 'Open WebUI', 'DeepSeek桌面客户端', '离线语音转文字', 'AI图片放大']
+  : ['AI tools', 'local LLM', 'open source AI', 'Cherry Studio', 'Ollama', 'LM Studio', 'Open WebUI', 'Whisper transcription', 'AI upscaler'];
+
+const filterTabs = isCn
+  ? [
+      { key: 'all', label: '全部 AI 工具' },
+      { key: 'local', label: '本地离线模型' },
+      { key: 'multi', label: '多模型聚合' },
+      { key: 'oss', label: '开源免费' },
+      { key: 'media', label: '视觉与语音' },
+    ]
+  : [
+      { key: 'all', label: 'All AI Tools' },
+      { key: 'local', label: 'Local Offline LLM' },
+      { key: 'multi', label: 'Multi-Model Hub' },
+      { key: 'oss', label: 'Open Source' },
+      { key: 'media', label: 'Vision & Audio' },
+    ];
+
+function getFilterKeys(app: (typeof sortedAiApps)[number]): string {
+  const keys = new Set<string>(['all']);
+  const joined = [...app.tags, ...(app.aiCapabilities ?? [])].join(' ').toLowerCase();
+  if (app.openSource) keys.add('oss');
+  if (/本地|离线|ollama|local|mlx|whisper/.test(joined)) keys.add('local');
+  if (/多模型|聚合|multi-model|mcp|ai 快捷/.test(joined)) keys.add('multi');
+  if (/ocr|语音|字幕|图片|放大|whisper|upscal|translation|翻译/.test(joined)) keys.add('media');
+  return Array.from(keys).join(',');
+}
+
+const breadcrumbs = [
+  { name: ui.breadcrumbHome, url: `${siteConfig.siteUrl}/` },
+  { name: isCn ? 'AI 产品' : 'AI Tools', url: `${siteConfig.siteUrl}/ai/` },
+];
+
+const jsonLd = buildListPageGraph(
+  `${siteConfig.siteUrl}/ai/`,
+  pageTitle,
+  pageDescription,
+  breadcrumbs,
+  sortedAiApps,
+  siteConfig,
+  faqs,
+);
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  keywords={pageKeywords}
+  canonicalPath="/ai/"
+  markdownTwinHref="/ai.md"
+  rssHref="/ai/rss.xml"
+  jsonLd={jsonLd}
+  hideFooter
+>
+  <div class="mx-auto flex max-w-[1336px] justify-center">
+    <div class="min-w-0 flex-1 border-[#F2F2F2] px-4 pb-16 pt-8 sm:px-6 lg:border-r lg:pr-12">
+      <div class="mx-auto max-w-[728px]" data-pagefind-body>
+        <!-- Medium Editorial Partition Header -->
+        <header class="border-b border-[#F2F2F2] pb-8">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#6B6B6B]">
+            <div class="inline-flex items-center gap-1.5 rounded-full bg-[#F2F2F2] px-3 py-1 font-medium text-[#242424]">
+              <SparkleIcon variant="sparkle" size={12} />
+              <span>{isCn ? 'AI 产品独立分区 · 实机验证' : 'AI Tools Hub · Lab Verified'}</span>
+            </div>
+            <div class="flex items-center gap-2 font-mono" data-pagefind-ignore>
+              <a href="/ai.md" class="rounded-full bg-[#F9F9F9] px-2.5 py-0.5 text-[#242424] ring-1 ring-[#F2F2F2] hover:bg-[#F2F2F2]">
+                /ai.md
+              </a>
+              <a href="/ai/rss.xml" class="rounded-full bg-[#F9F9F9] px-2.5 py-0.5 text-[#242424] ring-1 ring-[#F2F2F2] hover:bg-[#F2F2F2]">
+                RSS
+              </a>
+            </div>
+          </div>
+
+          <h1 class="editorial-h1 mt-4 font-bold">
+            {isCn ? 'AI 产品与本地大模型精选' : 'AI Tools & Local LLM Directory'}
+          </h1>
+          <p class="editorial-digest-prose mt-3">
+            {
+              isCn
+                ? `共收录 ${sortedAiApps.length} 款真机实测通过的 AI 效率软件与本地大模型底座，涵盖多模型桌面客户端、完全断网离线推理引擎、自托管知识库、语音转字幕与 GPU 画质修复，零广告且尊重数据主权。`
+                : `Curating ${sortedAiApps.length} hands-on tested AI tools spanning local offline LLM runtimes, multi-model desktop clients, self-hosted RAG hubs, offline Whisper transcription, and GPU upscaling.`
+            }
+          </p>
+
+          <!-- Sub-filter Tabs -->
+          <div
+            class="no-scrollbar mt-6 flex items-center gap-2 overflow-x-auto"
+            role="tablist"
+            data-pagefind-ignore
+          >
+            {
+              filterTabs.map((tab, idx) => (
+                <button
+                  type="button"
+                  role="tab"
+                  data-ai-filter={tab.key}
+                  aria-selected={idx === 0 ? 'true' : 'false'}
+                  class:list={[
+                    'shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors',
+                    idx === 0
+                      ? 'bg-[#242424] text-white'
+                      : 'bg-[#F2F2F2] text-[#242424] hover:bg-[#E5E5E5]',
+                  ]}
+                >
+                  {tab.label}
+                </button>
+              ))
+            }
+          </div>
+        </header>
+
+        <!-- Answer-First Structured Comparison Table -->
+        <section class="border-b border-[#F2F2F2] py-8">
+          <h2 class="text-[20px] font-bold tracking-[-0.015em] text-[#242424]">
+            {isCn ? '2026 热门 AI 工具核心参数速查对比表' : '2026 Verified AI Tools Comparison Matrix'}
+          </h2>
+          <div class="mt-3 overflow-x-auto">
+            <table class="fact-table">
+              <caption>
+                {isCn ? '编辑部实测 AI 产品定位、离线能力、开源状态与支持平台对比' : 'Hands-on comparison of AI capabilities, offline support, licensing, and platforms'}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{ui.colAppName}</th>
+                  <th scope="col">{isCn ? '核心 AI 能力' : 'AI Capabilities'}</th>
+                  <th scope="col">{ui.colOpenSource}</th>
+                  <th scope="col">{ui.colPricing}</th>
+                  <th scope="col">{ui.colPlatforms}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {
+                  sortedAiApps.map((app) => (
+                    <tr>
+                      <th scope="row">
+                        <a
+                          href={`/app/${app.slug}/`}
+                          class="text-[#242424] underline decoration-[#E5E5E5] underline-offset-4 hover:decoration-[#242424]"
+                        >
+                          {app.name}
+                        </a>
+                      </th>
+                      <td>{(app.aiCapabilities ?? []).slice(0, 2).join(' · ') || app.subtitle}</td>
+                      <td>{app.openSource ? ui.yesLabel : ui.noLabel}</td>
+                      <td>{app.pricingLabel}</td>
+                      <td>{app.platforms.map(formatOsLabel).join(', ')}</td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Filtered AI App Review Stream -->
+        <section class="pt-4">
+          <div class="flex items-baseline justify-between pb-2">
+            <h2 class="text-[20px] font-bold text-[#242424]">
+              {isCn ? 'AI 产品实测评测列表' : 'Verified AI Product Reviews'}
+            </h2>
+            <span id="ai-visible-count" class="font-mono text-[12px] text-[#6B6B6B]">
+              {sortedAiApps.length} {ui.appsCountUnit}
+            </span>
+          </div>
+
+          <div id="ai-cards-list">
+            {
+              sortedAiApps.map((app) => (
+                <div data-ai-card data-ai-keys={getFilterKeys(app)}>
+                  <AppCard app={app} category={categoriesBySlug.get(app.categorySlug)} />
+                </div>
+              ))
+            }
+          </div>
+        </section>
+
+        <!-- Structured FAQ for GEO & Rich Snippets -->
+        <section class="mt-10 border-t border-[#F2F2F2] pt-8">
+          <h2 class="text-[20px] font-bold text-[#242424]">{ui.faqSectionTitle}</h2>
+          <div class="mt-4 divide-y divide-[#F2F2F2]">
+            {
+              faqs.map((faq) => (
+                <div class="py-4 first:pt-1">
+                  <h3 class="text-[16px] font-bold text-[#242424]">{faq.question}</h3>
+                  <p class="font-editorial-serif mt-2 text-[16px] leading-[27px] text-[#6B6B6B]">
+                    {faq.answer}
+                  </p>
+                </div>
+              ))
+            }
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <EditorialSidebar
+      apps={allApps}
+      categories={categories}
+      topics={topics}
+      tutorialSeries={tutorialSeries}
+    />
+  </div>
+
+  <script is:inline>
+    (() => {
+      const buttons = document.querySelectorAll('[data-ai-filter]');
+      const cards = document.querySelectorAll('[data-ai-card]');
+      const countEl = document.getElementById('ai-visible-count');
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-ai-filter') || 'all';
+          buttons.forEach((b) => {
+            const active = b === btn;
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+            b.classList.toggle('bg-[#242424]', active);
+            b.classList.toggle('text-white', active);
+            b.classList.toggle('bg-[#F2F2F2]', !active);
+            b.classList.toggle('text-[#242424]', !active);
+          });
+          let shown = 0;
+          cards.forEach((card) => {
+            const keys = (card.getAttribute('data-ai-keys') || '').split(',');
+            const match = key === 'all' || keys.includes(key);
+            card.classList.toggle('hidden', !match);
+            if (match) shown++;
+          });
+          if (countEl) {
+            countEl.textContent = countEl.textContent.replace(/^\d+/, String(shown));
+          }
+        });
+      });
+    })();
+  </script>
+</BaseLayout>

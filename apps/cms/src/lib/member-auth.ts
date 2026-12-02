@@ -8,9 +8,11 @@ import {
   base64UrlEncode,
   extractClientIp,
   getEngagementSecret,
+  getWechatSecret,
   hashIp,
   hashIpSubnet,
   hashUserAgent,
+  hmacBase64Url,
   isAllowedRequestContext,
   isBotUserAgent,
   normalizeIpSubnet,
@@ -72,6 +74,9 @@ interface MemberRow {
   password_hash: string | null;
   wechat_openid: string | null;
   wechat_unionid: string | null;
+  google_sub: string | null;
+  github_id: string | null;
+  github_login: string | null;
   display_name: string;
   avatar_url: string | null;
   bio: string;
@@ -87,6 +92,9 @@ export interface PublicMember {
   emailVerified: boolean;
   hasPassword: boolean;
   hasWechat: boolean;
+  hasGoogle: boolean;
+  hasGithub: boolean;
+  githubLogin: string | null;
   displayName: string;
   avatarUrl: string | null;
   bio: string;
@@ -136,6 +144,9 @@ export async function ensureMemberTables(pool: PgPoolLike): Promise<void> {
           password_hash TEXT,
           wechat_openid TEXT UNIQUE,
           wechat_unionid TEXT,
+          google_sub TEXT UNIQUE,
+          github_id TEXT UNIQUE,
+          github_login TEXT,
           display_name TEXT NOT NULL,
           avatar_url TEXT,
           bio TEXT NOT NULL DEFAULT '',
@@ -145,6 +156,10 @@ export async function ensureMemberTables(pool: PgPoolLike): Promise<void> {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
       `);
+
+      await pool.query(`ALTER TABLE site_members ADD COLUMN IF NOT EXISTS google_sub TEXT UNIQUE;`);
+      await pool.query(`ALTER TABLE site_members ADD COLUMN IF NOT EXISTS github_id TEXT UNIQUE;`);
+      await pool.query(`ALTER TABLE site_members ADD COLUMN IF NOT EXISTS github_login TEXT;`);
 
       await pool.query(`
         CREATE TABLE IF NOT EXISTS site_sessions (
@@ -210,6 +225,9 @@ function toPublicMember(row: MemberRow): PublicMember {
     emailVerified: Boolean(row.email_verified),
     hasPassword: Boolean(row.password_hash),
     hasWechat: Boolean(row.wechat_openid),
+    hasGoogle: Boolean(row.google_sub),
+    hasGithub: Boolean(row.github_id),
+    githubLogin: row.github_login || null,
     displayName: row.display_name,
     avatarUrl: row.avatar_url || null,
     bio: row.bio || '',
@@ -279,8 +297,8 @@ export async function getAuthenticatedMember(req: Request): Promise<Authenticate
     `SELECT
        s.id AS session_id,
        m.id, m.email, m.email_verified, m.password_hash,
-       m.wechat_openid, m.wechat_unionid, m.display_name,
-       m.avatar_url, m.bio, m.status, m.last_login_at,
+       m.wechat_openid, m.wechat_unionid, m.google_sub, m.github_id, m.github_login,
+       m.display_name, m.avatar_url, m.bio, m.status, m.last_login_at,
        m.created_at, m.updated_at
      FROM site_sessions s
      INNER JOIN site_members m ON m.id = s.member_id
@@ -392,12 +410,25 @@ async function consumeEmailCode(
 
 export async function handleProvidersRequest(): Promise<Response> {
   const wechatConfigured = isWechatConfigured();
+  const googleClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+  const googleClientSecret = (process.env.GOOGLE_CLIENT_SECRET || '').trim();
+  const githubClientId = (process.env.GITHUB_CLIENT_ID || '').trim();
+  const githubClientSecret = (process.env.GITHUB_CLIENT_SECRET || '').trim();
+  const githubMode: 'redirect' | 'device' | 'none' = githubClientId
+    ? githubClientSecret
+      ? 'redirect'
+      : 'device'
+    : 'none';
+
   return jsonNoStore({
     ok: true,
     emailPassword: true,
     emailOtp: isEmailDeliveryConfigured(),
     wechatQr: wechatConfigured || isDevSimulatorAllowed(),
     wechatConfigured,
+    google: Boolean(googleClientId && googleClientSecret),
+    github: Boolean(githubClientId),
+    githubMode,
   });
 }
 
@@ -1546,4 +1577,957 @@ export async function handleSubmissionsPostRequest(req: Request): Promise<Respon
   });
 
   return jsonNoStore({ ok: true, submission: created }, 201);
+}
+
+// ==============================================================================
+// Google OAuth 2.0 + GitHub Dual-Mode OAuth (Web Redirect + Device Flow)
+// ==============================================================================
+
+const OAUTH_STATE_COOKIE = 'ap_oauth_state';
+const OAUTH_STATE_TTL_SEC = 600;
+
+interface OAuthStatePayload {
+  provider: 'google' | 'github';
+  nonce: string;
+  returnTo: string;
+  linkMemberId: string | null;
+  origin: string;
+  exp: number;
+}
+
+interface GithubDeviceTokenPayload {
+  deviceCode: string;
+  linkMemberId: string | null;
+  exp: number;
+}
+
+function getOAuthSecret(): string {
+  return getWechatSecret();
+}
+
+function isAllowedOAuthHost(host: string): boolean {
+  const lower = host.trim().toLowerCase();
+  if (!lower) return false;
+  if (
+    lower === 'appcpj.com' ||
+    lower === 'www.appcpj.com' ||
+    lower === 'localhost:4321' ||
+    lower === 'localhost:3001' ||
+    lower === '127.0.0.1:4321' ||
+    lower === '127.0.0.1:3001'
+  ) {
+    return true;
+  }
+  if (/^[a-z0-9-]+\.sealosgzg\.site$/.test(lower)) return true;
+  if (/^[a-z0-9-]+\.sealosbja\.site$/.test(lower)) return true;
+  return false;
+}
+
+function resolveOAuthOrigin(req: Request): string {
+  const fwdHost = (req.headers.get('x-forwarded-host') || '').split(',')[0].trim();
+  const hostHeader = (req.headers.get('host') || '').split(',')[0].trim();
+  const candidateHost = fwdHost || hostHeader;
+  const fwdProto = (req.headers.get('x-forwarded-proto') || '').split(',')[0].trim().toLowerCase();
+
+  if (candidateHost && isAllowedOAuthHost(candidateHost)) {
+    const isLocal = candidateHost.startsWith('localhost:') || candidateHost.startsWith('127.0.0.1:');
+    const proto = isLocal ? (fwdProto === 'https' ? 'https' : 'http') : 'https';
+    return `${proto}://${candidateHost}`;
+  }
+
+  try {
+    const parsed = new URL(req.url);
+    if (isAllowedOAuthHost(parsed.host)) {
+      return parsed.origin;
+    }
+  } catch {
+    // Fall back to env default
+  }
+
+  return (process.env.WEB_PUBLIC_URL || 'https://appcpj.com').replace(/\/+$/, '');
+}
+
+function signOAuthState(payload: OAuthStatePayload): string {
+  const encoded = base64UrlEncode(JSON.stringify(payload));
+  const sig = hmacBase64Url(`oauth_state:${encoded}`, getOAuthSecret());
+  return `${encoded}.${sig}`;
+}
+
+function verifyOAuthState(token: string | undefined): OAuthStatePayload | null {
+  if (!token || typeof token !== 'string') return null;
+  const dot = token.indexOf('.');
+  if (dot <= 0 || dot !== token.lastIndexOf('.')) return null;
+
+  const encoded = token.slice(0, dot);
+  const sig = token.slice(dot + 1);
+  const expectedSig = hmacBase64Url(`oauth_state:${encoded}`, getOAuthSecret());
+  if (!safeEqualStrings(sig, expectedSig)) return null;
+
+  try {
+    const parsed = JSON.parse(base64UrlDecode(encoded).toString('utf8')) as Partial<OAuthStatePayload>;
+    if (
+      (parsed.provider !== 'google' && parsed.provider !== 'github') ||
+      typeof parsed.nonce !== 'string' ||
+      typeof parsed.returnTo !== 'string' ||
+      typeof parsed.origin !== 'string' ||
+      typeof parsed.exp !== 'number'
+    ) {
+      return null;
+    }
+    if (parsed.exp < Date.now()) return null;
+    return {
+      provider: parsed.provider,
+      nonce: parsed.nonce,
+      returnTo: sanitizeReturnTo(parsed.returnTo),
+      linkMemberId: typeof parsed.linkMemberId === 'string' ? parsed.linkMemberId : null,
+      origin: parsed.origin,
+      exp: parsed.exp,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function buildOAuthStateCookie(value: string, isHttps: boolean): string {
+  const attrs = [
+    `${OAUTH_STATE_COOKIE}=${value}`,
+    'HttpOnly',
+    'Path=/',
+    'SameSite=Lax',
+    `Max-Age=${OAUTH_STATE_TTL_SEC}`,
+  ];
+  if (isHttps) attrs.push('Secure');
+  return attrs.join('; ');
+}
+
+function deriveAesKey(secret: string): Buffer {
+  return crypto.createHash('sha256').update(`github_device_gcm:${secret}`).digest();
+}
+
+function encryptDevicePollToken(payload: GithubDeviceTokenPayload): string {
+  const secret = getOAuthSecret();
+  const key = deriveAesKey(secret);
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const plaintext = Buffer.from(JSON.stringify(payload), 'utf8');
+  const encrypted = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+  const authTag = cipher.getAuthTag();
+  const body = `${base64UrlEncode(iv)}.${base64UrlEncode(authTag)}.${base64UrlEncode(encrypted)}`;
+  const sig = hmacBase64Url(`gh_dev:${body}`, secret);
+  return `${body}.${sig}`;
+}
+
+function decryptDevicePollToken(token: string | undefined): GithubDeviceTokenPayload | null {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 4) return null;
+  const [ivB64, tagB64, encB64, sig] = parts;
+  const body = `${ivB64}.${tagB64}.${encB64}`;
+  const secret = getOAuthSecret();
+  const expectedSig = hmacBase64Url(`gh_dev:${body}`, secret);
+  if (!safeEqualStrings(sig, expectedSig)) return null;
+
+  try {
+    const key = deriveAesKey(secret);
+    const iv = base64UrlDecode(ivB64);
+    const authTag = base64UrlDecode(tagB64);
+    const ciphertext = base64UrlDecode(encB64);
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+    decipher.setAuthTag(authTag);
+    const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
+    const parsed = JSON.parse(decrypted) as Partial<GithubDeviceTokenPayload>;
+    if (typeof parsed.deviceCode !== 'string' || typeof parsed.exp !== 'number') return null;
+    if (parsed.exp < Date.now()) return null;
+    return {
+      deviceCode: parsed.deviceCode,
+      linkMemberId: typeof parsed.linkMemberId === 'string' ? parsed.linkMemberId : null,
+      exp: parsed.exp,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function buildOAuthRedirectResponse(params: {
+  origin: string;
+  returnTo: string;
+  error?: string;
+  setCookies?: string[];
+}): Response {
+  const target = new URL(sanitizeReturnTo(params.returnTo), params.origin);
+  if (params.error) {
+    target.searchParams.set('authError', params.error);
+  }
+  const headers = new Headers({
+    Location: target.toString(),
+    'Cache-Control': 'no-store',
+  });
+  for (const c of params.setCookies || []) {
+    headers.append('Set-Cookie', c);
+  }
+  return new Response(null, { status: 302, headers });
+}
+
+async function upsertOrLinkGoogleMember(params: {
+  pool: PgPoolLike;
+  linkMemberId: string | null;
+  sub: string;
+  email: string | null;
+  emailVerified: boolean;
+  displayName: string;
+  avatarUrl: string | null;
+}): Promise<{ memberRow?: MemberRow; error?: string }> {
+  const { pool, linkMemberId, sub, email, emailVerified, displayName, avatarUrl } = params;
+  const normalizedEmail = email ? normalizeEmail(email) : null;
+
+  const existingBySub = await pool.query<MemberRow>(
+    'SELECT * FROM site_members WHERE google_sub = $1 LIMIT 1',
+    [sub],
+  );
+
+  // 1. Account binding mode (from /account/)
+  if (linkMemberId) {
+    if (existingBySub.rows[0] && existingBySub.rows[0].id !== linkMemberId) {
+      return { error: '该 Google 账号已绑定其他成员账号' };
+    }
+    const updated = await pool.query<MemberRow>(
+      `UPDATE site_members
+       SET google_sub = $2,
+           email = COALESCE(email, $3),
+           email_verified = CASE WHEN $4 THEN TRUE ELSE email_verified END,
+           avatar_url = COALESCE(NULLIF(avatar_url, ''), NULLIF($5, '')),
+           updated_at = NOW()
+       WHERE id = $1
+       RETURNING *`,
+      [linkMemberId, sub, normalizedEmail, Boolean(normalizedEmail && emailVerified), avatarUrl || ''],
+    );
+    if (!updated.rows[0]) {
+      return { error: '当前账号不存在，请重新登录' };
+    }
+    return { memberRow: updated.rows[0] };
+  }
+
+  // 2. Returning Google member
+  if (existingBySub.rows[0]) {
+    if (existingBySub.rows[0].status !== 'active') {
+      return { error: '该账号已被暂停使用' };
+    }
+    const updated = await pool.query<MemberRow>(
+      `UPDATE site_members
+       SET avatar_url = COALESCE(NULLIF($2, ''), avatar_url),
+           email_verified = CASE WHEN $3 THEN TRUE ELSE email_verified END,
+           updated_at = NOW()
+       WHERE id = $1
+       RETURNING *`,
+      [existingBySub.rows[0].id, avatarUrl || '', Boolean(normalizedEmail && emailVerified)],
+    );
+    return { memberRow: updated.rows[0] ?? existingBySub.rows[0] };
+  }
+
+  // 3. Match existing member by verified email
+  if (normalizedEmail && emailVerified) {
+    const existingByEmail = await pool.query<MemberRow>(
+      'SELECT * FROM site_members WHERE email = $1 LIMIT 1',
+      [normalizedEmail],
+    );
+    if (existingByEmail.rows[0]) {
+      if (existingByEmail.rows[0].status !== 'active') {
+        return { error: '该账号已被暂停使用' };
+      }
+      const updated = await pool.query<MemberRow>(
+        `UPDATE site_members
+         SET google_sub = $2,
+             email_verified = TRUE,
+             avatar_url = COALESCE(NULLIF(avatar_url, ''), NULLIF($3, '')),
+             updated_at = NOW()
+         WHERE id = $1
+         RETURNING *`,
+        [existingByEmail.rows[0].id, sub, avatarUrl || ''],
+      );
+      return { memberRow: updated.rows[0] ?? existingByEmail.rows[0] };
+    }
+  }
+
+  // 4. Create new member
+  const memberId = crypto.randomUUID();
+  const safeName = sanitizeDisplayName(displayName, normalizedEmail);
+  const created = await pool.query<MemberRow>(
+    `INSERT INTO site_members (id, email, email_verified, google_sub, display_name, avatar_url)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING *`,
+    [memberId, normalizedEmail, Boolean(normalizedEmail && emailVerified), sub, safeName, avatarUrl || null],
+  );
+  return { memberRow: created.rows[0] };
+}
+
+async function upsertOrLinkGithubMember(params: {
+  pool: PgPoolLike;
+  linkMemberId: string | null;
+  githubId: string;
+  githubLogin: string;
+  email: string | null;
+  emailVerified: boolean;
+  displayName: string;
+  avatarUrl: string | null;
+}): Promise<{ memberRow?: MemberRow; error?: string }> {
+  const { pool, linkMemberId, githubId, githubLogin, email, emailVerified, displayName, avatarUrl } = params;
+  const normalizedEmail = email ? normalizeEmail(email) : null;
+
+  const existingByGh = await pool.query<MemberRow>(
+    'SELECT * FROM site_members WHERE github_id = $1 LIMIT 1',
+    [githubId],
+  );
+
+  // 1. Account binding mode
+  if (linkMemberId) {
+    if (existingByGh.rows[0] && existingByGh.rows[0].id !== linkMemberId) {
+      return { error: '该 GitHub 账号已绑定其他成员账号' };
+    }
+    const updated = await pool.query<MemberRow>(
+      `UPDATE site_members
+       SET github_id = $2,
+           github_login = $3,
+           email = COALESCE(email, $4),
+           email_verified = CASE WHEN $5 THEN TRUE ELSE email_verified END,
+           avatar_url = COALESCE(NULLIF(avatar_url, ''), NULLIF($6, '')),
+           updated_at = NOW()
+       WHERE id = $1
+       RETURNING *`,
+      [
+        linkMemberId,
+        githubId,
+        githubLogin,
+        normalizedEmail,
+        Boolean(normalizedEmail && emailVerified),
+        avatarUrl || '',
+      ],
+    );
+    if (!updated.rows[0]) {
+      return { error: '当前账号不存在，请重新登录' };
+    }
+    return { memberRow: updated.rows[0] };
+  }
+
+  // 2. Returning GitHub member
+  if (existingByGh.rows[0]) {
+    if (existingByGh.rows[0].status !== 'active') {
+      return { error: '该账号已被暂停使用' };
+    }
+    const updated = await pool.query<MemberRow>(
+      `UPDATE site_members
+       SET github_login = $2,
+           avatar_url = COALESCE(NULLIF($3, ''), avatar_url),
+           updated_at = NOW()
+       WHERE id = $1
+       RETURNING *`,
+      [existingByGh.rows[0].id, githubLogin, avatarUrl || ''],
+    );
+    return { memberRow: updated.rows[0] ?? existingByGh.rows[0] };
+  }
+
+  // 3. Match existing member by verified email
+  if (normalizedEmail && emailVerified) {
+    const existingByEmail = await pool.query<MemberRow>(
+      'SELECT * FROM site_members WHERE email = $1 LIMIT 1',
+      [normalizedEmail],
+    );
+    if (existingByEmail.rows[0]) {
+      if (existingByEmail.rows[0].status !== 'active') {
+        return { error: '该账号已被暂停使用' };
+      }
+      const updated = await pool.query<MemberRow>(
+        `UPDATE site_members
+         SET github_id = $2,
+             github_login = $3,
+             email_verified = TRUE,
+             avatar_url = COALESCE(NULLIF(avatar_url, ''), NULLIF($4, '')),
+             updated_at = NOW()
+         WHERE id = $1
+         RETURNING *`,
+        [existingByEmail.rows[0].id, githubId, githubLogin, avatarUrl || ''],
+      );
+      return { memberRow: updated.rows[0] ?? existingByEmail.rows[0] };
+    }
+  }
+
+  // 4. Create new member
+  const memberId = crypto.randomUUID();
+  const safeName = sanitizeDisplayName(displayName || githubLogin, normalizedEmail);
+  const created = await pool.query<MemberRow>(
+    `INSERT INTO site_members (id, email, email_verified, github_id, github_login, display_name, avatar_url)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
+     RETURNING *`,
+    [
+      memberId,
+      normalizedEmail,
+      Boolean(normalizedEmail && emailVerified),
+      githubId,
+      githubLogin,
+      safeName,
+      avatarUrl || null,
+    ],
+  );
+  return { memberRow: created.rows[0] };
+}
+
+async function fetchGithubUserProfile(accessToken: string): Promise<{
+  id: string;
+  login: string;
+  name: string;
+  avatarUrl: string | null;
+  email: string | null;
+  emailVerified: boolean;
+} | null> {
+  const headers = {
+    Authorization: `Bearer ${accessToken}`,
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'appcpj-auth/1.0',
+  };
+
+  const userRes = await fetch('https://api.github.com/user', { headers });
+  if (!userRes.ok) return null;
+  const ghUser = (await userRes.json()) as {
+    id?: number | string;
+    login?: string;
+    name?: string | null;
+    avatar_url?: string | null;
+    email?: string | null;
+  };
+  if (!ghUser.id || !ghUser.login) return null;
+
+  let email: string | null = ghUser.email || null;
+  let emailVerified = false;
+
+  try {
+    const emailRes = await fetch('https://api.github.com/user/emails', { headers });
+    if (emailRes.ok) {
+      const emails = (await emailRes.json()) as Array<{
+        email?: string;
+        primary?: boolean;
+        verified?: boolean;
+      }>;
+      if (Array.isArray(emails)) {
+        const primaryVerified = emails.find((e) => e.primary && e.verified && e.email);
+        const anyVerified = emails.find((e) => e.verified && e.email);
+        if (primaryVerified?.email) {
+          email = primaryVerified.email;
+          emailVerified = true;
+        } else if (anyVerified?.email) {
+          email = anyVerified.email;
+          emailVerified = true;
+        }
+      }
+    }
+  } catch {
+    // Proceed with public profile email if /user/emails is unavailable
+  }
+
+  return {
+    id: String(ghUser.id),
+    login: ghUser.login,
+    name: (ghUser.name || ghUser.login).trim(),
+    avatarUrl: ghUser.avatar_url || null,
+    email,
+    emailVerified,
+  };
+}
+
+export async function handleGoogleStartRequest(req: Request): Promise<Response> {
+  const clientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+  const clientSecret = (process.env.GOOGLE_CLIENT_SECRET || '').trim();
+  const origin = resolveOAuthOrigin(req);
+  const url = new URL(req.url);
+  const returnTo = sanitizeReturnTo(url.searchParams.get('returnTo'));
+
+  if (!clientId || !clientSecret) {
+    return buildOAuthRedirectResponse({
+      origin,
+      returnTo,
+      error: 'Google 登录尚未配置',
+    });
+  }
+
+  const currentAuth = await getAuthenticatedMember(req);
+  const isBind = url.searchParams.get('bind') === '1' && Boolean(currentAuth);
+
+  const statePayload: OAuthStatePayload = {
+    provider: 'google',
+    nonce: crypto.randomBytes(16).toString('hex'),
+    returnTo,
+    linkMemberId: isBind && currentAuth ? currentAuth.member.id : null,
+    origin,
+    exp: Date.now() + OAUTH_STATE_TTL_SEC * 1000,
+  };
+  const signedState = signOAuthState(statePayload);
+  const redirectUri = `${origin}/api/auth/google/callback`;
+
+  const googleParams = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    response_type: 'code',
+    scope: 'openid email profile',
+    state: statePayload.nonce,
+    prompt: 'select_account',
+  });
+
+  const headers = new Headers({
+    Location: `https://accounts.google.com/o/oauth2/v2/auth?${googleParams.toString()}`,
+    'Cache-Control': 'no-store',
+  });
+  headers.append('Set-Cookie', buildOAuthStateCookie(signedState, isHttpsRequest(req)));
+  return new Response(null, { status: 302, headers });
+}
+
+export async function handleGoogleCallbackRequest(req: Request): Promise<Response> {
+  const url = new URL(req.url);
+  const code = url.searchParams.get('code');
+  const stateNonce = url.searchParams.get('state') || '';
+  const oauthErr = url.searchParams.get('error');
+  const https = isHttpsRequest(req);
+  const clearStateCookie = buildClearCookieHeader(OAUTH_STATE_COOKIE, https);
+
+  const cookies = parseCookies(req.headers.get('cookie'));
+  const parsedState = verifyOAuthState(cookies[OAUTH_STATE_COOKIE]);
+  const fallbackOrigin = resolveOAuthOrigin(req);
+
+  if (!parsedState || parsedState.provider !== 'google' || !safeEqualStrings(parsedState.nonce, stateNonce)) {
+    return buildOAuthRedirectResponse({
+      origin: parsedState?.origin || fallbackOrigin,
+      returnTo: parsedState?.returnTo || '/',
+      error: 'Google 授权状态校验失败，请重试',
+      setCookies: [clearStateCookie],
+    });
+  }
+
+  if (oauthErr || !code) {
+    return buildOAuthRedirectResponse({
+      origin: parsedState.origin,
+      returnTo: parsedState.returnTo,
+      error: oauthErr === 'access_denied' ? '已取消 Google 登录' : 'Google 授权失败，请重试',
+      setCookies: [clearStateCookie],
+    });
+  }
+
+  const clientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+  const clientSecret = (process.env.GOOGLE_CLIENT_SECRET || '').trim();
+  if (!clientId || !clientSecret) {
+    return buildOAuthRedirectResponse({
+      origin: parsedState.origin,
+      returnTo: parsedState.returnTo,
+      error: 'Google OAuth 凭据未配置',
+      setCookies: [clearStateCookie],
+    });
+  }
+
+  const redirectUri = `${parsedState.origin}/api/auth/google/callback`;
+  const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      code,
+      client_id: clientId,
+      client_secret: clientSecret,
+      redirect_uri: redirectUri,
+      grant_type: 'authorization_code',
+    }),
+  });
+
+  const tokenJson = (await tokenRes.json().catch(() => ({}))) as {
+    access_token?: string;
+    error_description?: string;
+  };
+  if (!tokenRes.ok || !tokenJson.access_token) {
+    return buildOAuthRedirectResponse({
+      origin: parsedState.origin,
+      returnTo: parsedState.returnTo,
+      error: tokenJson.error_description || 'Google Token 交换失败',
+      setCookies: [clearStateCookie],
+    });
+  }
+
+  const profileRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+    headers: { Authorization: `Bearer ${tokenJson.access_token}` },
+  });
+  const profile = (await profileRes.json().catch(() => ({}))) as {
+    sub?: string;
+    email?: string;
+    email_verified?: boolean;
+    name?: string;
+    picture?: string;
+  };
+  if (!profileRes.ok || !profile.sub) {
+    return buildOAuthRedirectResponse({
+      origin: parsedState.origin,
+      returnTo: parsedState.returnTo,
+      error: '无法读取 Google 用户资料',
+      setCookies: [clearStateCookie],
+    });
+  }
+
+  const { pool } = await getPayloadAndPool();
+  const upserted = await upsertOrLinkGoogleMember({
+    pool,
+    linkMemberId: parsedState.linkMemberId,
+    sub: profile.sub,
+    email: profile.email || null,
+    emailVerified: Boolean(profile.email_verified),
+    displayName: profile.name || '',
+    avatarUrl: profile.picture || null,
+  });
+
+  if (upserted.error || !upserted.memberRow) {
+    return buildOAuthRedirectResponse({
+      origin: parsedState.origin,
+      returnTo: parsedState.returnTo,
+      error: upserted.error || 'Google 登录失败',
+      setCookies: [clearStateCookie],
+    });
+  }
+
+  const { rawToken, maxAgeSec } = await createMemberSession({
+    pool,
+    memberId: upserted.memberRow.id,
+    req,
+    remember: true,
+  });
+
+  return buildOAuthRedirectResponse({
+    origin: parsedState.origin,
+    returnTo: parsedState.returnTo,
+    setCookies: [clearStateCookie, buildMemberSessionCookie(rawToken, maxAgeSec, https)],
+  });
+}
+
+export async function handleGithubStartRequest(req: Request): Promise<Response> {
+  const clientId = (process.env.GITHUB_CLIENT_ID || '').trim();
+  const clientSecret = (process.env.GITHUB_CLIENT_SECRET || '').trim();
+  const origin = resolveOAuthOrigin(req);
+  const url = new URL(req.url);
+  const returnTo = sanitizeReturnTo(url.searchParams.get('returnTo'));
+
+  if (!clientId || !clientSecret) {
+    return buildOAuthRedirectResponse({
+      origin,
+      returnTo,
+      error: '请使用弹窗内的 GitHub 设备码登录',
+    });
+  }
+
+  const currentAuth = await getAuthenticatedMember(req);
+  const isBind = url.searchParams.get('bind') === '1' && Boolean(currentAuth);
+
+  const statePayload: OAuthStatePayload = {
+    provider: 'github',
+    nonce: crypto.randomBytes(16).toString('hex'),
+    returnTo,
+    linkMemberId: isBind && currentAuth ? currentAuth.member.id : null,
+    origin,
+    exp: Date.now() + OAUTH_STATE_TTL_SEC * 1000,
+  };
+  const signedState = signOAuthState(statePayload);
+  const redirectUri = `${origin}/api/auth/github/callback`;
+
+  const ghParams = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    scope: 'read:user user:email',
+    state: statePayload.nonce,
+  });
+
+  const headers = new Headers({
+    Location: `https://github.com/login/oauth/authorize?${ghParams.toString()}`,
+    'Cache-Control': 'no-store',
+  });
+  headers.append('Set-Cookie', buildOAuthStateCookie(signedState, isHttpsRequest(req)));
+  return new Response(null, { status: 302, headers });
+}
+
+export async function handleGithubCallbackRequest(req: Request): Promise<Response> {
+  const url = new URL(req.url);
+  const code = url.searchParams.get('code');
+  const stateNonce = url.searchParams.get('state') || '';
+  const oauthErr = url.searchParams.get('error');
+  const https = isHttpsRequest(req);
+  const clearStateCookie = buildClearCookieHeader(OAUTH_STATE_COOKIE, https);
+
+  const cookies = parseCookies(req.headers.get('cookie'));
+  const parsedState = verifyOAuthState(cookies[OAUTH_STATE_COOKIE]);
+  const fallbackOrigin = resolveOAuthOrigin(req);
+
+  if (!parsedState || parsedState.provider !== 'github' || !safeEqualStrings(parsedState.nonce, stateNonce)) {
+    return buildOAuthRedirectResponse({
+      origin: parsedState?.origin || fallbackOrigin,
+      returnTo: parsedState?.returnTo || '/',
+      error: 'GitHub 授权状态校验失败，请重试',
+      setCookies: [clearStateCookie],
+    });
+  }
+
+  if (oauthErr || !code) {
+    return buildOAuthRedirectResponse({
+      origin: parsedState.origin,
+      returnTo: parsedState.returnTo,
+      error: oauthErr === 'access_denied' ? '已取消 GitHub 登录' : 'GitHub 授权失败',
+      setCookies: [clearStateCookie],
+    });
+  }
+
+  const clientId = (process.env.GITHUB_CLIENT_ID || '').trim();
+  const clientSecret = (process.env.GITHUB_CLIENT_SECRET || '').trim();
+  if (!clientId || !clientSecret) {
+    return buildOAuthRedirectResponse({
+      origin: parsedState.origin,
+      returnTo: parsedState.returnTo,
+      error: 'GitHub Redirect 密钥未配置',
+      setCookies: [clearStateCookie],
+    });
+  }
+
+  const redirectUri = `${parsedState.origin}/api/auth/github/callback`;
+  const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      client_id: clientId,
+      client_secret: clientSecret,
+      code,
+      redirect_uri: redirectUri,
+    }),
+  });
+  const tokenJson = (await tokenRes.json().catch(() => ({}))) as {
+    access_token?: string;
+    error_description?: string;
+  };
+  if (!tokenRes.ok || !tokenJson.access_token) {
+    return buildOAuthRedirectResponse({
+      origin: parsedState.origin,
+      returnTo: parsedState.returnTo,
+      error: tokenJson.error_description || 'GitHub Token 交换失败',
+      setCookies: [clearStateCookie],
+    });
+  }
+
+  const ghProfile = await fetchGithubUserProfile(tokenJson.access_token);
+  if (!ghProfile) {
+    return buildOAuthRedirectResponse({
+      origin: parsedState.origin,
+      returnTo: parsedState.returnTo,
+      error: '无法读取 GitHub 用户资料',
+      setCookies: [clearStateCookie],
+    });
+  }
+
+  const { pool } = await getPayloadAndPool();
+  const upserted = await upsertOrLinkGithubMember({
+    pool,
+    linkMemberId: parsedState.linkMemberId,
+    githubId: ghProfile.id,
+    githubLogin: ghProfile.login,
+    email: ghProfile.email,
+    emailVerified: ghProfile.emailVerified,
+    displayName: ghProfile.name,
+    avatarUrl: ghProfile.avatarUrl,
+  });
+
+  if (upserted.error || !upserted.memberRow) {
+    return buildOAuthRedirectResponse({
+      origin: parsedState.origin,
+      returnTo: parsedState.returnTo,
+      error: upserted.error || 'GitHub 登录失败',
+      setCookies: [clearStateCookie],
+    });
+  }
+
+  const { rawToken, maxAgeSec } = await createMemberSession({
+    pool,
+    memberId: upserted.memberRow.id,
+    req,
+    remember: true,
+  });
+
+  return buildOAuthRedirectResponse({
+    origin: parsedState.origin,
+    returnTo: parsedState.returnTo,
+    setCookies: [clearStateCookie, buildMemberSessionCookie(rawToken, maxAgeSec, https)],
+  });
+}
+
+export async function handleGithubDeviceStartRequest(req: Request): Promise<Response> {
+  const ctx = isAllowedRequestContext(req.headers);
+  if (!ctx.ok) {
+    return jsonNoStore({ ok: false, error: ctx.reason || 'Forbidden' }, 403);
+  }
+
+  const clientId = (process.env.GITHUB_CLIENT_ID || '').trim();
+  if (!clientId) {
+    return jsonNoStore({ ok: false, error: 'GitHub OAuth Client ID 尚未配置' }, 503);
+  }
+
+  let bind = false;
+  try {
+    const body = (await req.json()) as { bind?: unknown };
+    bind = body?.bind === true;
+  } catch {
+    // Empty body is fine
+  }
+
+  const currentAuth = bind ? await getAuthenticatedMember(req) : null;
+
+  const ghRes = await fetch('https://github.com/login/device/code', {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      'User-Agent': 'appcpj-auth/1.0',
+    },
+    body: JSON.stringify({
+      client_id: clientId,
+      scope: 'read:user user:email',
+    }),
+  });
+
+  const data = (await ghRes.json().catch(() => ({}))) as {
+    device_code?: string;
+    user_code?: string;
+    verification_uri?: string;
+    expires_in?: number;
+    interval?: number;
+    error?: string;
+    error_description?: string;
+  };
+
+  if (!ghRes.ok || !data.device_code || !data.user_code || !data.verification_uri) {
+    return jsonNoStore(
+      { ok: false, error: data.error_description || data.error || '无法发起 GitHub 授权码请求' },
+      502,
+    );
+  }
+
+  const expiresIn = Math.min(Math.max(Number(data.expires_in || 900), 120), 1800);
+  const interval = Math.max(Number(data.interval || 5), 5);
+  const pollToken = encryptDevicePollToken({
+    deviceCode: data.device_code,
+    linkMemberId: currentAuth ? currentAuth.member.id : null,
+    exp: Date.now() + expiresIn * 1000,
+  });
+
+  return jsonNoStore({
+    ok: true,
+    userCode: data.user_code,
+    verificationUri: data.verification_uri,
+    interval,
+    expiresIn,
+    pollToken,
+  });
+}
+
+export async function handleGithubDevicePollRequest(req: Request): Promise<Response> {
+  const ctx = isAllowedRequestContext(req.headers);
+  if (!ctx.ok) {
+    return jsonNoStore({ ok: false, error: ctx.reason || 'Forbidden' }, 403);
+  }
+
+  const clientId = (process.env.GITHUB_CLIENT_ID || '').trim();
+  if (!clientId) {
+    return jsonNoStore({ ok: false, error: 'GitHub OAuth Client ID 尚未配置' }, 503);
+  }
+
+  let body: { pollToken?: unknown };
+  try {
+    body = (await req.json()) as typeof body;
+  } catch {
+    return jsonNoStore({ ok: false, error: '请求格式不正确' }, 400);
+  }
+
+  const decoded = decryptDevicePollToken(typeof body.pollToken === 'string' ? body.pollToken : undefined);
+  if (!decoded) {
+    return jsonNoStore({ ok: false, status: 'expired', error: 'GitHub 授权码已过期，请重新获取' }, 400);
+  }
+
+  const ghRes = await fetch('https://github.com/login/oauth/access_token', {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      'User-Agent': 'appcpj-auth/1.0',
+    },
+    body: JSON.stringify({
+      client_id: clientId,
+      device_code: decoded.deviceCode,
+      grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
+    }),
+  });
+
+  const tokenData = (await ghRes.json().catch(() => ({}))) as {
+    access_token?: string;
+    error?: string;
+    error_description?: string;
+  };
+
+  if (tokenData.error === 'authorization_pending' || tokenData.error === 'slow_down') {
+    return jsonNoStore({
+      ok: true,
+      status: 'pending',
+      slowDown: tokenData.error === 'slow_down',
+    });
+  }
+
+  if (tokenData.error === 'expired_token' || tokenData.error === 'access_denied') {
+    return jsonNoStore(
+      {
+        ok: false,
+        status: tokenData.error,
+        error: tokenData.error === 'access_denied' ? '已取消 GitHub 授权' : 'GitHub 授权码已过期，请重试',
+      },
+      400,
+    );
+  }
+
+  if (!tokenData.access_token) {
+    return jsonNoStore(
+      { ok: false, error: tokenData.error_description || 'GitHub 授权验证失败，请重试' },
+      400,
+    );
+  }
+
+  const ghProfile = await fetchGithubUserProfile(tokenData.access_token);
+  if (!ghProfile) {
+    return jsonNoStore({ ok: false, error: '无法读取 GitHub 用户资料' }, 502);
+  }
+
+  const { pool } = await getPayloadAndPool();
+  const upserted = await upsertOrLinkGithubMember({
+    pool,
+    linkMemberId: decoded.linkMemberId,
+    githubId: ghProfile.id,
+    githubLogin: ghProfile.login,
+    email: ghProfile.email,
+    emailVerified: ghProfile.emailVerified,
+    displayName: ghProfile.name,
+    avatarUrl: ghProfile.avatarUrl,
+  });
+
+  if (upserted.error || !upserted.memberRow) {
+    return jsonNoStore({ ok: false, error: upserted.error || 'GitHub 登录失败' }, 409);
+  }
+
+  const { rawToken, maxAgeSec } = await createMemberSession({
+    pool,
+    memberId: upserted.memberRow.id,
+    req,
+    remember: true,
+  });
+
+  return jsonNoStore(
+    {
+      ok: true,
+      status: 'authenticated',
+      member: toPublicMember(upserted.memberRow),
+    },
+    200,
+    [buildMemberSessionCookie(rawToken, maxAgeSec, isHttpsRequest(req))],
+  );
 }
