@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import AppCard from '../components/AppCard.astro';
 import TopicPillCarousel from '../components/TopicPillCarousel.astro';
 import EditorialSidebar from '../components/EditorialSidebar.astro';
+import AppIcon from '../components/AppIcon.astro';
 import SparkleIcon from '../components/SparkleIcon.astro';
 import { SITE_TARGET, formatOsLabel, siteConfig, ui } from '../config/sites.js';
 import { getDataset } from '../lib/cms.js';
@@ -113,13 +114,7 @@ const digestParagraph =
                         {item.name}{SITE_TARGET === 'cn' ? '：' : ' — '}{item.subtitle}
                       </a>
                       <div class="mt-1.5 flex flex-wrap items-center gap-2 text-[13px] text-[#6B6B6B]">
-                        <span
-                          class="inline-flex h-5 w-5 items-center justify-center rounded-[4px] text-[9px] font-bold text-white"
-                          style={`background-color: ${item.accentColor};`}
-                          aria-hidden="true"
-                        >
-                          {item.iconBadge}
-                        </span>
+                        <AppIcon app={item} size={20} />
                         <span class="text-[#242424]">{item.reviewAuthor}</span>
                         <span>·</span>
                         <span>{item.platforms.map(formatOsLabel).join(' / ')}</span>

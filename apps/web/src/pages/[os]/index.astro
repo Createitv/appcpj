@@ -4,6 +4,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import AppCard from '../../components/AppCard.astro';
 import TopicPillCarousel from '../../components/TopicPillCarousel.astro';
 import EditorialSidebar from '../../components/EditorialSidebar.astro';
+import AppIcon from '../../components/AppIcon.astro';
 import SparkleIcon from '../../components/SparkleIcon.astro';
 import { SITE_TARGET, formatOsDescription, formatOsLabel, siteConfig, ui } from '../../config/sites.js';
 import { getAppsByPlatform, getDataset } from '../../lib/cms.js';
@@ -161,13 +162,7 @@ const jsonLd = buildListPageGraph(
                   {digestApp.name}{SITE_TARGET === 'cn' ? '：' : ' — '}{digestApp.subtitle}
                 </a>
                 <div class="mt-1.5 flex flex-wrap items-center gap-2 text-[13px] text-[#6B6B6B]">
-                  <span
-                    class="inline-flex h-5 w-5 items-center justify-center rounded-[4px] text-[9px] font-bold text-white"
-                    style={`background-color: ${digestApp.accentColor};`}
-                    aria-hidden="true"
-                  >
-                    {digestApp.iconBadge}
-                  </span>
+                  <AppIcon app={digestApp} size={20} />
                   <span class="text-[#242424]">{digestApp.reviewAuthor}</span>
                   <span>·</span>
                   <span class="font-mono">v{digestApp.version}</span>

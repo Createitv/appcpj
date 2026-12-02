@@ -2,6 +2,7 @@
 import type { TutorialSeries } from '@app-picks/shared';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import EditorialSidebar from '../../../components/EditorialSidebar.astro';
+import AppIcon from '../../../components/AppIcon.astro';
 import { SITE_TARGET, siteConfig, ui } from '../../../config/sites.js';
 import {
   formatTotalDuration,
@@ -165,12 +166,7 @@ const jsonLd = buildTutorialEpisodeGraph(series, firstEp, breadcrumbs, siteConfi
                     class="flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-white"
                   >
                     <div class="flex min-w-0 items-center gap-3">
-                      <span
-                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] text-[12px] font-bold text-white"
-                        style={`background-color: ${app.accentColor};`}
-                      >
-                        {app.iconBadge}
-                      </span>
+                      <AppIcon app={app} size={36} />
                       <div class="min-w-0">
                         <div class="truncate text-[14px] font-bold text-[#242424]">{app.name}</div>
                         <div class="truncate text-[12px] text-[#6B6B6B]">{app.subtitle}</div>

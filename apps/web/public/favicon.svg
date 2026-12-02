@@ -1,4 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <rect width="64" height="64" rx="14" fill="#15803d"/>
-  <path d="M18 44L30 18h4l12 26h-6.2l-2.4-5.6H26.6L24.2 44H18zm11-11h6l-3-7.4L29 33z" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#242424"/>
+  <!-- Subtle editorial inner hairline frame -->
+  <rect x="13" y="13" width="102" height="102" rx="20" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="2"/>
+  <!-- Crisp geometric review prism / verified checkmark emblem -->
+  <path d="M36 66 L55 85 L92 43" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Editorial gold sparkle star (matches #FFC017 Medium curated accent) -->
+  <path d="M94 25 L97.2 32.8 L105 36 L97.2 39.2 L94 47 L90.8 39.2 L83 36 L90.8 32.8 Z" fill="#FFC017"/>
 </svg>

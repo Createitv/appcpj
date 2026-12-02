@@ -2,6 +2,7 @@
 import type { Category, PlatformOS, SoftwareApp } from '@app-picks/shared';
 import { SITE_TARGET, formatOsLabel, ui } from '../config/sites.js';
 import { generateEditorialCoverDataUri } from '../lib/editorial-cover.js';
+import AppIcon from './AppIcon.astro';
 import SparkleIcon from './SparkleIcon.astro';
 
 interface Props {
@@ -21,13 +22,7 @@ const coverUri = generateEditorialCoverDataUri(app);
     <div class="min-w-0 flex-1">
       <!-- Top Source / OS Meta Row -->
       <div class="flex flex-wrap items-center gap-1.5 text-[13px] text-[#242424]">
-        <span
-          class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px] text-[10px] font-bold text-white"
-          style={`background-color: ${app.accentColor};`}
-          aria-hidden="true"
-        >
-          {app.iconBadge}
-        </span>
+        <AppIcon app={app} size={20} />
         <span class="text-[#6B6B6B]">{ui.includedInPrefix}</span>
         <a
           href={`/${displayOs}/`}

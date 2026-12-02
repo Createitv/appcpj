@@ -5,6 +5,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import VideoFacade from '../../components/VideoFacade.astro';
 import DownloadCard from '../../components/DownloadCard.astro';
 import ArtalkComments from '../../components/ArtalkComments.astro';
+import AppIcon from '../../components/AppIcon.astro';
 import SparkleIcon from '../../components/SparkleIcon.astro';
 import { SITE_TARGET, formatOsLabel, siteConfig, ui } from '../../config/sites.js';
 import {
@@ -74,13 +75,7 @@ const canonicalFullUrl = `${siteConfig.siteUrl}/app/${app.slug}/`;
         data-pagefind-ignore
       >
         <div class="sticky top-[88px] space-y-3.5 text-[13px]">
-          <div
-            class="flex h-12 w-12 items-center justify-center rounded-[10px] text-[16px] font-bold text-white"
-            style={`background-color: ${app.accentColor};`}
-            aria-hidden="true"
-          >
-            {app.iconBadge}
-          </div>
+          <AppIcon app={app} size={48} decorative={false} />
           <div class="flex items-center gap-1.5">
             <span class="text-[16px] font-bold text-[#242424]">{app.name}</span>
             <SparkleIcon variant="verified" size={14} />
@@ -157,13 +152,7 @@ const canonicalFullUrl = `${siteConfig.siteUrl}/app/${app.slug}/`;
 
         <!-- 3. Author / Verification Row (32x32 icon + Editor + X min read · Date) -->
         <div class="mt-5 flex items-center gap-3">
-          <span
-            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
-            style={`background-color: ${app.accentColor};`}
-            aria-hidden="true"
-          >
-            {app.iconBadge}
-          </span>
+          <AppIcon app={app} size={32} />
           <div class="text-[14px] leading-snug">
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="font-medium text-[#242424]">{app.reviewAuthor}</span>

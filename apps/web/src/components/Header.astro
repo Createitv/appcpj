@@ -27,9 +27,17 @@ const isSubmitActive = currentPath.startsWith('/submit');
     <div class="flex min-w-0 items-center gap-4">
       <a
         href="/"
-        class="font-editorial-wordmark shrink-0 no-underline transition-opacity hover:opacity-80"
+        class="inline-flex shrink-0 items-center gap-2.5 no-underline transition-opacity hover:opacity-80"
       >
-        {ui.wordmark}
+        <img
+          src="/favicon.svg"
+          alt=""
+          width="28"
+          height="28"
+          class="h-7 w-7 shrink-0 rounded-[22%]"
+          aria-hidden="true"
+        />
+        <span class="font-editorial-wordmark">{ui.wordmark}</span>
       </a>
 
       <div class="relative hidden sm:block">

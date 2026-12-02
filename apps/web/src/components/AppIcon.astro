@@ -1,0 +1,46 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import type { SoftwareApp } from '@app-picks/shared';
+
+interface Props {
+  app: Pick<SoftwareApp, 'slug' | 'name' | 'accentColor' | 'iconBadge'>;
+  size?: number;
+  class?: string;
+  decorative?: boolean;
+}
+
+const { app, size = 20, class: className = '', decorative = true } = Astro.props;
+
+const iconFile = path.resolve(process.cwd(), 'public', 'icons', 'apps', `${app.slug}.svg`);
+const hasCustomSvg = fs.existsSync(iconFile);
+const iconSrc = `/icons/apps/${app.slug}.svg`;
+const fallbackFontSize = Math.max(8, Math.round(size * 0.42));
+---
+
+{
+  hasCustomSvg ? (
+    <img
+      src={iconSrc}
+      alt={decorative ? '' : `${app.name} icon`}
+      width={size}
+      height={size}
+      loading="lazy"
+      decoding="async"
+      aria-hidden={decorative ? 'true' : undefined}
+      class:list={['inline-block shrink-0 rounded-[22%] object-cover', className]}
+      style={`width: ${size}px; height: ${size}px;`}
+    />
+  ) : (
+    <span
+      class:list={[
+        'inline-flex shrink-0 items-center justify-center rounded-[22%] font-bold text-white',
+        className,
+      ]}
+      style={`width: ${size}px; height: ${size}px; font-size: ${fallbackFontSize}px; background-color: ${app.accentColor};`}
+      aria-hidden={decorative ? 'true' : undefined}
+    >
+      {app.iconBadge}
+    </span>
+  )
+}

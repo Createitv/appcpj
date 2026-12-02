@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import type { SoftwareApp } from '@app-picks/shared';
 
 function hashString(input: string): number {
@@ -9,9 +11,33 @@ function hashString(input: string): number {
   return Math.abs(hash);
 }
 
+const iconCache = new Map<string, string | null>();
+
+function readEmbeddedAppIcon(slug: string): string | null {
+  if (iconCache.has(slug)) {
+    return iconCache.get(slug) ?? null;
+  }
+  const iconPath = path.resolve(process.cwd(), 'public', 'icons', 'apps', `${slug}.svg`);
+  if (!fs.existsSync(iconPath)) {
+    iconCache.set(slug, null);
+    return null;
+  }
+  const raw = fs.readFileSync(iconPath, 'utf8');
+  // Scope gradient IDs per slug so embedded <svg> never collides
+  const scoped = raw
+    .replace(/id="bg"/g, `id="bg-${slug}"`)
+    .replace(/url\(#bg\)/g, `url(#bg-${slug})`)
+    .replace(
+      /<svg[^>]*>/,
+      '<svg x="22" y="24" width="46" height="46" viewBox="0 0 128 128">',
+    );
+  iconCache.set(slug, scoped);
+  return scoped;
+}
+
 /**
  * Generates a unique, crisp, paper-editorial SVG cover thumbnail (160x107 aspect ratio)
- * per app as a data URI — zero external CDN requests, zero garish SaaS gradients.
+ * per app as a data URI, embedding its bespoke vector App Icon cleanly on paper #FAFAFA.
  */
 export function generateEditorialCoverDataUri(app: SoftwareApp): string {
   const seed = hashString(app.slug);
@@ -24,7 +50,7 @@ export function generateEditorialCoverDataUri(app: SoftwareApp): string {
   let motif = '';
   if (patternIndex === 0) {
     motif = `
-      <line x1="0" y1="78" x2="320" y2="78" stroke="#E5E5E5" stroke-width="1"/>
+      <line x1="0" y1="80" x2="320" y2="80" stroke="#E5E5E5" stroke-width="1"/>
       <line x1="210" y1="0" x2="210" y2="214" stroke="#E5E5E5" stroke-width="1"/>
       <circle cx="265" cy="146" r="44" fill="none" stroke="${accent}" stroke-width="2" opacity="0.35"/>
       <circle cx="265" cy="146" r="18" fill="${accent}" opacity="0.16"/>
@@ -54,11 +80,15 @@ export function generateEditorialCoverDataUri(app: SoftwareApp): string {
     `;
   }
 
+  const embeddedIcon =
+    readEmbeddedAppIcon(app.slug) ??
+    `<rect x="24" y="26" width="40" height="40" rx="9" fill="${accent}"/>
+     <text x="44" y="52" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,Segoe UI,sans-serif" font-size="16" font-weight="700">${safeBadge}</text>`;
+
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 214" width="320" height="214">
     <rect width="320" height="214" fill="#FAFAFA"/>
     ${motif}
-    <rect x="24" y="26" width="40" height="40" rx="8" fill="${accent}"/>
-    <text x="44" y="52" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,Segoe UI,sans-serif" font-size="16" font-weight="700">${safeBadge}</text>
+    ${embeddedIcon}
     <text x="24" y="122" fill="#242424" font-family="Georgia,serif" font-size="22" font-weight="700">${safeName}</text>
     <text x="24" y="150" fill="#6B6B6B" font-family="ui-monospace,Menlo,monospace" font-size="12">${safeVersion}</text>
     <rect x="24" y="178" width="44" height="4" rx="2" fill="${accent}" opacity="0.85"/>

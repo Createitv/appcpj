@@ -2,6 +2,7 @@
 import { marked } from 'marked';
 import type { TutorialEpisode, TutorialSeries } from '@app-picks/shared';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import AppIcon from '../../../components/AppIcon.astro';
 import { SITE_TARGET, siteConfig, ui } from '../../../config/sites.js';
 import { getApps, getTutorialSeries } from '../../../lib/cms.js';
 import { buildTutorialEpisodeGraph } from '../../../lib/jsonld.js';
@@ -379,12 +380,7 @@ const jsonLd = buildTutorialEpisodeGraph(series, episode, breadcrumbs, siteConfi
                         href={`/app/${app.slug}/`}
                         class="flex items-center gap-3 py-3 transition-colors hover:opacity-80"
                       >
-                        <span
-                          class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] text-[11px] font-bold text-white"
-                          style={`background-color: ${app.accentColor};`}
-                        >
-                          {app.iconBadge}
-                        </span>
+                        <AppIcon app={app} size={32} />
                         <div class="min-w-0 flex-1">
                           <div class="flex items-center justify-between gap-2">
                             <span class="truncate text-[14px] font-bold text-[#242424]">
