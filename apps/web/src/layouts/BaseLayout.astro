@@ -4,7 +4,7 @@ import '../styles/global.css';
 import { siteConfig } from '../config/sites.js';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import WechatAuthModal from '../components/WechatAuthModal.astro';
+import AuthModal from '../components/AuthModal.astro';
 import AnalyticsSuite from '../components/AnalyticsSuite.astro';
 import EngagementBatchHydrator from '../components/EngagementBatchHydrator.astro';
 
@@ -90,7 +90,7 @@ const canonicalUrl = `${siteConfig.siteUrl}${canonicalPath.startsWith('/') ? can
       <slot />
     </main>
     {!hideFooter && <Footer />}
-    <WechatAuthModal />
+    <AuthModal />
     <EngagementBatchHydrator />
   </body>
 </html>

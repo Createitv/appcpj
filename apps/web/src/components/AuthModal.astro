@@ -1,0 +1,1099 @@
+---
+import { SITE_TARGET } from '../config/sites.js';
+
+const isCn = SITE_TARGET === 'cn';
+
+const copy = isCn
+  ? {
+      dialogLabel: '登录或注册软件测评君账号',
+      close: '关闭',
+      title: '欢迎来到软件测评君',
+      subtitle: '全站浏览、看连载教程与下载 100% 免费开放；登录后可跨设备同步点赞收藏与投稿记录。',
+      tabLogin: '邮箱登录',
+      tabRegister: '注册账号',
+      tabWechat: '微信扫码',
+      emailLabel: '邮箱地址',
+      emailPlaceholder: 'name@example.com',
+      passwordLabel: '登录密码',
+      passwordPlaceholder: '至少 8 位，需含字母与数字',
+      confirmPasswordLabel: '确认密码',
+      confirmPasswordPlaceholder: '再次输入密码',
+      nicknameLabel: '昵称（选填）',
+      nicknamePlaceholder: '展示在个人中心与投稿记录中',
+      codeLabel: '6 位邮箱验证码',
+      codePlaceholder: '请输入 6 位数字验证码',
+      sendCode: '获取验证码',
+      rememberLabel: '30 天内保持登录',
+      loginBtn: '邮箱登录',
+      registerBtn: '立即注册并登录',
+      codeLoginBtn: '验证码登录',
+      resetBtn: '重置密码',
+      switchToOtp: '验证码免密登录',
+      switchToPassword: '使用密码登录',
+      forgotPassword: '忘记密码？',
+      backToLogin: '返回密码登录',
+      otpUnavailableNote: '邮件验证码通道暂未启用，如需协助重置密码请联系编辑部。',
+      strengthWeak: '强度：弱（至少 8 位且含字母和数字）',
+      strengthMedium: '强度：中',
+      strengthStrong: '强度：强',
+      pwMismatch: '两次输入的密码不一致',
+      verifying: '安全校验中…',
+      submitting: '提交中…',
+      networkError: '网络异常，请稍后重试',
+      codeSent: '验证码已发送，请查收邮箱（10 分钟内有效）',
+      resetSuccess: '密码已重置，请使用新密码登录',
+      wechatTitle: '微信扫码一键登录',
+      wechatLiveNote: '将跳转微信开放平台官方扫码授权，安全签发全站统一会话。',
+      wechatLiveBtn: '前往微信官方扫码授权 →',
+      wechatDevNote: '本地开发模式：支持一键模拟微信登录体验统一会员中心。',
+      wechatDevBtn: '微信模拟登录（仅本地开发）',
+      wechatUnconfiguredTitle: '微信开放平台授权暂未开启',
+      wechatUnconfiguredBody: '生产环境尚未配置微信开放平台 AppID，推荐直接使用「邮箱账号」注册或登录，功能完全一致。',
+      switchToEmailRegister: '前往邮箱注册 / 登录',
+    }
+  : {
+      dialogLabel: 'Sign in or create an App Picks account',
+      close: 'Close',
+      title: 'Welcome to App Picks',
+      subtitle: 'Browsing, video courses, and downloads are 100% open. Sign in to sync likes and product submissions across devices.',
+      tabLogin: 'Sign in',
+      tabRegister: 'Create account',
+      tabWechat: 'WeChat',
+      emailLabel: 'Email address',
+      emailPlaceholder: 'you@example.com',
+      passwordLabel: 'Password',
+      passwordPlaceholder: 'At least 8 chars with letters & digits',
+      confirmPasswordLabel: 'Confirm password',
+      confirmPasswordPlaceholder: 'Re-enter your password',
+      nicknameLabel: 'Display name (optional)',
+      nicknamePlaceholder: 'Shown on your profile & submissions',
+      codeLabel: '6-digit verification code',
+      codePlaceholder: 'Enter 6-digit code',
+      sendCode: 'Send code',
+      rememberLabel: 'Keep me signed in for 30 days',
+      loginBtn: 'Sign in with email',
+      registerBtn: 'Create account',
+      codeLoginBtn: 'Sign in with code',
+      resetBtn: 'Reset password',
+      switchToOtp: 'Sign in with email code',
+      switchToPassword: 'Sign in with password',
+      forgotPassword: 'Forgot password?',
+      backToLogin: 'Back to sign in',
+      otpUnavailableNote: 'Email OTP delivery is not configured yet. Please use email & password sign-in.',
+      strengthWeak: 'Strength: Weak (need 8+ chars with letters & digits)',
+      strengthMedium: 'Strength: Fair',
+      strengthStrong: 'Strength: Strong',
+      pwMismatch: 'Passwords do not match',
+      verifying: 'Verifying…',
+      submitting: 'Submitting…',
+      networkError: 'Network error. Please try again.',
+      codeSent: 'Verification code sent. Valid for 10 minutes.',
+      resetSuccess: 'Password updated. Please sign in with your new password.',
+      wechatTitle: 'Sign in with WeChat QR',
+      wechatLiveNote: 'Redirects to official WeChat Open Platform QR authorization.',
+      wechatLiveBtn: 'Continue to WeChat QR →',
+      wechatDevNote: 'Local dev mode: simulate WeChat login to preview the unified member center.',
+      wechatDevBtn: 'Simulate WeChat Login (Dev Only)',
+      wechatUnconfiguredTitle: 'WeChat QR is not enabled yet',
+      wechatUnconfiguredBody: 'WeChat Open Platform credentials are not configured in production. Please use email sign-in or registration instead.',
+      switchToEmailRegister: 'Use email sign-in / sign-up',
+    };
+---
+
+<div
+  id="ap-auth-modal"
+  class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4"
+  role="dialog"
+  aria-modal="true"
+  aria-label={copy.dialogLabel}
+  data-copy={JSON.stringify(copy)}
+  data-pagefind-ignore
+>
+  <div class="relative w-full max-w-[440px] rounded-[8px] border border-[#E6E6E6] bg-white px-6 py-7 shadow-lg sm:px-8">
+    <button
+      type="button"
+      data-close-auth
+      aria-label={copy.close}
+      class="absolute right-4 top-4 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[20px] leading-none text-[#6B6B6B] transition-colors hover:bg-[#F9F9F9] hover:text-[#242424]"
+    >
+      ×
+    </button>
+
+    <div class="text-center">
+      <h2 class="font-editorial-serif text-[24px] font-bold tracking-[-0.02em] text-[#242424]">
+        {copy.title}
+      </h2>
+      <p class="mt-2 text-[13px] leading-[20px] text-[#6B6B6B]">
+        {copy.subtitle}
+      </p>
+    </div>
+
+    <!-- Clean Medium Tab Switcher -->
+    <div
+      class="mt-6 grid grid-cols-3 border-b border-[#F2F2F2] text-[14px]"
+      role="tablist"
+    >
+      <button
+        type="button"
+        role="tab"
+        data-auth-tab="login"
+        aria-selected="true"
+        class="cursor-pointer border-b-2 border-[#242424] pb-2.5 font-medium text-[#242424] transition-colors"
+      >
+        {copy.tabLogin}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        data-auth-tab="register"
+        aria-selected="false"
+        class="cursor-pointer border-b-2 border-transparent pb-2.5 text-[#6B6B6B] transition-colors hover:text-[#242424]"
+      >
+        {copy.tabRegister}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        data-auth-tab="wechat"
+        aria-selected="false"
+        class="cursor-pointer border-b-2 border-transparent pb-2.5 text-[#6B6B6B] transition-colors hover:text-[#242424]"
+      >
+        {copy.tabWechat}
+      </button>
+    </div>
+
+    <!-- Shared Alert Banner -->
+    <div
+      id="ap-auth-alert"
+      class="mt-4 hidden rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] px-3.5 py-2.5 text-[13px] leading-[19px]"
+      role="alert"
+    ></div>
+
+    <!-- PANEL 1: Email Login (Password + Optional OTP / Reset) -->
+    <div data-auth-panel="login" class="mt-5">
+      <!-- 1A: Password Login Form -->
+      <form id="ap-login-form" class="space-y-4">
+        <div>
+          <label for="ap-login-email" class="block text-[13px] font-medium text-[#242424]">
+            {copy.emailLabel}
+          </label>
+          <input
+            id="ap-login-email"
+            name="email"
+            type="email"
+            required
+            autocomplete="email"
+            placeholder={copy.emailPlaceholder}
+            class="mt-1.5 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[14px] text-[#242424] placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="ap-login-password" class="block text-[13px] font-medium text-[#242424]">
+            {copy.passwordLabel}
+          </label>
+          <input
+            id="ap-login-password"
+            name="password"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder={copy.passwordPlaceholder}
+            class="mt-1.5 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[14px] text-[#242424] placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
+          />
+        </div>
+
+        <div class="flex items-center justify-between text-[12px] text-[#6B6B6B]">
+          <label class="inline-flex cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              name="remember"
+              checked
+              class="h-3.5 w-3.5 accent-[#242424]"
+            />
+            <span>{copy.rememberLabel}</span>
+          </label>
+          <button
+            type="button"
+            id="ap-forgot-pw-btn"
+            class="cursor-pointer text-[#6B6B6B] hover:text-[#242424] hover:underline"
+          >
+            {copy.forgotPassword}
+          </button>
+        </div>
+
+        <button
+          type="submit"
+          data-submit-btn
+          class="flex w-full cursor-pointer items-center justify-center rounded-full bg-[#242424] py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#191919] disabled:cursor-wait disabled:opacity-60"
+        >
+          {copy.loginBtn}
+        </button>
+
+        <div id="ap-otp-toggle-row" class="hidden pt-1 text-center">
+          <button
+            type="button"
+            id="ap-switch-otp-login"
+            class="cursor-pointer text-[13px] font-medium text-[#1A8917] hover:underline"
+          >
+            {copy.switchToOtp}
+          </button>
+        </div>
+      </form>
+
+      <!-- 1B: OTP Login Form -->
+      <form id="ap-otp-login-form" class="hidden space-y-4">
+        <div>
+          <label for="ap-otp-email" class="block text-[13px] font-medium text-[#242424]">
+            {copy.emailLabel}
+          </label>
+          <input
+            id="ap-otp-email"
+            name="email"
+            type="email"
+            required
+            autocomplete="email"
+            placeholder={copy.emailPlaceholder}
+            class="mt-1.5 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[14px] text-[#242424] placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="ap-otp-code" class="block text-[13px] font-medium text-[#242424]">
+            {copy.codeLabel}
+          </label>
+          <div class="mt-1.5 flex gap-2">
+            <input
+              id="ap-otp-code"
+              name="code"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              required
+              placeholder={copy.codePlaceholder}
+              class="min-w-0 flex-1 rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2.5 font-mono text-[14px] tracking-widest text-[#242424] placeholder:font-sans placeholder:tracking-normal placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
+            />
+            <button
+              type="button"
+              data-send-code-btn="login"
+              class="shrink-0 cursor-pointer rounded-[4px] border border-[#242424] bg-white px-3.5 py-2 text-[13px] font-medium text-[#242424] transition-colors hover:bg-[#242424] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {copy.sendCode}
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          data-submit-btn
+          class="flex w-full cursor-pointer items-center justify-center rounded-full bg-[#242424] py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#191919] disabled:cursor-wait disabled:opacity-60"
+        >
+          {copy.codeLoginBtn}
+        </button>
+
+        <div class="pt-1 text-center">
+          <button
+            type="button"
+            data-back-to-pw-login
+            class="cursor-pointer text-[13px] text-[#6B6B6B] hover:text-[#242424] hover:underline"
+          >
+            {copy.switchToPassword}
+          </button>
+        </div>
+      </form>
+
+      <!-- 1C: Reset Password Form -->
+      <form id="ap-reset-pw-form" class="hidden space-y-4">
+        <div>
+          <label for="ap-reset-email" class="block text-[13px] font-medium text-[#242424]">
+            {copy.emailLabel}
+          </label>
+          <input
+            id="ap-reset-email"
+            name="email"
+            type="email"
+            required
+            autocomplete="email"
+            placeholder={copy.emailPlaceholder}
+            class="mt-1.5 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[14px] text-[#242424] placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="ap-reset-code" class="block text-[13px] font-medium text-[#242424]">
+            {copy.codeLabel}
+          </label>
+          <div class="mt-1.5 flex gap-2">
+            <input
+              id="ap-reset-code"
+              name="code"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              required
+              placeholder={copy.codePlaceholder}
+              class="min-w-0 flex-1 rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2.5 font-mono text-[14px] tracking-widest text-[#242424] placeholder:font-sans placeholder:tracking-normal placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
+            />
+            <button
+              type="button"
+              data-send-code-btn="reset_password"
+              class="shrink-0 cursor-pointer rounded-[4px] border border-[#242424] bg-white px-3.5 py-2 text-[13px] font-medium text-[#242424] transition-colors hover:bg-[#242424] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {copy.sendCode}
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label for="ap-reset-newpw" class="block text-[13px] font-medium text-[#242424]">
+            {copy.passwordLabel}
+          </label>
+          <input
+            id="ap-reset-newpw"
+            name="newPassword"
+            type="password"
+            required
+            minlength="8"
+            autocomplete="new-password"
+            placeholder={copy.passwordPlaceholder}
+            class="mt-1.5 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[14px] text-[#242424] placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
+          />
+        </div>
+
+        <button
+          type="submit"
+          data-submit-btn
+          class="flex w-full cursor-pointer items-center justify-center rounded-full bg-[#242424] py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#191919] disabled:cursor-wait disabled:opacity-60"
+        >
+          {copy.resetBtn}
+        </button>
+
+        <div class="pt-1 text-center">
+          <button
+            type="button"
+            data-back-to-pw-login
+            class="cursor-pointer text-[13px] text-[#6B6B6B] hover:text-[#242424] hover:underline"
+          >
+            {copy.backToLogin}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- PANEL 2: Email Register -->
+    <div data-auth-panel="register" class="mt-5 hidden">
+      <form id="ap-register-form" class="space-y-3.5">
+        <div>
+          <label for="ap-reg-nick" class="block text-[13px] font-medium text-[#242424]">
+            {copy.nicknameLabel}
+          </label>
+          <input
+            id="ap-reg-nick"
+            name="displayName"
+            type="text"
+            maxlength="32"
+            autocomplete="nickname"
+            placeholder={copy.nicknamePlaceholder}
+            class="mt-1 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2 text-[14px] text-[#242424] placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="ap-reg-email" class="block text-[13px] font-medium text-[#242424]">
+            {copy.emailLabel}
+          </label>
+          <input
+            id="ap-reg-email"
+            name="email"
+            type="email"
+            required
+            autocomplete="email"
+            placeholder={copy.emailPlaceholder}
+            class="mt-1 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2 text-[14px] text-[#242424] placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="ap-reg-password" class="block text-[13px] font-medium text-[#242424]">
+            {copy.passwordLabel}
+          </label>
+          <input
+            id="ap-reg-password"
+            name="password"
+            type="password"
+            required
+            minlength="8"
+            autocomplete="new-password"
+            placeholder={copy.passwordPlaceholder}
+            class="mt-1 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2 text-[14px] text-[#242424] placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
+          />
+          <div class="mt-1.5 flex items-center gap-2">
+            <div class="h-1 flex-1 overflow-hidden rounded-full bg-[#F2F2F2]">
+              <div id="ap-pw-strength-bar" class="h-full w-0 bg-[#6B6B6B] transition-all duration-200"></div>
+            </div>
+            <span id="ap-pw-strength-text" class="text-[11px] text-[#6B6B6B]"></span>
+          </div>
+        </div>
+
+        <div>
+          <label for="ap-reg-confirm" class="block text-[13px] font-medium text-[#242424]">
+            {copy.confirmPasswordLabel}
+          </label>
+          <input
+            id="ap-reg-confirm"
+            name="confirmPassword"
+            type="password"
+            required
+            minlength="8"
+            autocomplete="new-password"
+            placeholder={copy.confirmPasswordPlaceholder}
+            class="mt-1 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2 text-[14px] text-[#242424] placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
+          />
+        </div>
+
+        <button
+          type="submit"
+          data-submit-btn
+          class="mt-1 flex w-full cursor-pointer items-center justify-center rounded-full bg-[#1A8917] py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#156d12] disabled:cursor-wait disabled:opacity-60"
+        >
+          {copy.registerBtn}
+        </button>
+      </form>
+    </div>
+
+    <!-- PANEL 3: WeChat Scan -->
+    <div data-auth-panel="wechat" class="mt-5 hidden text-center">
+      <!-- State A: Live WeChat OAuth configured -->
+      <div id="ap-wechat-live-box" class="hidden space-y-4">
+        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#F2F2F2] bg-[#F9F9F9] text-[#07C160]">
+          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8.691 2.188C3.891 2.188 0 5.476 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 0 1 .213.665l-.39 1.48c-.019.07-.048.141-.048.213 0 .163.13.295.29.295a.326.326 0 0 0 .167-.054l1.903-1.114a.864.864 0 0 1 .717-.098 10.16 10.16 0 0 0 2.837.403c.276 0 .543-.027.811-.05-.857-2.578.157-4.972 1.932-6.446 1.703-1.415 3.882-1.98 5.853-1.838-.576-3.583-4.196-6.348-8.596-6.348z" />
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-[16px] font-bold text-[#242424]">{copy.wechatTitle}</h3>
+          <p class="mt-1.5 text-[13px] leading-[20px] text-[#6B6B6B]">{copy.wechatLiveNote}</p>
+        </div>
+        <button
+          type="button"
+          id="ap-wechat-live-btn"
+          class="flex w-full cursor-pointer items-center justify-center rounded-full bg-[#242424] py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#191919]"
+        >
+          {copy.wechatLiveBtn}
+        </button>
+      </div>
+
+      <!-- State B: Local Dev Simulator (ONLY shown when server confirms non-production) -->
+      <div id="ap-wechat-dev-box" class="hidden space-y-4">
+        <div class="rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] p-5">
+          <div class="text-[15px] font-bold text-[#242424]">{copy.wechatTitle}</div>
+          <p class="mt-1.5 text-[13px] leading-[20px] text-[#6B6B6B]">{copy.wechatDevNote}</p>
+          <button
+            type="button"
+            id="ap-wechat-dev-btn"
+            class="mt-4 flex w-full cursor-pointer items-center justify-center rounded-full bg-[#242424] py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#191919]"
+          >
+            {copy.wechatDevBtn}
+          </button>
+        </div>
+      </div>
+
+      <!-- State C: Honest Production Notice when WECHAT_APP_ID is unset -->
+      <div id="ap-wechat-unconfigured-box" class="rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] p-5">
+        <div class="text-[15px] font-bold text-[#242424]">{copy.wechatUnconfiguredTitle}</div>
+        <p class="mt-2 text-[13px] leading-[20px] text-[#6B6B6B]">
+          {copy.wechatUnconfiguredBody}
+        </p>
+        <button
+          type="button"
+          id="ap-wechat-to-email-btn"
+          class="mt-4 inline-flex cursor-pointer items-center justify-center rounded-full border border-[#242424] bg-white px-5 py-2 text-[13px] font-medium text-[#242424] transition-colors hover:bg-[#242424] hover:text-white"
+        >
+          {copy.switchToEmailRegister}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  (() => {
+    if (window.__apAuthInitialized) return;
+    window.__apAuthInitialized = true;
+
+    const modal = document.getElementById('ap-auth-modal');
+    if (!modal) return;
+
+    let copy = {};
+    try {
+      copy = JSON.parse(modal.getAttribute('data-copy') || '{}');
+    } catch {}
+
+    const alertEl = document.getElementById('ap-auth-alert');
+    const loginForm = document.getElementById('ap-login-form');
+    const otpLoginForm = document.getElementById('ap-otp-login-form');
+    const resetPwForm = document.getElementById('ap-reset-pw-form');
+    const regForm = document.getElementById('ap-register-form');
+    const otpToggleRow = document.getElementById('ap-otp-toggle-row');
+
+    const wxLiveBox = document.getElementById('ap-wechat-live-box');
+    const wxDevBox = document.getElementById('ap-wechat-dev-box');
+    const wxUnconfBox = document.getElementById('ap-wechat-unconfigured-box');
+
+    let currentMember = null;
+    let providers = {
+      emailPassword: true,
+      emailOtp: false,
+      wechatQr: false,
+      wechatConfigured: false,
+    };
+    let providersLoaded = false;
+    let pendingRedirect = null;
+
+    const encoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
+
+    function hasZeroBits(bytes, bits) {
+      const full = bits >> 3;
+      const rem = bits & 7;
+      for (let i = 0; i < full; i++) {
+        if (bytes[i] !== 0) return false;
+      }
+      if (rem > 0 && bytes[full] >> (8 - rem) !== 0) return false;
+      return true;
+    }
+
+    async function solveAuthPow(challenge, bits) {
+      if (!encoder || !window.crypto || !window.crypto.subtle) {
+        throw new Error('WebCrypto unavailable');
+      }
+      const prefix = `${challenge}:auth:`;
+      let nonce = 0;
+      const chunk = 180;
+      while (nonce < 2000000) {
+        const end = nonce + chunk;
+        for (; nonce < end; nonce++) {
+          const candidate = nonce.toString(36);
+          const digest = await window.crypto.subtle.digest(
+            'SHA-256',
+            encoder.encode(prefix + candidate),
+          );
+          if (hasZeroBits(new Uint8Array(digest), bits)) return candidate;
+        }
+        await new Promise((r) => setTimeout(r, 0));
+      }
+      throw new Error('PoW exceeded');
+    }
+
+    async function fetchAuthChallengeAndSolve() {
+      const res = await fetch('/api/auth/challenge', { credentials: 'same-origin' });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || !data.ok || !data.challenge) {
+        throw new Error((data && data.error) || copy.networkError || 'Error');
+      }
+      const pow = await solveAuthPow(data.challenge, Number(data.powBits || 14));
+      return { challenge: data.challenge, pow };
+    }
+
+    function showAlert(msg, kind) {
+      if (!alertEl) return;
+      alertEl.textContent = msg;
+      alertEl.classList.remove('hidden', 'text-[#1A8917]', 'border-[#1A8917]', 'text-[#B91C1C]', 'border-[#FECACA]');
+      if (kind === 'success') {
+        alertEl.classList.add('text-[#1A8917]', 'border-[#1A8917]');
+      } else if (kind === 'info') {
+        alertEl.classList.add('text-[#242424]');
+      } else {
+        alertEl.classList.add('text-[#B91C1C]', 'border-[#FECACA]');
+      }
+    }
+
+    function clearAlert() {
+      if (!alertEl) return;
+      alertEl.textContent = '';
+      alertEl.classList.add('hidden');
+    }
+
+    function broadcastMember(member) {
+      currentMember = member || null;
+      window.dispatchEvent(new CustomEvent('ap:auth-changed', { detail: currentMember }));
+      window.dispatchEvent(new CustomEvent('app-picks:auth-changed', { detail: currentMember }));
+    }
+
+    async function refreshSession() {
+      try {
+        const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
+        if (!res.ok) {
+          broadcastMember(null);
+          return null;
+        }
+        const data = await res.json();
+        const m = data && data.ok && data.authenticated ? data.member : null;
+        broadcastMember(m);
+        return m;
+      } catch {
+        return currentMember;
+      }
+    }
+
+    async function loadProviders() {
+      if (providersLoaded) return providers;
+      try {
+        const res = await fetch('/api/auth/providers', { credentials: 'same-origin' });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data && data.ok) {
+          providers = {
+            emailPassword: Boolean(data.emailPassword),
+            emailOtp: Boolean(data.emailOtp),
+            wechatQr: Boolean(data.wechatQr),
+            wechatConfigured: Boolean(data.wechatConfigured),
+          };
+          providersLoaded = true;
+        }
+      } catch {}
+
+      otpToggleRow?.classList.toggle('hidden', !providers.emailOtp);
+      if (providers.wechatConfigured) {
+        wxLiveBox?.classList.remove('hidden');
+        wxDevBox?.classList.add('hidden');
+        wxUnconfBox?.classList.add('hidden');
+      } else if (providers.wechatQr) {
+        wxLiveBox?.classList.add('hidden');
+        wxDevBox?.classList.remove('hidden');
+        wxUnconfBox?.classList.add('hidden');
+      } else {
+        wxLiveBox?.classList.add('hidden');
+        wxDevBox?.classList.add('hidden');
+        wxUnconfBox?.classList.remove('hidden');
+      }
+      return providers;
+    }
+
+    function setTab(tabName) {
+      clearAlert();
+      modal.querySelectorAll('[data-auth-tab]').forEach((btn) => {
+        const active = btn.getAttribute('data-auth-tab') === tabName;
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        btn.classList.toggle('border-[#242424]', active);
+        btn.classList.toggle('font-medium', active);
+        btn.classList.toggle('text-[#242424]', active);
+        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('text-[#6B6B6B]', !active);
+      });
+      modal.querySelectorAll('[data-auth-panel]').forEach((panel) => {
+        panel.classList.toggle('hidden', panel.getAttribute('data-auth-panel') !== tabName);
+      });
+      if (tabName === 'login') {
+        loginForm?.classList.remove('hidden');
+        otpLoginForm?.classList.add('hidden');
+        resetPwForm?.classList.add('hidden');
+      }
+    }
+
+    function openModal(opts) {
+      const options = typeof opts === 'string' ? { redirectTo: opts } : opts || {};
+      pendingRedirect = options.redirectTo || null;
+      setTab(options.tab || 'login');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      loadProviders();
+    }
+
+    function closeModal() {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      clearAlert();
+    }
+
+    function finishAuth(member) {
+      broadcastMember(member);
+      closeModal();
+      if (pendingRedirect) {
+        const dest = pendingRedirect;
+        pendingRedirect = null;
+        window.location.href = dest;
+      }
+    }
+
+    // Expose global auth API
+    window.__apAuth = {
+      getMember: () => currentMember,
+      refresh: refreshSession,
+      openModal,
+      closeModal,
+      logout: async (opts) => {
+        try {
+          await fetch('/api/auth/logout', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(opts || {}),
+          });
+        } catch {}
+        if (!opts || !opts.keepCurrent) {
+          broadcastMember(null);
+        }
+      },
+    };
+
+    // Event bindings for opening/closing modal
+    modal.querySelectorAll('[data-auth-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => setTab(btn.getAttribute('data-auth-tab') || 'login'));
+    });
+
+    document.querySelectorAll('[data-open-auth], [data-open-wechat-auth]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openModal({
+          tab: btn.getAttribute('data-auth-default-tab') || 'login',
+          redirectTo: btn.getAttribute('data-redirect-to') || null,
+        });
+      });
+    });
+
+    modal.querySelectorAll('[data-close-auth]').forEach((btn) => {
+      btn.addEventListener('click', closeModal);
+    });
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+    });
+
+    window.addEventListener('ap:open-auth', (e) => openModal(e.detail || {}));
+    window.addEventListener('app-picks:open-wechat-auth', (e) => openModal(e.detail || {}));
+
+    // Login sub-modes
+    document.getElementById('ap-switch-otp-login')?.addEventListener('click', () => {
+      clearAlert();
+      loginForm?.classList.add('hidden');
+      resetPwForm?.classList.add('hidden');
+      otpLoginForm?.classList.remove('hidden');
+    });
+
+    document.getElementById('ap-forgot-pw-btn')?.addEventListener('click', () => {
+      clearAlert();
+      if (!providers.emailOtp) {
+        showAlert(copy.otpUnavailableNote || 'Email OTP unavailable', 'info');
+        return;
+      }
+      loginForm?.classList.add('hidden');
+      otpLoginForm?.classList.add('hidden');
+      resetPwForm?.classList.remove('hidden');
+    });
+
+    modal.querySelectorAll('[data-back-to-pw-login]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        clearAlert();
+        otpLoginForm?.classList.add('hidden');
+        resetPwForm?.classList.add('hidden');
+        loginForm?.classList.remove('hidden');
+      });
+    });
+
+    document.getElementById('ap-wechat-to-email-btn')?.addEventListener('click', () => {
+      setTab('register');
+    });
+
+    // Password strength indicator
+    const regPwInput = document.getElementById('ap-reg-password');
+    const pwBar = document.getElementById('ap-pw-strength-bar');
+    const pwText = document.getElementById('ap-pw-strength-text');
+    regPwInput?.addEventListener('input', () => {
+      const val = regPwInput.value || '';
+      if (!val) {
+        if (pwBar) pwBar.style.width = '0%';
+        if (pwText) pwText.textContent = '';
+        return;
+      }
+      const hasLetter = /[A-Za-z]/.test(val);
+      const hasDigit = /\d/.test(val);
+      const hasExtra = /[^A-Za-z0-9]/.test(val) || val.length >= 12;
+      if (val.length < 8 || !hasLetter || !hasDigit) {
+        if (pwBar) {
+          pwBar.style.width = '33%';
+          pwBar.style.backgroundColor = '#B91C1C';
+        }
+        if (pwText) pwText.textContent = copy.strengthWeak || '';
+      } else if (hasExtra) {
+        if (pwBar) {
+          pwBar.style.width = '100%';
+          pwBar.style.backgroundColor = '#1A8917';
+        }
+        if (pwText) pwText.textContent = copy.strengthStrong || '';
+      } else {
+        if (pwBar) {
+          pwBar.style.width = '66%';
+          pwBar.style.backgroundColor = '#242424';
+        }
+        if (pwText) pwText.textContent = copy.strengthMedium || '';
+      }
+    });
+
+    // Send OTP Code buttons
+    modal.querySelectorAll('[data-send-code-btn]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        clearAlert();
+        const purpose = btn.getAttribute('data-send-code-btn') || 'login';
+        const form = btn.closest('form');
+        const emailInput = form?.querySelector('input[name="email"]');
+        const email = (emailInput?.value || '').trim();
+        if (!email) {
+          emailInput?.focus();
+          return;
+        }
+        const originalText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = copy.verifying || 'Verifying…';
+        try {
+          const { challenge, pow } = await fetchAuthChallengeAndSolve();
+          const res = await fetch('/api/auth/email/send-code', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, purpose, challenge, pow }),
+          });
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data || !data.ok) {
+            showAlert((data && data.error) || copy.networkError, 'error');
+            btn.disabled = false;
+            btn.textContent = originalText;
+            return;
+          }
+          showAlert(copy.codeSent || 'Code sent', 'success');
+          let sec = Number(data.cooldownSeconds || 60);
+          btn.textContent = `${sec}s`;
+          const iv = setInterval(() => {
+            sec--;
+            if (sec <= 0) {
+              clearInterval(iv);
+              btn.disabled = false;
+              btn.textContent = originalText;
+            } else {
+              btn.textContent = `${sec}s`;
+            }
+          }, 1000);
+        } catch (err) {
+          showAlert((err && err.message) || copy.networkError, 'error');
+          btn.disabled = false;
+          btn.textContent = originalText;
+        }
+      });
+    });
+
+    // Submit: Email + Password Login
+    loginForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAlert();
+      const btn = loginForm.querySelector('[data-submit-btn]');
+      const orig = btn?.textContent || '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = copy.verifying || 'Verifying…';
+      }
+      try {
+        const fd = new FormData(loginForm);
+        const { challenge, pow } = await fetchAuthChallengeAndSolve();
+        if (btn) btn.textContent = copy.submitting || 'Submitting…';
+        const res = await fetch('/api/auth/email/login', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: String(fd.get('email') || '').trim(),
+            password: String(fd.get('password') || ''),
+            remember: fd.get('remember') === 'on',
+            challenge,
+            pow,
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok) {
+          showAlert((data && data.error) || copy.networkError, 'error');
+          return;
+        }
+        loginForm.reset();
+        finishAuth(data.member);
+      } catch (err) {
+        showAlert((err && err.message) || copy.networkError, 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = orig;
+        }
+      }
+    });
+
+    // Submit: Email + Password Register
+    regForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAlert();
+      const fd = new FormData(regForm);
+      const password = String(fd.get('password') || '');
+      const confirmPassword = String(fd.get('confirmPassword') || '');
+      if (password !== confirmPassword) {
+        showAlert(copy.pwMismatch || 'Passwords do not match', 'error');
+        return;
+      }
+
+      const btn = regForm.querySelector('[data-submit-btn]');
+      const orig = btn?.textContent || '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = copy.verifying || 'Verifying…';
+      }
+      try {
+        const { challenge, pow } = await fetchAuthChallengeAndSolve();
+        if (btn) btn.textContent = copy.submitting || 'Submitting…';
+        const res = await fetch('/api/auth/email/register', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            displayName: String(fd.get('displayName') || '').trim(),
+            email: String(fd.get('email') || '').trim(),
+            password,
+            challenge,
+            pow,
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok) {
+          showAlert((data && data.error) || copy.networkError, 'error');
+          return;
+        }
+        regForm.reset();
+        finishAuth(data.member);
+      } catch (err) {
+        showAlert((err && err.message) || copy.networkError, 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = orig;
+        }
+      }
+    });
+
+    // Submit: OTP Code Login
+    otpLoginForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAlert();
+      const btn = otpLoginForm.querySelector('[data-submit-btn]');
+      const orig = btn?.textContent || '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = copy.submitting || 'Submitting…';
+      }
+      try {
+        const fd = new FormData(otpLoginForm);
+        const res = await fetch('/api/auth/email/code-login', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: String(fd.get('email') || '').trim(),
+            code: String(fd.get('code') || '').trim(),
+            remember: true,
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok) {
+          showAlert((data && data.error) || copy.networkError, 'error');
+          return;
+        }
+        otpLoginForm.reset();
+        finishAuth(data.member);
+      } catch {
+        showAlert(copy.networkError, 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = orig;
+        }
+      }
+    });
+
+    // Submit: Reset Password
+    resetPwForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAlert();
+      const btn = resetPwForm.querySelector('[data-submit-btn]');
+      const orig = btn?.textContent || '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = copy.submitting || 'Submitting…';
+      }
+      try {
+        const fd = new FormData(resetPwForm);
+        const res = await fetch('/api/auth/email/reset-password', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: String(fd.get('email') || '').trim(),
+            code: String(fd.get('code') || '').trim(),
+            newPassword: String(fd.get('newPassword') || ''),
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok) {
+          showAlert((data && data.error) || copy.networkError, 'error');
+          return;
+        }
+        resetPwForm.reset();
+        setTab('login');
+        showAlert(copy.resetSuccess || 'Password reset', 'success');
+      } catch {
+        showAlert(copy.networkError, 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = orig;
+        }
+      }
+    });
+
+    // WeChat Live OAuth
+    document.getElementById('ap-wechat-live-btn')?.addEventListener('click', async () => {
+      clearAlert();
+      try {
+        const returnTo = pendingRedirect || window.location.pathname;
+        const res = await fetch(
+          `/api/auth/wechat/authorize?mode=open&returnTo=${encodeURIComponent(returnTo)}`,
+          { credentials: 'same-origin' },
+        );
+        const data = await res.json().catch(() => null);
+        if (data && data.authorizeUrl) {
+          window.location.href = data.authorizeUrl;
+        } else {
+          showAlert((data && data.message) || copy.networkError, 'info');
+        }
+      } catch {
+        showAlert(copy.networkError, 'error');
+      }
+    });
+
+    // WeChat Dev Simulator (only works in non-production)
+    document.getElementById('ap-wechat-dev-btn')?.addEventListener('click', async () => {
+      clearAlert();
+      try {
+        const res = await fetch('/api/auth/wechat/simulate', {
+          method: 'POST',
+          credentials: 'same-origin',
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok) {
+          showAlert((data && data.error) || copy.networkError, 'error');
+          return;
+        }
+        finishAuth(data.member);
+      } catch {
+        showAlert(copy.networkError, 'error');
+      }
+    });
+
+    // Initial session hydration
+    refreshSession();
+  })();
+</script>

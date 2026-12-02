@@ -17,6 +17,7 @@ export const GET: APIRoute = () => {
   lines.push('User-agent: *');
   lines.push('Allow: /');
   lines.push('Disallow: /pagefind/');
+  lines.push('Disallow: /account/');
   lines.push('');
   lines.push(`Sitemap: ${siteConfig.siteUrl}/sitemap-index.xml`);
   lines.push(`# AI Corpus Index: ${siteConfig.siteUrl}/llms.txt`);

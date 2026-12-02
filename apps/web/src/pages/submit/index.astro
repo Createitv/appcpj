@@ -6,11 +6,10 @@ import { ALL_PLATFORMS } from '@app-picks/shared';
 
 const isCn = SITE_TARGET === 'cn';
 const categories = await getCategories();
-const cmsApiUrl = (import.meta.env.PUBLIC_CMS_API_URL || '').replace(/\/+$/, '');
 
 const pageTitle = isCn ? '推荐好软 / 开发者自荐产品' : 'Submit a Software Product';
 const pageDescription = isCn
-  ? '欢迎向软件测评君编辑部推荐宝藏免费开源工具，或由独立开发者自荐新品。微信扫码登录后即可提交至真机核验队列。'
+  ? '欢迎向软件测评君编辑部推荐宝藏免费开源工具，或由独立开发者自荐新品。使用邮箱或微信登录后即可提交至真机核验队列。'
   : 'Recommend an indie or open-source app, or submit your own product for hands-on editorial verification.';
 ---
 
@@ -23,15 +22,14 @@ const pageDescription = isCn
   <div
     class="mx-auto max-w-[728px] px-4 pb-16 pt-8 sm:px-6"
     data-submit-page
-    data-cms-url={cmsApiUrl}
-    data-default-nick={isCn ? '微信用户' : 'Member'}
-    data-default-avatar={isCn ? '微' : 'M'}
+    data-default-nick={isCn ? '成员' : 'Member'}
+    data-default-avatar={isCn ? '我' : 'M'}
     data-empty-msg={isCn ? '你还没有提交过软件推荐，填写上方表单即可发起第一条投稿。' : 'No submissions yet. Use the form above to submit your first product.'}
     data-role-dev={isCn ? '开发者自荐' : 'Developer'}
     data-role-community={isCn ? '网友推荐' : 'Community'}
     data-platform-alert={isCn ? '请至少选择一个支持的操作系统平台' : 'Please select at least one platform'}
-    data-success-cms={isCn ? '（已直连 CMS 数据库），软件测评君编辑部完成真机核验后将第一时间上架。' : ' (synced with CMS) and queued for editorial review.'}
-    data-success-local={isCn ? '（已保存至本地推荐记录预览），软件测评君编辑部完成真机核验后将第一时间上架。' : ' (saved in local preview) and queued for editorial review.'}
+    data-success-cms={isCn ? '（已直连 CMS 审核队列），软件测评君编辑部完成真机核验后将第一时间上架。' : ' (synced with CMS) and queued for editorial review.'}
+    data-success-local={isCn ? '提交请求未能连接服务端，请稍后重试。' : 'could not reach server; please try again shortly.'}
     data-success-prefix={isCn ? '已成功进入审核队列' : 'has been queued for review'}
     data-pagefind-ignore
   >
@@ -60,36 +58,37 @@ const pageDescription = isCn
       </p>
     </header>
 
-    <!-- Gate 1: Logged-Out WeChat Login Prompt (Medium Paper Card) -->
+    <!-- Gate 1: Logged-Out Unified Login Prompt (Medium Paper Card) -->
     <section
       id="submit-auth-gate"
       class="mt-8 rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] px-6 py-10 text-center sm:px-10"
     >
-      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#E5E5E5] bg-white text-[#07C160]">
-        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M8.691 2.188C3.891 2.188 0 5.476 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 0 1 .213.665l-.39 1.48c-.019.07-.048.141-.048.213 0 .163.13.295.29.295a.326.326 0 0 0 .167-.054l1.903-1.114a.864.864 0 0 1 .717-.098 10.16 10.16 0 0 0 2.837.403c.276 0 .543-.027.811-.05-.857-2.578.157-4.972 1.932-6.446 1.703-1.415 3.882-1.98 5.853-1.838-.576-3.583-4.196-6.348-8.596-6.348z" />
+      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#E5E5E5] bg-white text-[#242424]">
+        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
         </svg>
       </div>
       <h2 class="font-editorial-serif mt-4 text-[22px] font-bold text-[#242424]">
-        {isCn ? '请先微信扫码登录，解锁产品推荐表单' : 'Sign in with WeChat to Unlock Product Submission'}
+        {isCn ? '请先登录账号，解锁产品推荐表单' : 'Sign in to Unlock Product Submission'}
       </h2>
       <p class="mx-auto mt-2 max-w-md text-[14px] leading-[22px] text-[#6B6B6B]">
         {
           isCn
-            ? '全站浏览、看连载视频课与下载软件 100% 免登录开放；仅提交新产品推荐时需绑定微信身份，便于审核结果通知与防止垃圾广告投稿。'
-            : 'Browsing, video courses, and downloads never require login. WeChat sign-in is only required to submit products and prevent spam.'
+            ? '全站浏览、看连载视频课与下载软件 100% 免登录开放；支持邮箱账号或微信扫码登录后提交新产品推荐，方便在个人中心追踪审核状态。'
+            : 'Browsing, video courses, and downloads never require login. Sign in with your email or WeChat account to submit products and track review status.'
         }
       </p>
       <button
         type="button"
-        data-open-wechat-auth
+        data-open-auth
         class="mt-6 inline-flex cursor-pointer items-center justify-center rounded-full bg-[#242424] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#191919]"
       >
-        <span>{isCn ? '立即微信登录' : 'Sign in with WeChat'}</span>
+        <span>{isCn ? '登录 / 注册账号' : 'Sign in / Create account'}</span>
       </button>
     </section>
 
-    <!-- Gate 2: Unlocked Submission Form (shown once WeChat signed in) -->
+    <!-- Gate 2: Unlocked Submission Form (shown once authenticated) -->
     <div id="submit-unlocked-area" class="mt-8 hidden space-y-8">
       <!-- Logged-in Submitter Bar -->
       <div class="flex flex-wrap items-center justify-between gap-4 rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] px-5 py-4">
@@ -98,26 +97,34 @@ const pageDescription = isCn
             id="submit-user-avatar"
             class="flex h-9 w-9 items-center justify-center rounded-full bg-[#242424] text-[14px] font-bold text-white"
           >
-            {isCn ? '微' : 'M'}
+            {isCn ? '我' : 'M'}
           </span>
           <div>
             <div class="text-[14px] font-bold text-[#242424]">
-              <span id="submit-user-name">{isCn ? '极客体验官' : 'Preview Member'}</span>
+              <span id="submit-user-name">{isCn ? '成员' : 'Member'}</span>
               <span class="ml-2 rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-[#1A8917] ring-1 ring-[#E5E5E5]">
-                {isCn ? '微信已授权' : 'WeChat Verified'}
+                {isCn ? '已登录' : 'Signed In'}
               </span>
             </div>
             <div id="submit-user-openid" class="font-mono text-[11px] text-[#6B6B6B]">
-              openid
+              -
             </div>
           </div>
         </div>
-        <a
-          href="#my-submissions"
-          class="rounded-full border border-[#E5E5E5] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#242424] hover:border-[#242424]"
-        >
-          {isCn ? '查看我的推荐记录 ↓' : 'My Submissions ↓'}
-        </a>
+        <div class="flex items-center gap-2">
+          <a
+            href="/account/#submissions"
+            class="rounded-full border border-[#E5E5E5] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#242424] hover:border-[#242424]"
+          >
+            {isCn ? '个人中心 →' : 'Account →'}
+          </a>
+          <a
+            href="#my-submissions"
+            class="rounded-full border border-[#E5E5E5] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#6B6B6B] hover:border-[#242424] hover:text-[#242424]"
+          >
+            {isCn ? '我的推荐记录 ↓' : 'My Submissions ↓'}
+          </a>
+        </div>
       </div>
 
       <!-- Submission Form (Clean White Editorial Form) -->
@@ -314,13 +321,9 @@ const pageDescription = isCn
         <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
           <p class="text-[12px] text-[#6B6B6B]">
             {
-              cmsApiUrl
-                ? isCn
-                  ? '将直接提交至 Payload CMS 后台审核队列 (pending_review)。'
-                  : 'Submitting directly to Payload CMS moderation queue (pending_review).'
-                : isCn
-                  ? '当前为静态预览模式：提交后立即生成待审核记录并保存在本地「我的推荐」。'
-                  : 'Static preview mode: saved locally to My Submissions with pending_review status.'
+              isCn
+                ? '提交后将直接进入编辑部审核队列 (pending_review)，可在个人中心实时查看进度。'
+                : 'Submissions go directly to the editorial moderation queue (pending_review) and appear in your Account Center.'
             }
           </p>
           <button
@@ -364,7 +367,6 @@ const pageDescription = isCn
       const listEl = document.getElementById('my-submissions-list');
       if (!root || !gateEl || !unlockedEl) return;
 
-      const cmsUrl = root.dataset.cmsUrl || '';
       const defaultNick = root.dataset.defaultNick || 'Member';
       const defaultAvatar = root.dataset.defaultAvatar || 'M';
       const emptyMsg = root.dataset.emptyMsg || '';
@@ -374,68 +376,67 @@ const pageDescription = isCn
       const successPrefix = root.dataset.successPrefix || '';
       const successCms = root.dataset.successCms || '';
       const successLocal = root.dataset.successLocal || '';
-      const SUBS_KEY = 'app_picks_my_submissions';
 
-      function readUser() {
-        try {
-          const u = JSON.parse(localStorage.getItem('app_picks_wechat_user') || 'null');
-          return u && u.openId ? u : null;
-        } catch {
-          return null;
-        }
+      let activeMember = null;
+
+      function esc(str) {
+        return String(str || '')
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;');
       }
 
-      function readSubs() {
+      async function fetchAndRenderSubmissions() {
+        if (!listEl || !activeMember) return;
         try {
-          return JSON.parse(localStorage.getItem(SUBS_KEY) || '[]');
-        } catch {
-          return [];
-        }
-      }
-
-      function renderSubmissions() {
-        if (!listEl) return;
-        const subs = readSubs();
-        if (subs.length === 0) {
-          listEl.innerHTML = `<p class="py-4 text-[13px] text-[#6B6B6B]">${emptyMsg}</p>`;
-          return;
-        }
-        listEl.innerHTML = subs
-          .map(
-            (item) => `
-          <div class="flex flex-col justify-between gap-2 py-4 sm:flex-row sm:items-center">
-            <div class="min-w-0">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-[15px] font-bold text-[#242424]">${item.appName}</span>
-                <span class="rounded-full bg-[#F9F9F9] px-2.5 py-0.5 font-mono text-[11px] text-[#242424] ring-1 ring-[#E5E5E5]">
-                  ${item.status || 'pending_review'}
-                </span>
-                <span class="rounded-full bg-[#F2F2F2] px-2 py-0.5 text-[11px] text-[#6B6B6B]">
-                  ${item.submitterRole === 'official_developer' ? roleDev : roleCommunity}
-                </span>
+          const res = await fetch('/api/submissions', { credentials: 'same-origin' });
+          const data = res.ok ? await res.json().catch(() => null) : null;
+          const subs = data && data.ok && Array.isArray(data.submissions) ? data.submissions : [];
+          if (subs.length === 0) {
+            listEl.innerHTML = `<p class="py-4 text-[13px] text-[#6B6B6B]">${esc(emptyMsg)}</p>`;
+            return;
+          }
+          listEl.innerHTML = subs
+            .map(
+              (item) => `
+            <div class="flex flex-col justify-between gap-2 py-4 sm:flex-row sm:items-center">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[15px] font-bold text-[#242424]">${esc(item.appName)}</span>
+                  <span class="rounded-full bg-[#F9F9F9] px-2.5 py-0.5 font-mono text-[11px] text-[#242424] ring-1 ring-[#E5E5E5]">
+                    ${esc(item.status || 'pending_review')}
+                  </span>
+                  <span class="rounded-full bg-[#F2F2F2] px-2 py-0.5 text-[11px] text-[#6B6B6B]">
+                    ${esc(item.submitterRole === 'official_developer' ? roleDev : roleCommunity)}
+                  </span>
+                </div>
+                <p class="mt-1 text-[13px] text-[#6B6B6B]">${esc(item.tagline)}</p>
+                <div class="mt-1 text-[12px] font-mono text-[#6B6B6B]">${esc(item.officialUrl)} · ${esc((item.platforms || []).join(', '))}</div>
               </div>
-              <p class="mt-1 text-[13px] text-[#6B6B6B]">${item.tagline}</p>
-              <div class="mt-1 text-[12px] font-mono text-[#6B6B6B]">${item.officialUrl} · ${(item.platforms || []).join(', ')}</div>
+              <div class="shrink-0 text-[12px] font-mono text-[#6B6B6B]">${esc((item.createdAt || '').slice(0, 10))}</div>
             </div>
-            <div class="shrink-0 text-[12px] font-mono text-[#6B6B6B]">${(item.createdAt || '').slice(0, 10)}</div>
-          </div>
-        `,
-          )
-          .join('');
+          `,
+            )
+            .join('');
+        } catch {
+          listEl.innerHTML = `<p class="py-4 text-[13px] text-[#6B6B6B]">${esc(emptyMsg)}</p>`;
+        }
       }
 
-      function syncGate() {
-        const user = readUser();
-        if (user) {
+      function syncGate(member) {
+        activeMember = member && member.id ? member : null;
+        if (activeMember) {
           gateEl.classList.add('hidden');
           unlockedEl.classList.remove('hidden');
           const nameEl = document.getElementById('submit-user-name');
           const avatarEl = document.getElementById('submit-user-avatar');
           const openIdEl = document.getElementById('submit-user-openid');
-          if (nameEl) nameEl.textContent = user.nickname || defaultNick;
-          if (avatarEl) avatarEl.textContent = (user.nickname || defaultAvatar).slice(0, 1).toUpperCase();
-          if (openIdEl) openIdEl.textContent = `OpenID: ${user.openId}`;
-          renderSubmissions();
+          const displayName = activeMember.displayName || defaultNick;
+          if (nameEl) nameEl.textContent = displayName;
+          if (avatarEl) avatarEl.textContent = (displayName || defaultAvatar).slice(0, 1).toUpperCase();
+          if (openIdEl) openIdEl.textContent = activeMember.email || `ID: ${activeMember.id.slice(0, 8)}`;
+          fetchAndRenderSubmissions();
         } else {
           gateEl.classList.remove('hidden');
           unlockedEl.classList.add('hidden');
@@ -444,9 +445,8 @@ const pageDescription = isCn
 
       form?.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const user = readUser();
-        if (!user) {
-          window.dispatchEvent(new CustomEvent('app-picks:open-wechat-auth'));
+        if (!activeMember) {
+          window.dispatchEvent(new CustomEvent('ap:open-auth'));
           return;
         }
 
@@ -477,34 +477,20 @@ const pageDescription = isCn
           highlights: String(fd.get('highlights') || '').trim(),
           screenshotUrls,
           videoUrl: String(fd.get('videoUrl') || '').trim() || undefined,
-          submitterWechatOpenId: user.openId,
-          submitterNickname: user.nickname || defaultNick,
-          status: 'pending_review',
         };
 
         let remoteSaved = false;
-        if (cmsUrl) {
-          try {
-            const res = await fetch(`${cmsUrl}/api/product-submissions`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload),
-            });
-            remoteSaved = res.ok;
-          } catch {
-            remoteSaved = false;
-          }
-        }
-
-        const existing = readSubs();
-        existing.unshift({
-          ...payload,
-          createdAt: new Date().toISOString(),
-          syncedToCms: remoteSaved,
-        });
         try {
-          localStorage.setItem(SUBS_KEY, JSON.stringify(existing));
-        } catch {}
+          const res = await fetch('/api/submissions', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          remoteSaved = res.ok;
+        } catch {
+          remoteSaved = false;
+        }
 
         form.reset();
         if (successBanner && successDetail) {
@@ -512,11 +498,15 @@ const pageDescription = isCn
           successBanner.classList.remove('hidden');
           successBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
-        renderSubmissions();
+        fetchAndRenderSubmissions();
       });
 
-      window.addEventListener('app-picks:auth-changed', syncGate);
-      syncGate();
+      window.addEventListener('ap:auth-changed', (e) => syncGate(e.detail || null));
+
+      fetch('/api/auth/me', { credentials: 'same-origin' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => syncGate(d && d.ok && d.authenticated ? d.member : null))
+        .catch(() => syncGate(null));
     })();
   </script>
 </BaseLayout>

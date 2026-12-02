@@ -137,11 +137,11 @@ const isSubmitActive = currentPath.startsWith('/submit');
       <!-- Logged-out: Solid #242424 Medium Pill CTA -->
       <button
         type="button"
-        id="header-wechat-login-btn"
-        data-open-wechat-auth
+        id="header-auth-login-btn"
+        data-open-auth
         class="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#242424] px-4 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-[#191919]"
       >
-        <span>{isCn ? '微信登录' : 'Sign in'}</span>
+        <span>{isCn ? '登录 / 注册' : 'Sign in / Sign up'}</span>
       </button>
 
       <!-- Logged-in: Clean White User Menu -->
@@ -153,36 +153,56 @@ const isSubmitActive = currentPath.startsWith('/submit');
         >
           <span
             id="header-user-avatar"
-            data-default-avatar={isCn ? '微' : 'M'}
+            data-default-avatar={isCn ? '我' : 'M'}
             class="flex h-6 w-6 items-center justify-center rounded-full bg-[#242424] text-[11px] font-bold text-white"
           >
-            {isCn ? '微' : 'M'}
+            {isCn ? '我' : 'M'}
           </span>
           <span
             id="header-user-nickname"
-            data-default-nick={isCn ? '微信用户' : 'Member'}
-            class="hidden max-w-[90px] truncate sm:inline"
+            data-default-nick={isCn ? '成员' : 'Member'}
+            class="hidden max-w-[96px] truncate sm:inline"
           >
-            {isCn ? '微信用户' : 'Member'}
+            {isCn ? '成员' : 'Member'}
           </span>
         </button>
 
         <div
           id="header-user-dropdown"
-          class="hidden absolute right-0 top-[42px] z-50 w-44 rounded-xl border border-[#F2F2F2] bg-white p-1.5 shadow-sm"
+          class="hidden absolute right-0 top-[44px] z-50 w-56 rounded-xl border border-[#F2F2F2] bg-white p-2 shadow-sm"
         >
-          <a
-            href="/submit/"
-            class="block rounded-lg px-3 py-2 text-[13px] text-[#242424] no-underline hover:bg-[#F9F9F9]"
-          >
-            {isCn ? '+ 推荐新产品' : '+ Submit Product'}
-          </a>
-          <a
-            href="/submit/#my-submissions"
-            class="block rounded-lg px-3 py-2 text-[13px] text-[#6B6B6B] no-underline hover:bg-[#F9F9F9] hover:text-[#242424]"
-          >
-            {isCn ? '我的推荐记录' : 'My Submissions'}
-          </a>
+          <div class="border-b border-[#F2F2F2] px-3 py-2">
+            <div id="header-dropdown-name" class="truncate text-[13px] font-bold text-[#242424]">
+              {isCn ? '成员' : 'Member'}
+            </div>
+            <div
+              id="header-dropdown-email"
+              data-wechat-only={isCn ? '微信授权账号' : 'WeChat Account'}
+              class="mt-0.5 truncate font-mono text-[11px] text-[#6B6B6B]"
+            >
+              -
+            </div>
+          </div>
+          <div class="py-1">
+            <a
+              href="/account/"
+              class="block rounded-lg px-3 py-2 text-[13px] font-medium text-[#242424] no-underline hover:bg-[#F9F9F9]"
+            >
+              {isCn ? '个人中心' : 'Account Center'}
+            </a>
+            <a
+              href="/account/#likes"
+              class="block rounded-lg px-3 py-2 text-[13px] text-[#6B6B6B] no-underline hover:bg-[#F9F9F9] hover:text-[#242424]"
+            >
+              {isCn ? '我赞过的内容' : 'Liked Content'}
+            </a>
+            <a
+              href="/submit/"
+              class="block rounded-lg px-3 py-2 text-[13px] text-[#6B6B6B] no-underline hover:bg-[#F9F9F9] hover:text-[#242424]"
+            >
+              {isCn ? '推荐好软件' : 'Submit a Product'}
+            </a>
+          </div>
           <div class="my-1 border-t border-[#F2F2F2]"></div>
           <button
             type="button"
@@ -260,34 +280,47 @@ const isSubmitActive = currentPath.startsWith('/submit');
       });
     }
 
-    // 2. Sync WeChat Auth State in Header
-    const loginBtn = document.getElementById('header-wechat-login-btn');
+    // 2. Sync Unified Member Auth State in Header
+    const loginBtn = document.getElementById('header-auth-login-btn');
     const menuWrap = document.getElementById('header-user-menu-wrap');
     const menuBtn = document.getElementById('header-user-menu-btn');
     const userDropdown = document.getElementById('header-user-dropdown');
     const avatarEl = document.getElementById('header-user-avatar');
     const nickEl = document.getElementById('header-user-nickname');
+    const ddNameEl = document.getElementById('header-dropdown-name');
+    const ddEmailEl = document.getElementById('header-dropdown-email');
     const logoutBtn = document.getElementById('header-logout-btn');
 
-    function readUser() {
-      try {
-        const raw = localStorage.getItem('app_picks_wechat_user');
-        return raw ? JSON.parse(raw) : null;
-      } catch {
-        return null;
-      }
+    function maskEmail(email) {
+      if (!email || !email.includes('@')) return '';
+      const [local, domain] = email.split('@');
+      if (local.length <= 2) return `${local[0] || '*'}***@${domain}`;
+      return `${local.slice(0, 2)}***@${domain}`;
     }
 
-    function syncAuthUi() {
-      const user = readUser();
-      if (user && user.openId) {
+    function getMember() {
+      return window.__apAuth && typeof window.__apAuth.getMember === 'function'
+        ? window.__apAuth.getMember()
+        : null;
+    }
+
+    function syncAuthUi(member) {
+      const m = member !== undefined ? member : getMember();
+      if (m && m.id) {
         loginBtn?.classList.add('hidden');
         menuWrap?.classList.remove('hidden');
         const defaultNick = nickEl?.dataset.defaultNick || 'Member';
         const defaultAvatar = avatarEl?.dataset.defaultAvatar || 'M';
-        if (nickEl) nickEl.textContent = user.nickname || defaultNick;
+        const displayName = m.displayName || defaultNick;
+        if (nickEl) nickEl.textContent = displayName;
+        if (ddNameEl) ddNameEl.textContent = displayName;
+        if (ddEmailEl) {
+          ddEmailEl.textContent = m.email
+            ? maskEmail(m.email)
+            : ddEmailEl.dataset.wechatOnly || 'WeChat';
+        }
         if (avatarEl) {
-          avatarEl.textContent = (user.nickname || defaultAvatar).slice(0, 1).toUpperCase();
+          avatarEl.textContent = (displayName || defaultAvatar).slice(0, 1).toUpperCase();
         }
       } else {
         loginBtn?.classList.remove('hidden');
@@ -295,18 +328,6 @@ const isSubmitActive = currentPath.startsWith('/submit');
         userDropdown?.classList.add('hidden');
       }
     }
-
-    document.querySelectorAll('[data-header-submit-cta]').forEach((link) => {
-      link.addEventListener('click', (e) => {
-        const user = readUser();
-        if (!user && window.location.pathname !== '/submit/' && window.location.pathname !== '/submit') {
-          e.preventDefault();
-          window.dispatchEvent(
-            new CustomEvent('app-picks:open-wechat-auth', { detail: { redirectTo: '/submit/' } }),
-          );
-        }
-      });
-    });
 
     menuBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -319,14 +340,19 @@ const isSubmitActive = currentPath.startsWith('/submit');
       }
     });
 
-    logoutBtn?.addEventListener('click', () => {
-      try {
-        localStorage.removeItem('app_picks_wechat_user');
-      } catch {}
-      window.dispatchEvent(new CustomEvent('app-picks:auth-changed'));
+    logoutBtn?.addEventListener('click', async () => {
+      userDropdown?.classList.add('hidden');
+      if (window.__apAuth && typeof window.__apAuth.logout === 'function') {
+        await window.__apAuth.logout();
+      } else {
+        await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(
+          () => {},
+        );
+        syncAuthUi(null);
+      }
     });
 
-    window.addEventListener('app-picks:auth-changed', syncAuthUi);
+    window.addEventListener('ap:auth-changed', (e) => syncAuthUi(e.detail || null));
     syncAuthUi();
   })();
 </script>

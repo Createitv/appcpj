@@ -481,6 +481,20 @@ export class SlidingWindowRateLimiter {
     return true;
   }
 
+  isLimited(key: string, maxRequests: number, windowMs: number, nowMs = Date.now()): boolean {
+    const cutoff = nowMs - windowMs;
+    const timestamps = (this.hits.get(key) ?? []).filter((ts) => ts > cutoff);
+    this.hits.set(key, timestamps);
+    return timestamps.length >= maxRequests;
+  }
+
+  record(key: string, windowMs: number, nowMs = Date.now()): void {
+    const cutoff = nowMs - windowMs;
+    const timestamps = (this.hits.get(key) ?? []).filter((ts) => ts > cutoff);
+    timestamps.push(nowMs);
+    this.hits.set(key, timestamps);
+  }
+
   private prune(windowMs: number, nowMs: number): void {
     const cutoff = nowMs - windowMs;
     for (const [k, list] of this.hits.entries()) {

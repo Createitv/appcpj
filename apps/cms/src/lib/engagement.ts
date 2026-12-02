@@ -26,6 +26,8 @@ import {
   verifyEngagementToken,
   verifyPow,
 } from './engagement-crypto.js';
+import { getAuthenticatedMember } from './member-auth.js';
+import { memberActorHash } from './member-auth-crypto.js';
 
 interface PgQueryResult<T = Record<string, unknown>> {
   rows: T[];
@@ -275,7 +277,9 @@ export async function handleChallengeRequest(req: Request): Promise<Response> {
 
   const secret = getEngagementSecret();
   const cookies = parseCookies(req.headers.get('cookie'));
-  const { actorHash, visitorCookie } = resolveActorHash(cookies, secret);
+  const authMember = await getAuthenticatedMember(req);
+  const { actorHash: cookieActorHash, visitorCookie } = resolveActorHash(cookies, secret);
+  const actorHash = authMember ? memberActorHash(authMember.member.id, secret) : cookieActorHash;
 
   let effectiveVisitor = visitorCookie;
   let setCookieHeader: string | undefined;
@@ -392,7 +396,9 @@ export async function handleViewRequest(req: Request): Promise<Response> {
   maybePruneExpiredNonces(pool);
 
   const cookies = parseCookies(req.headers.get('cookie'));
-  const { actorHash } = resolveActorHash(cookies, secret);
+  const authMember = await getAuthenticatedMember(req);
+  const { actorHash: cookieActorHash } = resolveActorHash(cookies, secret);
+  const actorHash = authMember ? memberActorHash(authMember.member.id, secret) : cookieActorHash;
   const visitorHash = hmacHex(`${parsedToken.vidUuid}:${currentIpSubnetHash}`, secret);
 
   const client = await pool.connect();
@@ -485,7 +491,9 @@ export async function handleLikeRequest(req: Request): Promise<Response> {
 
   const secret = getEngagementSecret();
   const cookies = parseCookies(req.headers.get('cookie'));
-  const { actorHash, visitorCookie } = resolveActorHash(cookies, secret);
+  const authMember = await getAuthenticatedMember(req);
+  const { actorHash: cookieActorHash, visitorCookie } = resolveActorHash(cookies, secret);
+  const actorHash = authMember ? memberActorHash(authMember.member.id, secret) : cookieActorHash;
   if (!actorHash) {
     return jsonNoStore({ ok: false, error: 'Cookie required' }, 403);
   }

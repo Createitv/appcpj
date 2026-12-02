@@ -1,0 +1,743 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE_TARGET, ui } from '../../config/sites.js';
+
+const isCn = SITE_TARGET === 'cn';
+
+const copy = isCn
+  ? {
+      pageTitle: '个人中心',
+      pageDesc: '管理您的软件测评君账号资料、点赞收藏、推荐投稿与登录设备安全。',
+      guestTitle: '登录后管理你的个人中心',
+      guestSubtitle: '支持邮箱账号注册/登录与微信扫码登录，跨设备同步您赞过的文章、投稿记录与账号安全设置。',
+      guestCta: '登录 / 注册账号',
+      joinedPrefix: '加入于',
+      emailBound: '已绑定邮箱',
+      emailVerified: '邮箱已验证',
+      emailUnbound: '未绑定邮箱',
+      wechatBound: '已绑定微信',
+      wechatUnbound: '未绑定微信',
+      signOutBtn: '退出登录',
+      tabLikes: '我赞过的内容',
+      tabSubmissions: '我的推荐投稿',
+      tabProfile: '个人资料',
+      tabSecurity: '账号与安全',
+      loading: '正在加载…',
+      likesEmpty: '你还没有点赞过软件评测或教程分集，去首页探索发现好软件吧。',
+      likesExploreCta: '前往软件探索 →',
+      typeApp: '软件评测',
+      typeTutorial: '系列教程',
+      subsEmpty: '你还没有提交过软件推荐，欢迎向编辑部安利宝藏软件。',
+      subsNewCta: '+ 推荐好软件',
+      roleDev: '开发者自荐',
+      roleCommunity: '网友推荐',
+      statusPending: '待核验',
+      statusApproved: '已收录',
+      statusRejected: '未通过',
+      profileNickLabel: '展示昵称',
+      profileBioLabel: '个人简介',
+      profileBioPlaceholder: '一句话介绍你的常用系统或软件偏好（最多 200 字）',
+      saveProfileBtn: '保存资料',
+      profileSaved: '个人资料已更新',
+      securityBindingsTitle: '登录方式与账号绑定',
+      securityPasswordTitle: '修改登录密码',
+      securitySetPasswordTitle: '绑定邮箱并设置登录密码',
+      currentPwLabel: '当前密码',
+      bindEmailLabel: '绑定邮箱地址',
+      newPwLabel: '新密码（至少 8 位，需含字母与数字）',
+      confirmPwLabel: '确认新密码',
+      updatePwBtn: '更新密码',
+      pwMismatch: '两次输入的新密码不一致',
+      pwSaved: '密码设置已生效，其他设备已自动下线',
+      sessionsTitle: '当前活跃登录设备',
+      revokeOthersBtn: '退出其他所有设备',
+      revokedOthersMsg: '已退出其他所有活跃设备',
+      currentDeviceBadge: '当前设备',
+      networkErr: '操作失败，请稍后重试',
+    }
+  : {
+      pageTitle: 'Account Center',
+      pageDesc: 'Manage your App Picks profile, liked reviews, product submissions, and security settings.',
+      guestTitle: 'Sign in to access your Account Center',
+      guestSubtitle: 'Sync your liked reviews, product submissions, profile, and active sessions across devices.',
+      guestCta: 'Sign in / Create account',
+      joinedPrefix: 'Member since',
+      emailBound: 'Email linked',
+      emailVerified: 'Verified',
+      emailUnbound: 'No email linked',
+      wechatBound: 'WeChat linked',
+      wechatUnbound: 'WeChat not linked',
+      signOutBtn: 'Sign out',
+      tabLikes: 'Liked Content',
+      tabSubmissions: 'My Submissions',
+      tabProfile: 'Profile',
+      tabSecurity: 'Security',
+      loading: 'Loading…',
+      likesEmpty: 'You have not liked any software reviews or tutorial episodes yet.',
+      likesExploreCta: 'Explore Software →',
+      typeApp: 'Review',
+      typeTutorial: 'Course',
+      subsEmpty: 'You have not submitted any software recommendations yet.',
+      subsNewCta: '+ Submit a Product',
+      roleDev: 'Developer',
+      roleCommunity: 'Community',
+      statusPending: 'Pending',
+      statusApproved: 'Approved',
+      statusRejected: 'Rejected',
+      profileNickLabel: 'Display name',
+      profileBioLabel: 'Bio',
+      profileBioPlaceholder: 'Tell readers about your favorite OS and tools (max 200 chars)',
+      saveProfileBtn: 'Save profile',
+      profileSaved: 'Profile saved',
+      securityBindingsTitle: 'Sign-in Methods',
+      securityPasswordTitle: 'Change Password',
+      securitySetPasswordTitle: 'Link Email & Set Password',
+      currentPwLabel: 'Current password',
+      bindEmailLabel: 'Email address to link',
+      newPwLabel: 'New password (8+ chars with letters & digits)',
+      confirmPwLabel: 'Confirm new password',
+      updatePwBtn: 'Save password',
+      pwMismatch: 'New passwords do not match',
+      pwSaved: 'Password updated and other sessions revoked',
+      sessionsTitle: 'Active Login Sessions',
+      revokeOthersBtn: 'Sign out all other devices',
+      revokedOthersMsg: 'Signed out all other active devices',
+      currentDeviceBadge: 'Current device',
+      networkErr: 'Request failed. Please try again.',
+    };
+---
+
+<BaseLayout
+  title={copy.pageTitle}
+  description={copy.pageDesc}
+  canonicalPath="/account/"
+  robots="noindex, nofollow"
+>
+  <div
+    class="mx-auto max-w-[760px] px-4 pb-20 pt-8 sm:px-6"
+    data-account-page
+    data-copy={JSON.stringify(copy)}
+    data-pagefind-ignore
+  >
+    <nav aria-label="Breadcrumb" class="mb-6 text-[13px] text-[#6B6B6B]">
+      <ol class="flex flex-wrap items-center gap-1.5">
+        <li><a href="/" class="hover:text-[#242424] hover:underline">{ui.breadcrumbHome}</a></li>
+        <li aria-hidden="true">/</li>
+        <li class="font-medium text-[#242424]">{copy.pageTitle}</li>
+      </ol>
+    </nav>
+
+    <!-- Loading Skeleton -->
+    <div id="acct-loading" class="py-12 text-center text-[14px] text-[#6B6B6B]">
+      {copy.loading}
+    </div>
+
+    <!-- Guest Prompt Card -->
+    <section
+      id="acct-guest"
+      class="hidden rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] px-6 py-12 text-center sm:px-10"
+    >
+      <h1 class="font-editorial-serif text-[26px] font-bold text-[#242424]">
+        {copy.guestTitle}
+      </h1>
+      <p class="mx-auto mt-3 max-w-md text-[14px] leading-[22px] text-[#6B6B6B]">
+        {copy.guestSubtitle}
+      </p>
+      <button
+        type="button"
+        data-open-auth
+        class="mt-6 inline-flex cursor-pointer items-center justify-center rounded-full bg-[#242424] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#191919]"
+      >
+        {copy.guestCta}
+      </button>
+    </section>
+
+    <!-- Authenticated Member Center -->
+    <div id="acct-main" class="hidden">
+      <!-- Member Header -->
+      <header class="flex flex-wrap items-start justify-between gap-4 border-b border-[#F2F2F2] pb-7">
+        <div class="flex items-center gap-4">
+          <div
+            id="acct-avatar"
+            class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#242424] text-[22px] font-bold text-white"
+          >
+            M
+          </div>
+          <div class="min-w-0">
+            <h1 id="acct-display-name" class="text-[24px] font-bold tracking-[-0.02em] text-[#242424]">
+              Member
+            </h1>
+            <div class="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-[#6B6B6B]">
+              <span id="acct-email-meta" class="font-mono"></span>
+              <span
+                id="acct-verified-pill"
+                class="hidden rounded-full bg-[#F9F9F9] px-2 py-0.5 text-[11px] font-medium text-[#1A8917] ring-1 ring-[#E5E5E5]"
+              >
+                {copy.emailVerified}
+              </span>
+              <span
+                id="acct-wechat-pill"
+                class="hidden rounded-full bg-[#F9F9F9] px-2 py-0.5 text-[11px] font-medium text-[#242424] ring-1 ring-[#E5E5E5]"
+              >
+                {copy.wechatBound}
+              </span>
+              <span id="acct-joined-meta" class="text-[12px]"></span>
+            </div>
+            <p id="acct-bio-preview" class="mt-2 hidden text-[14px] leading-[22px] text-[#6B6B6B]"></p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          id="acct-logout-btn"
+          class="cursor-pointer rounded-full border border-[#E5E5E5] bg-white px-4 py-1.5 text-[13px] font-medium text-[#6B6B6B] transition-colors hover:border-[#242424] hover:text-[#242424]"
+        >
+          {copy.signOutBtn}
+        </button>
+      </header>
+
+      <!-- Medium-Style Horizontal Tabs -->
+      <div
+        class="mt-6 flex items-center gap-6 overflow-x-auto border-b border-[#F2F2F2] text-[14px]"
+        role="tablist"
+      >
+        <button
+          type="button"
+          role="tab"
+          data-acct-tab="likes"
+          class="shrink-0 cursor-pointer border-b-2 border-[#242424] pb-3 font-medium text-[#242424]"
+        >
+          {copy.tabLikes}
+          <span id="acct-likes-count" class="ml-1 font-mono text-[12px] tabular-nums text-[#6B6B6B]">(0)</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          data-acct-tab="submissions"
+          class="shrink-0 cursor-pointer border-b-2 border-transparent pb-3 text-[#6B6B6B] hover:text-[#242424]"
+        >
+          {copy.tabSubmissions}
+          <span id="acct-subs-count" class="ml-1 font-mono text-[12px] tabular-nums text-[#6B6B6B]">(0)</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          data-acct-tab="profile"
+          class="shrink-0 cursor-pointer border-b-2 border-transparent pb-3 text-[#6B6B6B] hover:text-[#242424]"
+        >
+          {copy.tabProfile}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          data-acct-tab="security"
+          class="shrink-0 cursor-pointer border-b-2 border-transparent pb-3 text-[#6B6B6B] hover:text-[#242424]"
+        >
+          {copy.tabSecurity}
+        </button>
+      </div>
+
+      <!-- TAB 1: Liked Content -->
+      <section data-acct-panel="likes" class="pt-6">
+        <div id="acct-likes-list" class="divide-y divide-[#F2F2F2]"></div>
+      </section>
+
+      <!-- TAB 2: Submissions -->
+      <section data-acct-panel="submissions" class="hidden pt-6">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="text-[16px] font-bold text-[#242424]">{copy.tabSubmissions}</h2>
+          <a
+            href="/submit/"
+            class="inline-flex items-center rounded-full bg-[#242424] px-4 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-[#191919]"
+          >
+            {copy.subsNewCta}
+          </a>
+        </div>
+        <div id="acct-subs-list" class="divide-y divide-[#F2F2F2] border-t border-[#F2F2F2]"></div>
+      </section>
+
+      <!-- TAB 3: Profile -->
+      <section data-acct-panel="profile" class="hidden pt-6">
+        <form id="acct-profile-form" class="max-w-[520px] space-y-5">
+          <div id="acct-profile-msg" class="hidden rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] px-3.5 py-2.5 text-[13px]"></div>
+          <div>
+            <label for="acct-input-name" class="block text-[14px] font-semibold text-[#242424]">
+              {copy.profileNickLabel}
+            </label>
+            <input
+              id="acct-input-name"
+              name="displayName"
+              type="text"
+              required
+              maxlength="32"
+              class="mt-1.5 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[14px] text-[#242424] focus:border-[#242424] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label for="acct-input-bio" class="block text-[14px] font-semibold text-[#242424]">
+              {copy.profileBioLabel}
+            </label>
+            <textarea
+              id="acct-input-bio"
+              name="bio"
+              rows="3"
+              maxlength="200"
+              placeholder={copy.profileBioPlaceholder}
+              class="mt-1.5 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[14px] text-[#242424] placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
+            ></textarea>
+          </div>
+          <button
+            type="submit"
+            class="cursor-pointer rounded-full bg-[#242424] px-6 py-2 text-[14px] font-medium text-white transition-colors hover:bg-[#191919]"
+          >
+            {copy.saveProfileBtn}
+          </button>
+        </form>
+      </section>
+
+      <!-- TAB 4: Security & Devices -->
+      <section data-acct-panel="security" class="hidden space-y-10 pt-6">
+        <!-- Account Bindings -->
+        <div>
+          <h2 class="text-[17px] font-bold text-[#242424]">{copy.securityBindingsTitle}</h2>
+          <div class="mt-3 divide-y divide-[#F2F2F2] rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] px-4">
+            <div class="flex items-center justify-between gap-4 py-3.5 text-[14px]">
+              <div>
+                <div class="font-medium text-[#242424]">Email</div>
+                <div id="acct-sec-email" class="mt-0.5 font-mono text-[12px] text-[#6B6B6B]">-</div>
+              </div>
+              <span id="acct-sec-email-badge" class="rounded-full bg-white px-2.5 py-0.5 text-[12px] text-[#6B6B6B] ring-1 ring-[#E5E5E5]">-</span>
+            </div>
+            <div class="flex items-center justify-between gap-4 py-3.5 text-[14px]">
+              <div>
+                <div class="font-medium text-[#242424]">WeChat</div>
+                <div id="acct-sec-wechat" class="mt-0.5 text-[12px] text-[#6B6B6B]">-</div>
+              </div>
+              <span id="acct-sec-wechat-badge" class="rounded-full bg-white px-2.5 py-0.5 text-[12px] text-[#6B6B6B] ring-1 ring-[#E5E5E5]">-</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Change / Set Password -->
+        <div class="border-t border-[#F2F2F2] pt-8">
+          <h2 id="acct-pw-heading" class="text-[17px] font-bold text-[#242424]">
+            {copy.securityPasswordTitle}
+          </h2>
+          <form id="acct-password-form" class="mt-4 max-w-[520px] space-y-4">
+            <div id="acct-pw-msg" class="hidden rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] px-3.5 py-2.5 text-[13px]"></div>
+
+            <div id="acct-current-pw-wrap">
+              <label for="acct-current-pw" class="block text-[13px] font-semibold text-[#242424]">
+                {copy.currentPwLabel}
+              </label>
+              <input
+                id="acct-current-pw"
+                name="currentPassword"
+                type="password"
+                autocomplete="current-password"
+                class="mt-1.5 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2 text-[14px] text-[#242424] focus:border-[#242424] focus:outline-none"
+              />
+            </div>
+
+            <div id="acct-bind-email-wrap" class="hidden">
+              <label for="acct-bind-email" class="block text-[13px] font-semibold text-[#242424]">
+                {copy.bindEmailLabel}
+              </label>
+              <input
+                id="acct-bind-email"
+                name="bindEmail"
+                type="email"
+                autocomplete="email"
+                class="mt-1.5 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2 text-[14px] text-[#242424] focus:border-[#242424] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="acct-new-pw" class="block text-[13px] font-semibold text-[#242424]">
+                {copy.newPwLabel}
+              </label>
+              <input
+                id="acct-new-pw"
+                name="newPassword"
+                type="password"
+                required
+                minlength="8"
+                autocomplete="new-password"
+                class="mt-1.5 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2 text-[14px] text-[#242424] focus:border-[#242424] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="acct-confirm-pw" class="block text-[13px] font-semibold text-[#242424]">
+                {copy.confirmPwLabel}
+              </label>
+              <input
+                id="acct-confirm-pw"
+                name="confirmPassword"
+                type="password"
+                required
+                minlength="8"
+                autocomplete="new-password"
+                class="mt-1.5 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2 text-[14px] text-[#242424] focus:border-[#242424] focus:outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="cursor-pointer rounded-full bg-[#242424] px-6 py-2 text-[14px] font-medium text-white transition-colors hover:bg-[#191919]"
+            >
+              {copy.updatePwBtn}
+            </button>
+          </form>
+        </div>
+
+        <!-- Active Sessions -->
+        <div class="border-t border-[#F2F2F2] pt-8">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-[17px] font-bold text-[#242424]">{copy.sessionsTitle}</h2>
+            <button
+              type="button"
+              id="acct-revoke-others-btn"
+              class="cursor-pointer rounded-full border border-[#242424] bg-white px-4 py-1.5 text-[12px] font-medium text-[#242424] transition-colors hover:bg-[#242424] hover:text-white"
+            >
+              {copy.revokeOthersBtn}
+            </button>
+          </div>
+          <div id="acct-sessions-msg" class="mt-3 hidden rounded-[4px] border border-[#1A8917] bg-[#F9F9F9] px-3.5 py-2 text-[13px] text-[#1A8917]"></div>
+          <div id="acct-sessions-list" class="mt-4 divide-y divide-[#F2F2F2] border-t border-[#F2F2F2]"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script is:inline>
+    (() => {
+      const root = document.querySelector('[data-account-page]');
+      if (!root) return;
+
+      let copy = {};
+      try {
+        copy = JSON.parse(root.getAttribute('data-copy') || '{}');
+      } catch {}
+
+      const loadingEl = document.getElementById('acct-loading');
+      const guestEl = document.getElementById('acct-guest');
+      const mainEl = document.getElementById('acct-main');
+
+      const avatarEl = document.getElementById('acct-avatar');
+      const nameEl = document.getElementById('acct-display-name');
+      const emailMetaEl = document.getElementById('acct-email-meta');
+      const verifiedPill = document.getElementById('acct-verified-pill');
+      const wechatPill = document.getElementById('acct-wechat-pill');
+      const joinedMetaEl = document.getElementById('acct-joined-meta');
+      const bioPreviewEl = document.getElementById('acct-bio-preview');
+
+      const likesCountEl = document.getElementById('acct-likes-count');
+      const subsCountEl = document.getElementById('acct-subs-count');
+      const likesListEl = document.getElementById('acct-likes-list');
+      const subsListEl = document.getElementById('acct-subs-list');
+      const sessionsListEl = document.getElementById('acct-sessions-list');
+
+      const profileForm = document.getElementById('acct-profile-form');
+      const profileNameInput = document.getElementById('acct-input-name');
+      const profileBioInput = document.getElementById('acct-input-bio');
+      const profileMsg = document.getElementById('acct-profile-msg');
+
+      const pwForm = document.getElementById('acct-password-form');
+      const pwHeading = document.getElementById('acct-pw-heading');
+      const currentPwWrap = document.getElementById('acct-current-pw-wrap');
+      const bindEmailWrap = document.getElementById('acct-bind-email-wrap');
+      const pwMsg = document.getElementById('acct-pw-msg');
+      const sessionsMsg = document.getElementById('acct-sessions-msg');
+
+      function esc(str) {
+        return String(str || '')
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;');
+      }
+
+      function setMsg(el, text, isOk) {
+        if (!el) return;
+        el.textContent = text;
+        el.classList.remove('hidden', 'text-[#1A8917]', 'border-[#1A8917]', 'text-[#B91C1C]', 'border-[#FECACA]');
+        el.classList.add(isOk ? 'text-[#1A8917]' : 'text-[#B91C1C]');
+        el.classList.add(isOk ? 'border-[#1A8917]' : 'border-[#FECACA]');
+      }
+
+      function activateTab(tabName) {
+        const valid = ['likes', 'submissions', 'profile', 'security'];
+        const target = valid.includes(tabName) ? tabName : 'likes';
+        root.querySelectorAll('[data-acct-tab]').forEach((btn) => {
+          const active = btn.getAttribute('data-acct-tab') === target;
+          btn.classList.toggle('border-[#242424]', active);
+          btn.classList.toggle('font-medium', active);
+          btn.classList.toggle('text-[#242424]', active);
+          btn.classList.toggle('border-transparent', !active);
+          btn.classList.toggle('text-[#6B6B6B]', !active);
+        });
+        root.querySelectorAll('[data-acct-panel]').forEach((panel) => {
+          panel.classList.toggle('hidden', panel.getAttribute('data-acct-panel') !== target);
+        });
+      }
+
+      root.querySelectorAll('[data-acct-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tab = btn.getAttribute('data-acct-tab') || 'likes';
+          activateTab(tab);
+          try {
+            window.history.replaceState(null, '', `#${tab}`);
+          } catch {}
+        });
+      });
+
+      function renderMember(member) {
+        if (!member) {
+          loadingEl?.classList.add('hidden');
+          mainEl?.classList.add('hidden');
+          guestEl?.classList.remove('hidden');
+          return;
+        }
+        loadingEl?.classList.add('hidden');
+        guestEl?.classList.add('hidden');
+        mainEl?.classList.remove('hidden');
+
+        if (avatarEl) avatarEl.textContent = (member.displayName || 'M').slice(0, 1).toUpperCase();
+        if (nameEl) nameEl.textContent = member.displayName || 'Member';
+        if (emailMetaEl) emailMetaEl.textContent = member.email || copy.emailUnbound || '';
+        verifiedPill?.classList.toggle('hidden', !member.emailVerified);
+        wechatPill?.classList.toggle('hidden', !member.hasWechat);
+        if (joinedMetaEl) {
+          joinedMetaEl.textContent = `${copy.joinedPrefix || ''} ${(member.createdAt || '').slice(0, 10)}`;
+        }
+        if (bioPreviewEl) {
+          if (member.bio) {
+            bioPreviewEl.textContent = member.bio;
+            bioPreviewEl.classList.remove('hidden');
+          } else {
+            bioPreviewEl.classList.add('hidden');
+          }
+        }
+
+        if (profileNameInput) profileNameInput.value = member.displayName || '';
+        if (profileBioInput) profileBioInput.value = member.bio || '';
+
+        const secEmail = document.getElementById('acct-sec-email');
+        const secEmailBadge = document.getElementById('acct-sec-email-badge');
+        const secWechat = document.getElementById('acct-sec-wechat');
+        const secWechatBadge = document.getElementById('acct-sec-wechat-badge');
+        if (secEmail) secEmail.textContent = member.email || copy.emailUnbound;
+        if (secEmailBadge) {
+          secEmailBadge.textContent = member.email
+            ? member.emailVerified
+              ? copy.emailVerified
+              : copy.emailBound
+            : copy.emailUnbound;
+        }
+        if (secWechat) {
+          secWechat.textContent = member.hasWechat ? copy.wechatBound : copy.wechatUnbound;
+        }
+        if (secWechatBadge) {
+          secWechatBadge.textContent = member.hasWechat ? copy.wechatBound : copy.wechatUnbound;
+        }
+
+        if (pwHeading) {
+          pwHeading.textContent = member.hasPassword
+            ? copy.securityPasswordTitle
+            : copy.securitySetPasswordTitle;
+        }
+        currentPwWrap?.classList.toggle('hidden', !member.hasPassword);
+        bindEmailWrap?.classList.toggle('hidden', Boolean(member.email));
+      }
+
+      async function loadActivity() {
+        try {
+          const res = await fetch('/api/auth/activity', { credentials: 'same-origin' });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data || !data.ok) return;
+
+          const likes = Array.isArray(data.likedKeys) ? data.likedKeys : [];
+          const subs = Array.isArray(data.submissions) ? data.submissions : [];
+          const sessions = Array.isArray(data.sessions) ? data.sessions : [];
+
+          if (likesCountEl) likesCountEl.textContent = `(${likes.length})`;
+          if (subsCountEl) subsCountEl.textContent = `(${subs.length})`;
+
+          if (likesListEl) {
+            if (likes.length === 0) {
+              likesListEl.innerHTML = `<div class="py-8 text-center">
+                <p class="text-[14px] text-[#6B6B6B]">${esc(copy.likesEmpty)}</p>
+                <a href="/" class="mt-4 inline-flex rounded-full border border-[#242424] px-4 py-1.5 text-[13px] font-medium text-[#242424] hover:bg-[#242424] hover:text-white">${esc(copy.likesExploreCta)}</a>
+              </div>`;
+            } else {
+              likesListEl.innerHTML = likes
+                .map(
+                  (item) => `<a href="${esc(item.url)}" class="flex items-center justify-between gap-4 py-4 transition-colors hover:bg-[#F9F9F9] px-2 -mx-2 rounded-[4px]">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        <span class="rounded-full bg-[#F2F2F2] px-2 py-0.5 text-[11px] text-[#242424]">${esc(item.type === 'tutorial' ? copy.typeTutorial : copy.typeApp)}</span>
+                        <span class="truncate text-[15px] font-bold text-[#242424]">${esc(item.title)}</span>
+                      </div>
+                    </div>
+                    <span class="shrink-0 font-mono text-[12px] text-[#6B6B6B]">${esc((item.createdAt || '').slice(0, 10))}</span>
+                  </a>`,
+                )
+                .join('');
+            }
+          }
+
+          if (subsListEl) {
+            if (subs.length === 0) {
+              subsListEl.innerHTML = `<p class="py-8 text-center text-[14px] text-[#6B6B6B]">${esc(copy.subsEmpty)}</p>`;
+            } else {
+              const statusMap = {
+                pending_review: copy.statusPending,
+                approved: copy.statusApproved,
+                rejected: copy.statusRejected,
+              };
+              subsListEl.innerHTML = subs
+                .map(
+                  (s) => `<div class="flex flex-col justify-between gap-2 py-4 sm:flex-row sm:items-center">
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[15px] font-bold text-[#242424]">${esc(s.appName)}</span>
+                        <span class="rounded-full bg-[#F9F9F9] px-2.5 py-0.5 text-[11px] font-medium text-[#242424] ring-1 ring-[#E5E5E5]">${esc(statusMap[s.status] || s.status)}</span>
+                        <span class="rounded-full bg-[#F2F2F2] px-2 py-0.5 text-[11px] text-[#6B6B6B]">${esc(s.submitterRole === 'official_developer' ? copy.roleDev : copy.roleCommunity)}</span>
+                      </div>
+                      <p class="mt-1 text-[13px] text-[#6B6B6B]">${esc(s.tagline)}</p>
+                      <div class="mt-1 truncate font-mono text-[12px] text-[#6B6B6B]">${esc(s.officialUrl)}</div>
+                    </div>
+                    <span class="shrink-0 font-mono text-[12px] text-[#6B6B6B]">${esc((s.createdAt || '').slice(0, 10))}</span>
+                  </div>`,
+                )
+                .join('');
+            }
+          }
+
+          if (sessionsListEl) {
+            sessionsListEl.innerHTML = sessions
+              .map(
+                (s) => `<div class="flex flex-wrap items-center justify-between gap-2 py-3.5 text-[13px]">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2">
+                      <span class="truncate font-medium text-[#242424]">${esc((s.userAgent || '').slice(0, 80))}</span>
+                      ${s.isCurrent ? `<span class="shrink-0 rounded-full bg-[#F9F9F9] px-2 py-0.5 text-[11px] font-medium text-[#1A8917] ring-1 ring-[#1A8917]">${esc(copy.currentDeviceBadge)}</span>` : ''}
+                    </div>
+                    <div class="mt-0.5 font-mono text-[11px] text-[#6B6B6B]">${esc(s.ipSubnet)} · ${esc((s.createdAt || '').replace('T', ' ').slice(0, 16))}</div>
+                  </div>
+                </div>`,
+              )
+              .join('');
+          }
+        } catch {}
+      }
+
+      profileForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(profileForm);
+        try {
+          const res = await fetch('/api/auth/profile', {
+            method: 'PATCH',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              displayName: String(fd.get('displayName') || '').trim(),
+              bio: String(fd.get('bio') || '').trim(),
+            }),
+          });
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data || !data.ok) {
+            setMsg(profileMsg, (data && data.error) || copy.networkErr, false);
+            return;
+          }
+          setMsg(profileMsg, copy.profileSaved, true);
+          renderMember(data.member);
+          window.dispatchEvent(new CustomEvent('ap:auth-changed', { detail: data.member }));
+        } catch {
+          setMsg(profileMsg, copy.networkErr, false);
+        }
+      });
+
+      pwForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(pwForm);
+        const newPassword = String(fd.get('newPassword') || '');
+        const confirmPassword = String(fd.get('confirmPassword') || '');
+        if (newPassword !== confirmPassword) {
+          setMsg(pwMsg, copy.pwMismatch, false);
+          return;
+        }
+        try {
+          const res = await fetch('/api/auth/password', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              currentPassword: String(fd.get('currentPassword') || ''),
+              bindEmail: String(fd.get('bindEmail') || '').trim() || undefined,
+              newPassword,
+            }),
+          });
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data || !data.ok) {
+            setMsg(pwMsg, (data && data.error) || copy.networkErr, false);
+            return;
+          }
+          pwForm.reset();
+          setMsg(pwMsg, copy.pwSaved, true);
+          renderMember(data.member);
+          loadActivity();
+        } catch {
+          setMsg(pwMsg, copy.networkErr, false);
+        }
+      });
+
+      document.getElementById('acct-revoke-others-btn')?.addEventListener('click', async () => {
+        try {
+          const res = await fetch('/api/auth/logout', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ revokeAll: true, keepCurrent: true }),
+          });
+          if (res.ok) {
+            if (sessionsMsg) {
+              sessionsMsg.textContent = copy.revokedOthersMsg;
+              sessionsMsg.classList.remove('hidden');
+            }
+            loadActivity();
+          }
+        } catch {}
+      });
+
+      document.getElementById('acct-logout-btn')?.addEventListener('click', async () => {
+        if (window.__apAuth && typeof window.__apAuth.logout === 'function') {
+          await window.__apAuth.logout();
+        } else {
+          await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+          renderMember(null);
+        }
+      });
+
+      async function init() {
+        const hash = (window.location.hash || '').replace('#', '');
+        if (hash) activateTab(hash);
+        const res = await fetch('/api/auth/me', { credentials: 'same-origin' }).catch(() => null);
+        const data = res && res.ok ? await res.json().catch(() => null) : null;
+        const member = data && data.ok && data.authenticated ? data.member : null;
+        renderMember(member);
+        if (member) loadActivity();
+      }
+
+      window.addEventListener('ap:auth-changed', (e) => {
+        const member = e.detail || null;
+        renderMember(member);
+        if (member) loadActivity();
+      });
+
+      init();
+    })();
+  </script>
+</BaseLayout>

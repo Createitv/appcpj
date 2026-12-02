@@ -384,6 +384,10 @@ const fallbackErr = isCn ? '点赞暂不可用，请稍后重试' : 'Unable to u
         el.querySelector('[data-eng-like]')?.addEventListener('click', handleLikeClick);
       }
 
+      window.addEventListener('ap:auth-changed', () => {
+        fetchChallenge();
+      });
+
       fetchChallenge().then((ok) => {
         if (ok) startActiveViewTracker();
       });
