@@ -1605,6 +1605,64 @@ function getOAuthSecret(): string {
   return getWechatSecret();
 }
 
+type GoogleRelayPath = '/google/token' | '/google/userinfo';
+type GitHubRelayPath = '/github/token' | '/github/device-code' | '/github/user' | '/github/emails';
+
+function getOAuthRelayConfig(): { url: string; secret: string } | null {
+  const url = (process.env.OAUTH_RELAY_URL || '').trim().replace(/\/+$/, '');
+  const secret = (process.env.OAUTH_RELAY_SECRET || '').trim();
+  if (!url || !secret) return null;
+  return { url, secret };
+}
+
+async function fetchGoogleOAuth(
+  directUrl: string,
+  relayPath: GoogleRelayPath,
+  init: RequestInit = {},
+): Promise<Response> {
+  const relay = getOAuthRelayConfig();
+  const headers = new Headers(init.headers);
+  const targetUrl = relay ? `${relay.url}${relayPath}` : directUrl;
+  if (relay) {
+    headers.set('x-relay-secret', relay.secret);
+  }
+  return fetch(targetUrl, {
+    ...init,
+    headers,
+    signal: init.signal ?? AbortSignal.timeout(10_000),
+  });
+}
+
+async function fetchGitHubOAuth(
+  directUrl: string,
+  relayPath: GitHubRelayPath,
+  init: RequestInit = {},
+): Promise<Response> {
+  const relay = getOAuthRelayConfig();
+  try {
+    return await fetch(directUrl, {
+      ...init,
+      headers: new Headers(init.headers),
+      signal: init.signal ?? AbortSignal.timeout(5_000),
+    });
+  } catch (directErr) {
+    if (!relay) {
+      throw directErr;
+    }
+    console.warn(
+      `[auth/github] direct fetch to ${directUrl} failed, retrying via OAuth relay (${relayPath}):`,
+      directErr instanceof Error ? directErr.message : directErr,
+    );
+    const relayHeaders = new Headers(init.headers);
+    relayHeaders.set('x-relay-secret', relay.secret);
+    return fetch(`${relay.url}${relayPath}`, {
+      ...init,
+      headers: relayHeaders,
+      signal: init.signal ?? AbortSignal.timeout(10_000),
+    });
+  }
+}
+
 function isAllowedOAuthHost(host: string): boolean {
   const lower = host.trim().toLowerCase();
   if (!lower) return false;
@@ -1984,8 +2042,17 @@ async function fetchGithubUserProfile(accessToken: string): Promise<{
     'User-Agent': 'appcpj-auth/1.0',
   };
 
-  const userRes = await fetch('https://api.github.com/user', { headers });
-  if (!userRes.ok) return null;
+  let userRes: Response;
+  try {
+    userRes = await fetchGitHubOAuth('https://api.github.com/user', '/github/user', { headers });
+  } catch (err) {
+    console.error('[auth/github] fetch /user failed:', err);
+    return null;
+  }
+  if (!userRes.ok) {
+    console.error('[auth/github] /user returned non-OK:', { status: userRes.status });
+    return null;
+  }
   const ghUser = (await userRes.json()) as {
     id?: number | string;
     login?: string;
@@ -1999,7 +2066,9 @@ async function fetchGithubUserProfile(accessToken: string): Promise<{
   let emailVerified = false;
 
   try {
-    const emailRes = await fetch('https://api.github.com/user/emails', { headers });
+    const emailRes = await fetchGitHubOAuth('https://api.github.com/user/emails', '/github/emails', {
+      headers,
+    });
     if (emailRes.ok) {
       const emails = (await emailRes.json()) as Array<{
         email?: string;
@@ -2120,23 +2189,43 @@ export async function handleGoogleCallbackRequest(req: Request): Promise<Respons
   }
 
   const redirectUri = `${parsedState.origin}/api/auth/google/callback`;
-  const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      code,
-      client_id: clientId,
-      client_secret: clientSecret,
-      redirect_uri: redirectUri,
-      grant_type: 'authorization_code',
-    }),
-  });
+  const viaRelay = Boolean(getOAuthRelayConfig());
+
+  let tokenRes: Response;
+  try {
+    tokenRes = await fetchGoogleOAuth('https://oauth2.googleapis.com/token', '/google/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code,
+        client_id: clientId,
+        client_secret: clientSecret,
+        redirect_uri: redirectUri,
+        grant_type: 'authorization_code',
+      }),
+    });
+  } catch (err) {
+    console.error('[auth/google/callback] token exchange network error:', { viaRelay, err });
+    return buildOAuthRedirectResponse({
+      origin: parsedState.origin,
+      returnTo: parsedState.returnTo,
+      error: 'Google 授权服务连接超时，请稍后重试',
+      setCookies: [clearStateCookie],
+    });
+  }
 
   const tokenJson = (await tokenRes.json().catch(() => ({}))) as {
     access_token?: string;
+    error?: string;
     error_description?: string;
   };
   if (!tokenRes.ok || !tokenJson.access_token) {
+    console.error('[auth/google/callback] token exchange failed:', {
+      status: tokenRes.status,
+      error: tokenJson.error,
+      errorDescription: tokenJson.error_description,
+      viaRelay,
+    });
     return buildOAuthRedirectResponse({
       origin: parsedState.origin,
       returnTo: parsedState.returnTo,
@@ -2145,9 +2234,25 @@ export async function handleGoogleCallbackRequest(req: Request): Promise<Respons
     });
   }
 
-  const profileRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
-    headers: { Authorization: `Bearer ${tokenJson.access_token}` },
-  });
+  let profileRes: Response;
+  try {
+    profileRes = await fetchGoogleOAuth(
+      'https://openidconnect.googleapis.com/v1/userinfo',
+      '/google/userinfo',
+      {
+        headers: { Authorization: `Bearer ${tokenJson.access_token}` },
+      },
+    );
+  } catch (err) {
+    console.error('[auth/google/callback] userinfo network error:', { viaRelay, err });
+    return buildOAuthRedirectResponse({
+      origin: parsedState.origin,
+      returnTo: parsedState.returnTo,
+      error: '无法连接 Google 获取用户资料，请稍后重试',
+      setCookies: [clearStateCookie],
+    });
+  }
+
   const profile = (await profileRes.json().catch(() => ({}))) as {
     sub?: string;
     email?: string;
@@ -2156,6 +2261,10 @@ export async function handleGoogleCallbackRequest(req: Request): Promise<Respons
     picture?: string;
   };
   if (!profileRes.ok || !profile.sub) {
+    console.error('[auth/google/callback] userinfo failed:', {
+      status: profileRes.status,
+      viaRelay,
+    });
     return buildOAuthRedirectResponse({
       origin: parsedState.origin,
       returnTo: parsedState.returnTo,
@@ -2164,38 +2273,48 @@ export async function handleGoogleCallbackRequest(req: Request): Promise<Respons
     });
   }
 
-  const { pool } = await getPayloadAndPool();
-  const upserted = await upsertOrLinkGoogleMember({
-    pool,
-    linkMemberId: parsedState.linkMemberId,
-    sub: profile.sub,
-    email: profile.email || null,
-    emailVerified: Boolean(profile.email_verified),
-    displayName: profile.name || '',
-    avatarUrl: profile.picture || null,
-  });
+  try {
+    const { pool } = await getPayloadAndPool();
+    const upserted = await upsertOrLinkGoogleMember({
+      pool,
+      linkMemberId: parsedState.linkMemberId,
+      sub: profile.sub,
+      email: profile.email || null,
+      emailVerified: Boolean(profile.email_verified),
+      displayName: profile.name || '',
+      avatarUrl: profile.picture || null,
+    });
 
-  if (upserted.error || !upserted.memberRow) {
+    if (upserted.error || !upserted.memberRow) {
+      return buildOAuthRedirectResponse({
+        origin: parsedState.origin,
+        returnTo: parsedState.returnTo,
+        error: upserted.error || 'Google 登录失败',
+        setCookies: [clearStateCookie],
+      });
+    }
+
+    const { rawToken, maxAgeSec } = await createMemberSession({
+      pool,
+      memberId: upserted.memberRow.id,
+      req,
+      remember: true,
+    });
+
     return buildOAuthRedirectResponse({
       origin: parsedState.origin,
       returnTo: parsedState.returnTo,
-      error: upserted.error || 'Google 登录失败',
+      setCookies: [clearStateCookie, buildMemberSessionCookie(rawToken, maxAgeSec, https)],
+    });
+  } catch (err) {
+    console.error('[auth/google/callback] member upsert/session error:', err);
+    return buildOAuthRedirectResponse({
+      origin: parsedState.origin,
+      returnTo: parsedState.returnTo,
+      error: 'Google 登录处理失败，请稍后重试',
       setCookies: [clearStateCookie],
     });
   }
-
-  const { rawToken, maxAgeSec } = await createMemberSession({
-    pool,
-    memberId: upserted.memberRow.id,
-    req,
-    remember: true,
-  });
-
-  return buildOAuthRedirectResponse({
-    origin: parsedState.origin,
-    returnTo: parsedState.returnTo,
-    setCookies: [clearStateCookie, buildMemberSessionCookie(rawToken, maxAgeSec, https)],
-  });
 }
 
 export async function handleGithubStartRequest(req: Request): Promise<Response> {
@@ -2284,24 +2403,45 @@ export async function handleGithubCallbackRequest(req: Request): Promise<Respons
   }
 
   const redirectUri = `${parsedState.origin}/api/auth/github/callback`;
-  const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
-    method: 'POST',
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      client_id: clientId,
-      client_secret: clientSecret,
-      code,
-      redirect_uri: redirectUri,
-    }),
-  });
+  let tokenRes: Response;
+  try {
+    tokenRes = await fetchGitHubOAuth(
+      'https://github.com/login/oauth/access_token',
+      '/github/token',
+      {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          client_id: clientId,
+          client_secret: clientSecret,
+          code,
+          redirect_uri: redirectUri,
+        }),
+      },
+    );
+  } catch (err) {
+    console.error('[auth/github/callback] token exchange network error:', err);
+    return buildOAuthRedirectResponse({
+      origin: parsedState.origin,
+      returnTo: parsedState.returnTo,
+      error: 'GitHub 授权服务连接超时，请稍后重试',
+      setCookies: [clearStateCookie],
+    });
+  }
   const tokenJson = (await tokenRes.json().catch(() => ({}))) as {
     access_token?: string;
+    error?: string;
     error_description?: string;
   };
   if (!tokenRes.ok || !tokenJson.access_token) {
+    console.error('[auth/github/callback] token exchange failed:', {
+      status: tokenRes.status,
+      error: tokenJson.error,
+      errorDescription: tokenJson.error_description,
+    });
     return buildOAuthRedirectResponse({
       origin: parsedState.origin,
       returnTo: parsedState.returnTo,
@@ -2320,39 +2460,49 @@ export async function handleGithubCallbackRequest(req: Request): Promise<Respons
     });
   }
 
-  const { pool } = await getPayloadAndPool();
-  const upserted = await upsertOrLinkGithubMember({
-    pool,
-    linkMemberId: parsedState.linkMemberId,
-    githubId: ghProfile.id,
-    githubLogin: ghProfile.login,
-    email: ghProfile.email,
-    emailVerified: ghProfile.emailVerified,
-    displayName: ghProfile.name,
-    avatarUrl: ghProfile.avatarUrl,
-  });
+  try {
+    const { pool } = await getPayloadAndPool();
+    const upserted = await upsertOrLinkGithubMember({
+      pool,
+      linkMemberId: parsedState.linkMemberId,
+      githubId: ghProfile.id,
+      githubLogin: ghProfile.login,
+      email: ghProfile.email,
+      emailVerified: ghProfile.emailVerified,
+      displayName: ghProfile.name,
+      avatarUrl: ghProfile.avatarUrl,
+    });
 
-  if (upserted.error || !upserted.memberRow) {
+    if (upserted.error || !upserted.memberRow) {
+      return buildOAuthRedirectResponse({
+        origin: parsedState.origin,
+        returnTo: parsedState.returnTo,
+        error: upserted.error || 'GitHub 登录失败',
+        setCookies: [clearStateCookie],
+      });
+    }
+
+    const { rawToken, maxAgeSec } = await createMemberSession({
+      pool,
+      memberId: upserted.memberRow.id,
+      req,
+      remember: true,
+    });
+
     return buildOAuthRedirectResponse({
       origin: parsedState.origin,
       returnTo: parsedState.returnTo,
-      error: upserted.error || 'GitHub 登录失败',
+      setCookies: [clearStateCookie, buildMemberSessionCookie(rawToken, maxAgeSec, https)],
+    });
+  } catch (err) {
+    console.error('[auth/github/callback] member upsert/session error:', err);
+    return buildOAuthRedirectResponse({
+      origin: parsedState.origin,
+      returnTo: parsedState.returnTo,
+      error: 'GitHub 登录处理失败，请稍后重试',
       setCookies: [clearStateCookie],
     });
   }
-
-  const { rawToken, maxAgeSec } = await createMemberSession({
-    pool,
-    memberId: upserted.memberRow.id,
-    req,
-    remember: true,
-  });
-
-  return buildOAuthRedirectResponse({
-    origin: parsedState.origin,
-    returnTo: parsedState.returnTo,
-    setCookies: [clearStateCookie, buildMemberSessionCookie(rawToken, maxAgeSec, https)],
-  });
 }
 
 export async function handleGithubDeviceStartRequest(req: Request): Promise<Response> {
@@ -2376,18 +2526,24 @@ export async function handleGithubDeviceStartRequest(req: Request): Promise<Resp
 
   const currentAuth = bind ? await getAuthenticatedMember(req) : null;
 
-  const ghRes = await fetch('https://github.com/login/device/code', {
-    method: 'POST',
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'User-Agent': 'appcpj-auth/1.0',
-    },
-    body: JSON.stringify({
-      client_id: clientId,
-      scope: 'read:user user:email',
-    }),
-  });
+  let ghRes: Response;
+  try {
+    ghRes = await fetchGitHubOAuth('https://github.com/login/device/code', '/github/device-code', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'User-Agent': 'appcpj-auth/1.0',
+      },
+      body: JSON.stringify({
+        client_id: clientId,
+        scope: 'read:user user:email',
+      }),
+    });
+  } catch (err) {
+    console.error('[auth/github/device/start] network error:', err);
+    return jsonNoStore({ ok: false, error: '连接 GitHub 授权服务超时，请稍后重试' }, 502);
+  }
 
   const data = (await ghRes.json().catch(() => ({}))) as {
     device_code?: string;
@@ -2447,19 +2603,25 @@ export async function handleGithubDevicePollRequest(req: Request): Promise<Respo
     return jsonNoStore({ ok: false, status: 'expired', error: 'GitHub 授权码已过期，请重新获取' }, 400);
   }
 
-  const ghRes = await fetch('https://github.com/login/oauth/access_token', {
-    method: 'POST',
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'User-Agent': 'appcpj-auth/1.0',
-    },
-    body: JSON.stringify({
-      client_id: clientId,
-      device_code: decoded.deviceCode,
-      grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
-    }),
-  });
+  let ghRes: Response;
+  try {
+    ghRes = await fetchGitHubOAuth('https://github.com/login/oauth/access_token', '/github/token', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'User-Agent': 'appcpj-auth/1.0',
+      },
+      body: JSON.stringify({
+        client_id: clientId,
+        device_code: decoded.deviceCode,
+        grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
+      }),
+    });
+  } catch (err) {
+    console.error('[auth/github/device/poll] network error:', err);
+    return jsonNoStore({ ok: false, error: '连接 GitHub 授权服务超时，请稍后重试' }, 502);
+  }
 
   const tokenData = (await ghRes.json().catch(() => ({}))) as {
     access_token?: string;

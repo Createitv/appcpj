@@ -8,9 +8,15 @@ export async function GET(request: Request): Promise<Response> {
     return await handleGoogleCallbackRequest(request);
   } catch (err) {
     console.error('[auth/google/callback] error:', err);
-    return Response.json(
-      { ok: false, error: 'Internal server error' },
-      { status: 500, headers: { 'Cache-Control': 'no-store' } },
-    );
+    const fallbackOrigin = (process.env.WEB_PUBLIC_URL || 'https://appcpj.com').replace(/\/+$/, '');
+    const target = new URL('/', fallbackOrigin);
+    target.searchParams.set('authError', 'Google 登录服务暂时不可用，请稍后重试');
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: target.toString(),
+        'Cache-Control': 'no-store',
+      },
+    });
   }
 }
