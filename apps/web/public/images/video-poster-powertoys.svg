@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <rect width="1280" height="720" fill="#142336"/>
+  <circle cx="1080" cy="180" r="220" fill="#FFFFFF" fill-opacity="0.05"/>
+  <line x1="76" y1="320" x2="1204" y2="320" stroke="#FFFFFF" fill-opacity="0.14" stroke-opacity="0.14" stroke-width="1"/>
+  <rect x="76" y="64" width="212" height="40" rx="20" fill="#FFFFFF" fill-opacity="0.14"/>
+  <text x="104" y="91" fill="#FFFFFF" font-family="-apple-system,Segoe UI,sans-serif" font-size="20" font-weight="700">APP PICKS VIDEO</text>
+  <text x="76" y="182" fill="#FFFFFF" font-family="Georgia,serif" font-size="68" font-weight="700">PowerToys</text>
+  <text x="76" y="238" fill="#D5E7F8" font-family="-apple-system,Segoe UI,sans-serif" font-size="30" font-weight="500">FancyZones, Command Palette &amp; Text Extractor</text>
+  <text x="76" y="286" fill="#9BC2E6" font-family="ui-monospace,Menlo,monospace" font-size="22">Windows 10/11 · MIT Open Source · Microsoft</text>
+</svg>
