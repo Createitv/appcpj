@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { SITE_TARGET, formatOsLabel } from '../../config/sites.js';
+import { SITE_TARGET, formatOsLabel, ui } from '../../config/sites.js';
 import { getCategories } from '../../lib/cms.js';
 import { ALL_PLATFORMS } from '@app-picks/shared';
 
@@ -10,7 +10,7 @@ const cmsApiUrl = (import.meta.env.PUBLIC_CMS_API_URL || '').replace(/\/+$/, '')
 
 const pageTitle = isCn ? '推荐好软 / 开发者自荐产品' : 'Submit a Software Product';
 const pageDescription = isCn
-  ? '欢迎网友安利宝藏免费开源工具，或由独立开发者自荐新品。微信扫码登录后即可提交至编辑部真机核验队列。'
+  ? '欢迎向软件测评君编辑部推荐宝藏免费开源工具，或由独立开发者自荐新品。微信扫码登录后即可提交至真机核验队列。'
   : 'Recommend an indie or open-source app, or submit your own product for hands-on editorial verification.';
 ---
 
@@ -21,52 +21,59 @@ const pageDescription = isCn
   robots="noindex, follow"
 >
   <div
-    class="mx-auto max-w-[1040px] px-4 pb-16 pt-8 sm:px-8"
+    class="mx-auto max-w-[728px] px-4 pb-16 pt-8 sm:px-6"
     data-submit-page
     data-cms-url={cmsApiUrl}
+    data-default-nick={isCn ? '微信用户' : 'Member'}
+    data-default-avatar={isCn ? '微' : 'M'}
+    data-empty-msg={isCn ? '你还没有提交过软件推荐，填写上方表单即可发起第一条投稿。' : 'No submissions yet. Use the form above to submit your first product.'}
+    data-role-dev={isCn ? '开发者自荐' : 'Developer'}
+    data-role-community={isCn ? '网友推荐' : 'Community'}
+    data-platform-alert={isCn ? '请至少选择一个支持的操作系统平台' : 'Please select at least one platform'}
+    data-success-cms={isCn ? '（已直连 CMS 数据库），软件测评君编辑部完成真机核验后将第一时间上架。' : ' (synced with CMS) and queued for editorial review.'}
+    data-success-local={isCn ? '（已保存至本地推荐记录预览），软件测评君编辑部完成真机核验后将第一时间上架。' : ' (saved in local preview) and queued for editorial review.'}
+    data-success-prefix={isCn ? '已成功进入审核队列' : 'has been queued for review'}
     data-pagefind-ignore
   >
-    <!-- Header -->
-    <header class="text-center">
-      <span
-        class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[12px] font-bold"
-        style="background: var(--accent-emerald-soft); color: var(--accent-emerald);"
-      >
-        <span>🚀</span>
-        <span>{isCn ? '社区共建 · 微信实名防刷审核机制' : 'Community & Indie Developer Submissions'}</span>
-      </span>
-      <h1
-        class="mt-4 text-[28px] font-extrabold tracking-[-0.03em] sm:text-[38px]"
-        style="color: var(--text-primary);"
-      >
+    <nav aria-label="Breadcrumb" class="mb-6 text-[13px] text-[#6B6B6B]">
+      <ol class="flex flex-wrap items-center gap-1.5">
+        <li><a href="/" class="hover:text-[#242424] hover:underline">{ui.breadcrumbHome}</a></li>
+        <li aria-hidden="true">/</li>
+        <li class="font-medium text-[#242424]">{isCn ? '推荐产品' : 'Submit Product'}</li>
+      </ol>
+    </nav>
+
+    <!-- Editorial Header -->
+    <header class="border-b border-[#F2F2F2] pb-8">
+      <div class="inline-flex items-center gap-1.5 rounded-full bg-[#F2F2F2] px-3 py-1 text-[12px] font-medium text-[#242424]">
+        <span>{isCn ? '软件测评君编辑部 · 社区共建与开发者自荐通道' : 'Community & Indie Developer Submissions'}</span>
+      </div>
+      <h1 class="editorial-h1 mt-4 font-bold">
         {isCn ? '推荐宝藏软件，或自荐你的独立作品' : 'Recommend a Great App or Submit Your Own'}
       </h1>
-      <p class="mx-auto mt-2.5 max-w-2xl text-[15px] leading-relaxed" style="color: var(--text-secondary);">
+      <p class="mt-3 text-[17px] leading-[26px] text-[#6B6B6B]">
         {
           isCn
-            ? '编辑部会对每一份投稿进行真机实测与无广告纯净核验，通过审核后将免费生成专属详情页、对比表与 AI 索引页。'
+            ? '软件测评君编辑部会对每一份投稿进行真机实测与无广告纯净核验，通过审核后将免费生成专属评测页、参数表与 AI 索引页。'
             : 'Our editorial team tests every submission on real hardware for performance and ad-free hygiene before publishing.'
         }
       </p>
     </header>
 
-    <!-- Gate 1: Logged-Out WeChat Login Prompt -->
+    <!-- Gate 1: Logged-Out WeChat Login Prompt (Medium Paper Card) -->
     <section
       id="submit-auth-gate"
-      class="surface-stage mx-auto mt-8 max-w-[540px] rounded-3xl p-8 text-center"
+      class="mt-8 rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] px-6 py-10 text-center sm:px-10"
     >
-      <div
-        class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl text-white shadow-lg"
-        style="background: linear-gradient(135deg, #07C160, #059669);"
-      >
-        <svg class="h-7 w-7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#E5E5E5] bg-white text-[#07C160]">
+        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M8.691 2.188C3.891 2.188 0 5.476 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 0 1 .213.665l-.39 1.48c-.019.07-.048.141-.048.213 0 .163.13.295.29.295a.326.326 0 0 0 .167-.054l1.903-1.114a.864.864 0 0 1 .717-.098 10.16 10.16 0 0 0 2.837.403c.276 0 .543-.027.811-.05-.857-2.578.157-4.972 1.932-6.446 1.703-1.415 3.882-1.98 5.853-1.838-.576-3.583-4.196-6.348-8.596-6.348z" />
         </svg>
       </div>
-      <h2 class="mt-4 text-[21px] font-bold" style="color: var(--text-primary);">
+      <h2 class="font-editorial-serif mt-4 text-[22px] font-bold text-[#242424]">
         {isCn ? '请先微信扫码登录，解锁产品推荐表单' : 'Sign in with WeChat to Unlock Product Submission'}
       </h2>
-      <p class="mt-2 text-[14px] leading-relaxed" style="color: var(--text-secondary);">
+      <p class="mx-auto mt-2 max-w-md text-[14px] leading-[22px] text-[#6B6B6B]">
         {
           isCn
             ? '全站浏览、看连载视频课与下载软件 100% 免登录开放；仅提交新产品推荐时需绑定微信身份，便于审核结果通知与防止垃圾广告投稿。'
@@ -76,7 +83,7 @@ const pageDescription = isCn
       <button
         type="button"
         data-open-wechat-auth
-        class="btn-wechat mt-6 inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-7 py-3 text-[15px] font-bold shadow-lg"
+        class="mt-6 inline-flex cursor-pointer items-center justify-center rounded-full bg-[#242424] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#191919]"
       >
         <span>{isCn ? '立即微信登录' : 'Sign in with WeChat'}</span>
       </button>
@@ -85,81 +92,73 @@ const pageDescription = isCn
     <!-- Gate 2: Unlocked Submission Form (shown once WeChat signed in) -->
     <div id="submit-unlocked-area" class="mt-8 hidden space-y-8">
       <!-- Logged-in Submitter Bar -->
-      <div class="surface-stage flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-4">
+      <div class="flex flex-wrap items-center justify-between gap-4 rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] px-5 py-4">
         <div class="flex items-center gap-3">
           <span
             id="submit-user-avatar"
-            class="flex h-10 w-10 items-center justify-center rounded-full text-[15px] font-bold text-white"
-            style="background: linear-gradient(135deg, #07C160, #10B981);"
+            class="flex h-9 w-9 items-center justify-center rounded-full bg-[#242424] text-[14px] font-bold text-white"
           >
-            微
+            {isCn ? '微' : 'M'}
           </span>
           <div>
-            <div class="text-[14px] font-bold" style="color: var(--text-primary);">
-              <span id="submit-user-name">极客体验官</span>
-              <span
-                class="ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                style="background: var(--accent-emerald-soft); color: var(--accent-emerald);"
-              >
+            <div class="text-[14px] font-bold text-[#242424]">
+              <span id="submit-user-name">{isCn ? '极客体验官' : 'Preview Member'}</span>
+              <span class="ml-2 rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-[#1A8917] ring-1 ring-[#E5E5E5]">
                 {isCn ? '微信已授权' : 'WeChat Verified'}
               </span>
             </div>
-            <div id="submit-user-openid" class="font-mono text-[11px]" style="color: var(--text-muted);">
+            <div id="submit-user-openid" class="font-mono text-[11px] text-[#6B6B6B]">
               openid
             </div>
           </div>
         </div>
         <a
           href="#my-submissions"
-          class="surface-pill rounded-full px-3.5 py-1.5 text-[12px] font-semibold no-underline"
+          class="rounded-full border border-[#E5E5E5] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#242424] hover:border-[#242424]"
         >
           {isCn ? '查看我的推荐记录 ↓' : 'My Submissions ↓'}
         </a>
       </div>
 
-      <!-- Submission Form -->
-      <form id="product-submission-form" class="surface-stage space-y-6 rounded-3xl p-6 sm:p-8">
+      <!-- Submission Form (Clean White Editorial Form) -->
+      <form id="product-submission-form" class="space-y-6 border-b border-[#F2F2F2] pb-10">
         <!-- Step 1: Role Switcher -->
         <div>
-          <label class="block text-[13px] font-bold" style="color: var(--text-primary);">
+          <label class="block text-[14px] font-bold text-[#242424]">
             {isCn ? '1. 选择你的投稿身份' : '1. Submission Role'}
           </label>
           <div class="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label
-              class="surface-card flex cursor-pointer items-start gap-3 rounded-2xl p-4 transition-colors has-[:checked]:border-indigo-500"
-            >
+            <label class="flex cursor-pointer items-start gap-3 rounded-[4px] border border-[#E5E5E5] bg-white p-4 transition-colors has-[:checked]:border-[#242424] has-[:checked]:bg-[#F9F9F9]">
               <input
                 type="radio"
                 name="submitterRole"
                 value="user_recommend"
                 checked
-                class="mt-1 h-4 w-4 accent-indigo-500"
+                class="mt-1 h-4 w-4 accent-[#242424]"
               />
               <div>
-                <div class="text-[14px] font-bold" style="color: var(--text-primary);">
-                  {isCn ? '🌟 网友安利好软' : '🌟 Community Recommendation'}
+                <div class="text-[14px] font-bold text-[#242424]">
+                  {isCn ? '网友安利好软' : 'Community Recommendation'}
                 </div>
-                <div class="mt-0.5 text-[12px]" style="color: var(--text-secondary);">
-                  {isCn ? '把你日常爱不释手的宝藏小众软件分享给大家' : 'Share a great app you use and love every day'}
+                <div class="mt-0.5 text-[12px] text-[#6B6B6B]">
+                  {isCn ? '把你日常爱不释手的宝藏软件分享给大家' : 'Share a great app you use and love every day'}
                 </div>
               </div>
             </label>
 
-            <label
-              class="surface-card flex cursor-pointer items-start gap-3 rounded-2xl p-4 transition-colors has-[:checked]:border-indigo-500"
-            >
+            <label class="flex cursor-pointer items-start gap-3 rounded-[4px] border border-[#E5E5E5] bg-white p-4 transition-colors has-[:checked]:border-[#242424] has-[:checked]:bg-[#F9F9F9]">
               <input
                 type="radio"
                 name="submitterRole"
                 value="official_developer"
-                class="mt-1 h-4 w-4 accent-indigo-500"
+                class="mt-1 h-4 w-4 accent-[#242424]"
               />
               <div>
-                <div class="text-[14px] font-bold" style="color: var(--text-primary);">
-                  {isCn ? '🛠️ 我是开发者自荐产品' : '🛠️ Official Developer Submission'}
+                <div class="text-[14px] font-bold text-[#242424]">
+                  {isCn ? '我是开发者自荐产品' : 'Official Developer Submission'}
                 </div>
-                <div class="mt-0.5 text-[12px]" style="color: var(--text-secondary);">
-                  {isCn ? '通过核验后详情页将展示「开发者官方认证」徽章' : 'Verified products earn the Official Developer badge'}
+                <div class="mt-0.5 text-[12px] text-[#6B6B6B]">
+                  {isCn ? '通过核验后详情页将展示「开发者官方认证」标记' : 'Verified products earn the Official Developer badge'}
                 </div>
               </div>
             </label>
@@ -169,7 +168,7 @@ const pageDescription = isCn
         <!-- Step 2: Core Product Info -->
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label for="sub-app-name" class="block text-[13px] font-semibold" style="color: var(--text-primary);">
+            <label for="sub-app-name" class="block text-[14px] font-semibold text-[#242424]">
               {isCn ? '软件名称 *' : 'App Name *'}
             </label>
             <input
@@ -178,13 +177,12 @@ const pageDescription = isCn
               type="text"
               required
               placeholder={isCn ? '例如：LocalSend / Raycast' : 'e.g. LocalSend / Raycast'}
-              class="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-[14px] focus:outline-none"
-              style="background-color: var(--bg-input); border-color: var(--border-subtle); color: var(--text-primary);"
+              class="mt-1.5 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[14px] text-[#242424] placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
             />
           </div>
 
           <div>
-            <label for="sub-official-url" class="block text-[13px] font-semibold" style="color: var(--text-primary);">
+            <label for="sub-official-url" class="block text-[14px] font-semibold text-[#242424]">
               {isCn ? '官网或 GitHub 地址 *' : 'Official Website or GitHub URL *'}
             </label>
             <input
@@ -193,14 +191,13 @@ const pageDescription = isCn
               type="url"
               required
               placeholder="https://github.com/..."
-              class="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-[14px] focus:outline-none"
-              style="background-color: var(--bg-input); border-color: var(--border-subtle); color: var(--text-primary);"
+              class="mt-1.5 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[14px] text-[#242424] placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
             />
           </div>
         </div>
 
         <div>
-          <label for="sub-tagline" class="block text-[13px] font-semibold" style="color: var(--text-primary);">
+          <label for="sub-tagline" class="block text-[14px] font-semibold text-[#242424]">
             {isCn ? '一句话介绍（副标题）*' : 'One-Line Tagline *'}
           </label>
           <input
@@ -209,28 +206,27 @@ const pageDescription = isCn
             type="text"
             required
             placeholder={isCn ? '例如：跨平台局域网加密传文件，彻底替代微信传输助手' : 'e.g. Encrypted offline LAN file sharing for every OS'}
-            class="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-[14px] focus:outline-none"
-            style="background-color: var(--bg-input); border-color: var(--border-subtle); color: var(--text-primary);"
+            class="mt-1.5 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[14px] text-[#242424] placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
           />
         </div>
 
         <!-- Step 3: Platforms, Category & Pricing -->
         <div>
-          <span class="block text-[13px] font-semibold" style="color: var(--text-primary);">
+          <span class="block text-[14px] font-semibold text-[#242424]">
             {isCn ? '支持平台（可多选）*' : 'Supported Platforms *'}
           </span>
-          <div class="mt-2 flex flex-wrap gap-2.5">
+          <div class="mt-2 flex flex-wrap gap-2">
             {
               ALL_PLATFORMS.map((os) => (
-                <label class="surface-pill inline-flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-medium has-[:checked]:border-indigo-500">
+                <label class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#E5E5E5] bg-[#F9F9F9] px-3.5 py-1.5 text-[13px] font-medium text-[#242424] has-[:checked]:border-[#242424] has-[:checked]:bg-white">
                   <input
                     type="checkbox"
                     name="platforms"
                     value={os}
                     checked={os === 'windows' || os === 'macos'}
-                    class="h-3.5 w-3.5 accent-indigo-500"
+                    class="h-3.5 w-3.5 accent-[#242424]"
                   />
-                  <span style="color: var(--text-primary);">{formatOsLabel(os)}</span>
+                  <span>{formatOsLabel(os)}</span>
                 </label>
               ))
             }
@@ -239,30 +235,28 @@ const pageDescription = isCn
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label for="sub-category" class="block text-[13px] font-semibold" style="color: var(--text-primary);">
+            <label for="sub-category" class="block text-[14px] font-semibold text-[#242424]">
               {isCn ? '所属分类 *' : 'Category *'}
             </label>
             <select
               id="sub-category"
               name="categorySlug"
               required
-              class="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-[14px] focus:outline-none"
-              style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-primary);"
+              class="mt-1.5 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[14px] text-[#242424] focus:border-[#242424] focus:outline-none"
             >
               {categories.map((cat) => <option value={cat.slug}>{cat.name}</option>)}
             </select>
           </div>
 
           <div>
-            <label for="sub-pricing" class="block text-[13px] font-semibold" style="color: var(--text-primary);">
+            <label for="sub-pricing" class="block text-[14px] font-semibold text-[#242424]">
               {isCn ? '收费与授权模式 *' : 'Pricing & License *'}
             </label>
             <select
               id="sub-pricing"
               name="pricingModel"
               required
-              class="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-[14px] focus:outline-none"
-              style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-primary);"
+              class="mt-1.5 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[14px] text-[#242424] focus:border-[#242424] focus:outline-none"
             >
               <option value="open-source">{isCn ? '开源免费 (Open Source)' : 'Open Source'}</option>
               <option value="free">{isCn ? '闭源免费无广告 (Free)' : 'Free & Ad-Free'}</option>
@@ -275,7 +269,7 @@ const pageDescription = isCn
         <!-- Step 4: Screenshots, Video & Highlights -->
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label for="sub-screenshots" class="block text-[13px] font-semibold" style="color: var(--text-primary);">
+            <label for="sub-screenshots" class="block text-[14px] font-semibold text-[#242424]">
               {isCn ? '产品截图链接（选填，多条用逗号分隔）' : 'Screenshot URLs (optional)'}
             </label>
             <input
@@ -283,13 +277,12 @@ const pageDescription = isCn
               name="screenshotUrls"
               type="text"
               placeholder="https://example.com/screen-1.png"
-              class="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-[14px] focus:outline-none"
-              style="background-color: var(--bg-input); border-color: var(--border-subtle); color: var(--text-primary);"
+              class="mt-1.5 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[14px] text-[#242424] placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
             />
           </div>
 
           <div>
-            <label for="sub-video" class="block text-[13px] font-semibold" style="color: var(--text-primary);">
+            <label for="sub-video" class="block text-[14px] font-semibold text-[#242424]">
               {isCn ? 'B 站 / YouTube 演示视频链接（选填）' : 'Demo Video URL (optional)'}
             </label>
             <input
@@ -297,14 +290,13 @@ const pageDescription = isCn
               name="videoUrl"
               type="url"
               placeholder="https://www.bilibili.com/video/BV..."
-              class="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-[14px] focus:outline-none"
-              style="background-color: var(--bg-input); border-color: var(--border-subtle); color: var(--text-primary);"
+              class="mt-1.5 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[14px] text-[#242424] placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
             />
           </div>
         </div>
 
         <div>
-          <label for="sub-highlights" class="block text-[13px] font-semibold" style="color: var(--text-primary);">
+          <label for="sub-highlights" class="block text-[14px] font-semibold text-[#242424]">
             {isCn ? '核心亮点与推荐理由 *' : 'Core Highlights & Why You Recommend It *'}
           </label>
           <textarea
@@ -315,13 +307,12 @@ const pageDescription = isCn
             placeholder={isCn
               ? '请说明这款软件解决了什么痛点、相比同类大厂软件有何优势、是否零广告弹窗...'
               : 'Describe what makes this app special, how it compares to mainstream alternatives, and its privacy/ad-free posture...'}
-            class="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-[14px] focus:outline-none"
-            style="background-color: var(--bg-input); border-color: var(--border-subtle); color: var(--text-primary);"
+            class="mt-1.5 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[14px] text-[#242424] placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
           ></textarea>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
-          <p class="text-[12px]" style="color: var(--text-muted);">
+          <p class="text-[12px] text-[#6B6B6B]">
             {
               cmsApiUrl
                 ? isCn
@@ -334,7 +325,7 @@ const pageDescription = isCn
           </p>
           <button
             type="submit"
-            class="btn-primary cursor-pointer rounded-full px-7 py-3 text-[14px] font-bold shadow-lg"
+            class="cursor-pointer rounded-full bg-[#242424] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#191919]"
           >
             {isCn ? '提交至编辑部审核队列 →' : 'Submit for Editorial Review →'}
           </button>
@@ -344,26 +335,20 @@ const pageDescription = isCn
       <!-- Instant Confirmation Banner -->
       <div
         id="submit-success-banner"
-        class="hidden rounded-2xl border p-5"
-        style="border-color: rgba(16, 185, 129, 0.4); background-color: var(--accent-emerald-soft);"
+        class="hidden border-l-2 border-[#1A8917] bg-[#F9F9F9] px-5 py-4"
       >
-        <div class="flex items-start gap-3">
-          <span class="text-[20px]">✅</span>
-          <div>
-            <h3 class="text-[16px] font-bold" style="color: var(--accent-emerald);">
-              {isCn ? '已提交至后台待审核队列 (pending_review)' : 'Submitted to Review Queue (pending_review)'}
-            </h3>
-            <p id="submit-success-detail" class="mt-1 text-[13px]" style="color: var(--text-primary);"></p>
-          </div>
-        </div>
+        <h3 class="text-[15px] font-bold text-[#242424]">
+          {isCn ? '已提交至后台待审核队列 (pending_review)' : 'Submitted to Review Queue (pending_review)'}
+        </h3>
+        <p id="submit-success-detail" class="mt-1 text-[13px] text-[#6B6B6B]"></p>
       </div>
 
       <!-- My Submissions History -->
-      <section id="my-submissions" class="surface-stage rounded-3xl p-6 sm:p-8">
-        <h2 class="text-[19px] font-bold" style="color: var(--text-primary);">
-          {isCn ? '📋 我的推荐记录' : '📋 My Submissions'}
+      <section id="my-submissions" class="pt-2">
+        <h2 class="text-[20px] font-bold text-[#242424]">
+          {isCn ? '我的推荐记录' : 'My Submissions'}
         </h2>
-        <div id="my-submissions-list" class="mt-4 space-y-3"></div>
+        <div id="my-submissions-list" class="mt-4 divide-y divide-[#F2F2F2] border-t border-[#F2F2F2]"></div>
       </section>
     </div>
   </div>
@@ -380,7 +365,15 @@ const pageDescription = isCn
       if (!root || !gateEl || !unlockedEl) return;
 
       const cmsUrl = root.dataset.cmsUrl || '';
-      const isCn = document.documentElement.lang.startsWith('zh');
+      const defaultNick = root.dataset.defaultNick || 'Member';
+      const defaultAvatar = root.dataset.defaultAvatar || 'M';
+      const emptyMsg = root.dataset.emptyMsg || '';
+      const roleDev = root.dataset.roleDev || 'Developer';
+      const roleCommunity = root.dataset.roleCommunity || 'Community';
+      const platformAlert = root.dataset.platformAlert || 'Please select at least one platform';
+      const successPrefix = root.dataset.successPrefix || '';
+      const successCms = root.dataset.successCms || '';
+      const successLocal = root.dataset.successLocal || '';
       const SUBS_KEY = 'app_picks_my_submissions';
 
       function readUser() {
@@ -404,27 +397,27 @@ const pageDescription = isCn
         if (!listEl) return;
         const subs = readSubs();
         if (subs.length === 0) {
-          listEl.innerHTML = `<p class="text-[13px]" style="color:var(--text-muted);">${isCn ? '你还没有提交过软件推荐，填写上方表单即可发起第一条投稿。' : 'No submissions yet. Use the form above to submit your first product.'}</p>`;
+          listEl.innerHTML = `<p class="py-4 text-[13px] text-[#6B6B6B]">${emptyMsg}</p>`;
           return;
         }
         listEl.innerHTML = subs
           .map(
             (item) => `
-          <div class="surface-card flex flex-col justify-between gap-2 rounded-2xl p-4 sm:flex-row sm:items-center">
+          <div class="flex flex-col justify-between gap-2 py-4 sm:flex-row sm:items-center">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-[15px] font-bold" style="color:var(--text-primary);">${item.appName}</span>
-                <span class="rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold" style="background:rgba(245,158,11,0.18);color:#F59E0B;">
+                <span class="text-[15px] font-bold text-[#242424]">${item.appName}</span>
+                <span class="rounded-full bg-[#F9F9F9] px-2.5 py-0.5 font-mono text-[11px] text-[#242424] ring-1 ring-[#E5E5E5]">
                   ${item.status || 'pending_review'}
                 </span>
-                <span class="rounded-full px-2 py-0.5 text-[11px]" style="background:var(--bg-pill);color:var(--text-secondary);">
-                  ${item.submitterRole === 'official_developer' ? (isCn ? '开发者自荐' : 'Developer') : isCn ? '网友推荐' : 'Community'}
+                <span class="rounded-full bg-[#F2F2F2] px-2 py-0.5 text-[11px] text-[#6B6B6B]">
+                  ${item.submitterRole === 'official_developer' ? roleDev : roleCommunity}
                 </span>
               </div>
-              <p class="mt-1 text-[13px]" style="color:var(--text-secondary);">${item.tagline}</p>
-              <div class="mt-1 text-[11px] font-mono" style="color:var(--text-muted);">${item.officialUrl} · ${(item.platforms || []).join(', ')}</div>
+              <p class="mt-1 text-[13px] text-[#6B6B6B]">${item.tagline}</p>
+              <div class="mt-1 text-[12px] font-mono text-[#6B6B6B]">${item.officialUrl} · ${(item.platforms || []).join(', ')}</div>
             </div>
-            <div class="shrink-0 text-[11px] font-mono" style="color:var(--text-muted);">${(item.createdAt || '').slice(0, 10)}</div>
+            <div class="shrink-0 text-[12px] font-mono text-[#6B6B6B]">${(item.createdAt || '').slice(0, 10)}</div>
           </div>
         `,
           )
@@ -439,8 +432,8 @@ const pageDescription = isCn
           const nameEl = document.getElementById('submit-user-name');
           const avatarEl = document.getElementById('submit-user-avatar');
           const openIdEl = document.getElementById('submit-user-openid');
-          if (nameEl) nameEl.textContent = user.nickname || '微信用户';
-          if (avatarEl) avatarEl.textContent = (user.nickname || '微').slice(0, 1).toUpperCase();
+          if (nameEl) nameEl.textContent = user.nickname || defaultNick;
+          if (avatarEl) avatarEl.textContent = (user.nickname || defaultAvatar).slice(0, 1).toUpperCase();
           if (openIdEl) openIdEl.textContent = `OpenID: ${user.openId}`;
           renderSubmissions();
         } else {
@@ -460,7 +453,7 @@ const pageDescription = isCn
         const fd = new FormData(form);
         const platforms = fd.getAll('platforms').map(String);
         if (platforms.length === 0) {
-          alert(isCn ? '请至少选择一个支持的操作系统平台' : 'Please select at least one platform');
+          alert(platformAlert);
           return;
         }
 
@@ -485,7 +478,7 @@ const pageDescription = isCn
           screenshotUrls,
           videoUrl: String(fd.get('videoUrl') || '').trim() || undefined,
           submitterWechatOpenId: user.openId,
-          submitterNickname: user.nickname || '微信用户',
+          submitterNickname: user.nickname || defaultNick,
           status: 'pending_review',
         };
 
@@ -515,9 +508,7 @@ const pageDescription = isCn
 
         form.reset();
         if (successBanner && successDetail) {
-          successDetail.textContent = isCn
-            ? `《${payload.appName}》已成功进入审核队列${remoteSaved ? '（已直连 CMS 数据库）' : '（已保存至本地推荐记录预览）'}，编辑部完成真机核验后将第一时间上架。`
-            : `"${payload.appName}" has been queued for review (${remoteSaved ? 'synced with CMS' : 'saved in local preview'}).`;
+          successDetail.textContent = `${payload.appName} ${successPrefix}${remoteSaved ? successCms : successLocal}`;
           successBanner.classList.remove('hidden');
           successBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }

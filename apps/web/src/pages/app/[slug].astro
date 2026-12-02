@@ -2,11 +2,9 @@
 import { marked } from 'marked';
 import type { SoftwareApp } from '@app-picks/shared';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import ScreenshotGallery from '../../components/ScreenshotGallery.astro';
 import VideoFacade from '../../components/VideoFacade.astro';
 import DownloadCard from '../../components/DownloadCard.astro';
 import ArtalkComments from '../../components/ArtalkComments.astro';
-import PlatformIcon from '../../components/PlatformIcon.astro';
 import SparkleIcon from '../../components/SparkleIcon.astro';
 import { SITE_TARGET, formatOsLabel, siteConfig, ui } from '../../config/sites.js';
 import {
@@ -36,9 +34,7 @@ const [category, alternatives, linkedSeries] = await Promise.all([
   getAlternativesForApp(app),
   getTutorialSeriesForApp(app.slug),
 ]);
-
 const comparisonPeers = [app, ...alternatives.slice(0, 3)];
-const relatedApps = alternatives.slice(0, 4);
 const primarySeries = linkedSeries[0];
 const bodyHtml = await marked.parse(app.bodyMarkdown);
 
@@ -70,284 +66,199 @@ const canonicalFullUrl = `${siteConfig.siteUrl}/app/${app.slug}/`;
   jsonLd={jsonLd}
   ogType="article"
 >
-  <div class="mx-auto max-w-[1440px] px-4 pb-16 pt-6 sm:px-8 lg:px-12">
-    <!-- 1. Breadcrumb -->
-    <nav aria-label="Breadcrumb" class="mb-6 text-[13px]" style="color: var(--text-muted);" data-pagefind-ignore>
-      <ol class="flex flex-wrap items-center gap-1.5">
-        <li>
-          <a href="/" class="no-underline hover:underline" style="color: var(--text-secondary);">
-            {ui.breadcrumbHome}
-          </a>
-        </li>
-        <li aria-hidden="true">/</li>
-        <li>
-          <a href={`/${primaryOs}/`} class="no-underline hover:underline" style="color: var(--text-secondary);">
-            {formatOsLabel(primaryOs)}
-          </a>
-        </li>
-        {
-          category && (
-            <>
-              <li aria-hidden="true">/</li>
-              <li>
-                <a
-                  href={`/${primaryOs}/${category.slug}/`}
-                  class="no-underline hover:underline"
-                  style="color: var(--text-secondary);"
-                >
-                  {category.name}
-                </a>
-              </li>
-            </>
-          )
-        }
-        <li aria-hidden="true">/</li>
-        <li class="font-medium" style="color: var(--text-primary);">{app.name}</li>
-      </ol>
-    </nav>
-
-    <!-- 2. Top Showcase Header (App Store + Mobbin Style) -->
-    <header
-      class="surface-stage relative overflow-hidden rounded-3xl p-6 sm:p-8"
-      style={`background: radial-gradient(circle at 90% 10%, ${app.accentColor}24 0%, transparent 50%), var(--bg-stage);`}
-    >
-      <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-start">
-        <div class="flex min-w-0 items-start gap-5">
-          <!-- 76x76 Vibrant Squircle App Icon -->
+  <div class="mx-auto max-w-[1160px] px-4 pb-16 pt-8 sm:px-6">
+    <div class="relative flex justify-center xl:gap-14">
+      <!-- Desktop Left Floating Sticky App / Curator Bio Column (width: 180px) -->
+      <aside
+        class="hidden w-[180px] shrink-0 xl:block"
+        data-pagefind-ignore
+      >
+        <div class="sticky top-[88px] space-y-3.5 text-[13px]">
           <div
-            class="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-[20px] text-[24px] font-black text-white shadow-xl"
-            style={`background: linear-gradient(135deg, ${app.accentColor} 0%, #111827 125%); box-shadow: 0 14px 30px -10px ${app.accentColor}99;`}
+            class="flex h-12 w-12 items-center justify-center rounded-[10px] text-[16px] font-bold text-white"
+            style={`background-color: ${app.accentColor};`}
             aria-hidden="true"
           >
             {app.iconBadge}
           </div>
-
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2.5">
-              <h1
-                class="text-[28px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[36px]"
-                style="color: var(--text-primary);"
-              >
-                {app.name}
-              </h1>
-              <SparkleIcon variant="verified" size={18} />
-              <div class="flex flex-wrap items-center gap-1.5">
-                {app.platforms.map((os) => (
-                  <a
-                    href={`/${os}/`}
-                    class="surface-pill inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium no-underline"
-                  >
-                    <PlatformIcon os={os} size={11} />
-                    <span>{formatOsLabel(os)}</span>
-                  </a>
-                ))}
-              </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[16px] font-bold text-[#242424]">{app.name}</span>
+            <SparkleIcon variant="verified" size={14} />
+          </div>
+          <dl class="space-y-1.5 text-[12px] leading-[18px] text-[#6B6B6B]">
+            <div>
+              <dt class="inline font-medium text-[#242424]">{ui.bioVersion}: </dt>
+              <dd class="inline font-mono">v{app.version}</dd>
             </div>
-
-            <p class="mt-2 text-[16px] sm:text-[18px]" style="color: var(--text-secondary);">
-              {app.subtitle}
-            </p>
-
-            <!-- Structured Metadata Strip -->
-            <div
-              class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]"
-              style="color: var(--text-secondary);"
+            <div>
+              <dt class="inline font-medium text-[#242424]">{ui.bioLicense}: </dt>
+              <dd class="inline">{app.license}</dd>
+            </div>
+            <div>
+              <dt class="inline font-medium text-[#242424]">{ui.bioPlatforms}: </dt>
+              <dd class="inline">{app.platforms.map(formatOsLabel).join(', ')}</dd>
+            </div>
+          </dl>
+          <div class="flex flex-col gap-2 pt-1">
+            <a
+              href={app.officialUrl}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              class="inline-flex items-center justify-center rounded-full border border-[#242424] bg-white px-3.5 py-1 text-[12px] font-medium text-[#242424] transition-colors hover:bg-[#242424] hover:text-white"
             >
-              <span class="inline-flex items-center gap-1 font-semibold" style="color: var(--text-primary);">
-                <span class="text-amber-400">★</span>
-                <span>{isCn ? `评分 ${app.rating.toFixed(1)}` : `${app.rating.toFixed(1)} / 5`}</span>
-              </span>
-              <span aria-hidden="true" style="color: var(--border-strong);">|</span>
-              <span>
-                {isCn ? '分类：' : 'Category: '}
-                <strong style="color: var(--text-primary);">{category?.name ?? app.categorySlug}</strong>
-              </span>
-              <span aria-hidden="true" style="color: var(--border-strong);">|</span>
-              <span>
-                {isCn ? '授权：' : 'License: '}
-                <strong style="color: var(--text-primary);">{app.license}</strong>
-              </span>
-              <span aria-hidden="true" style="color: var(--border-strong);">|</span>
-              <span class="font-mono">
-                {isCn ? `最新版本：v${app.version}` : `Version: v${app.version}`}
-              </span>
-              <span aria-hidden="true" style="color: var(--border-strong);">|</span>
-              <span class="font-mono">
-                {isCn ? `实测日期：${app.verifiedDate.slice(0, 7)}` : `Verified: ${app.verifiedDate}`}
-              </span>
+              {ui.bioOfficialSite}
+            </a>
+            {
+              primarySeries && (
+                <a
+                  href={`/tutorials/${primarySeries.slug}/`}
+                  class="inline-flex items-center justify-center rounded-full bg-[#F9F9F9] px-3.5 py-1 text-[12px] font-medium text-[#242424] ring-1 ring-[#E5E5E5] transition-colors hover:bg-[#F2F2F2]"
+                >
+                  {isCn ? `配套 ${primarySeries.episodes.length} 集教程 →` : `${primarySeries.episodes.length}-Ep Course →`}
+                </a>
+              )
+            }
+          </div>
+        </div>
+      </aside>
+
+      <!-- Centered 680px Reading Column (Exact Medium Article Anatomy) -->
+      <article data-pagefind-body class="w-full max-w-[680px]">
+        <!-- 1. Top Pill Tags with '+' -->
+        <div class="mb-5 flex flex-wrap items-center gap-2" data-pagefind-ignore>
+          {
+            app.platforms.map((os) => (
+              <a
+                href={`/${os}/`}
+                class="inline-flex items-center gap-1 rounded-full bg-[#F2F2F2] px-3 py-1 text-[13px] font-medium text-[#242424] transition-colors hover:bg-[#E5E5E5]"
+              >
+                <span>{formatOsLabel(os)}</span>
+                <span class="text-[#6B6B6B]">+</span>
+              </a>
+            ))
+          }
+          {
+            category && (
+              <a
+                href={`/${primaryOs}/${category.slug}/`}
+                class="inline-flex items-center gap-1 rounded-full bg-[#F2F2F2] px-3 py-1 text-[13px] font-medium text-[#242424] transition-colors hover:bg-[#E5E5E5]"
+              >
+                <span>{category.name}</span>
+                <span class="text-[#6B6B6B]">+</span>
+              </a>
+            )
+          }
+        </div>
+
+        <!-- 2. 42px Bold H1 -->
+        <h1 class="editorial-h1 font-bold">
+          {app.name}{isCn ? '：' : ' — '}{app.subtitle}
+        </h1>
+
+        <!-- 3. Author / Verification Row (32x32 icon + Editor + X min read · Date) -->
+        <div class="mt-5 flex items-center gap-3">
+          <span
+            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
+            style={`background-color: ${app.accentColor};`}
+            aria-hidden="true"
+          >
+            {app.iconBadge}
+          </span>
+          <div class="text-[14px] leading-snug">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="font-medium text-[#242424]">{app.reviewAuthor}</span>
+              <SparkleIcon variant="verified" size={14} />
+              <span class="text-[#6B6B6B]">·</span>
+              <a
+                href="#download"
+                class="font-medium text-[#1A8917] hover:underline"
+              >
+                {ui.downloadPrimaryCta}
+              </a>
+            </div>
+            <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[13px] text-[#6B6B6B]">
+              <span>{app.readMinutes ?? 4} {ui.minReadSuffix}</span>
+              <span>·</span>
+              <span>{ui.verifiedLabel} {app.verifiedDate}</span>
             </div>
           </div>
         </div>
 
-        <!-- Primary & Community Action Buttons -->
-        <div class="flex flex-wrap items-center gap-2.5 lg:justify-end" data-pagefind-ignore>
-          <a
-            href="#download"
-            class="btn-primary inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-[14px] font-semibold no-underline shadow-md"
-          >
-            <span>{isCn ? '立即获取下载 ↓' : 'Get Download ↓'}</span>
-          </a>
+        <!-- 4. Top Hairline Action Strip -->
+        <div
+          class="mt-6 flex flex-wrap items-center justify-between gap-3 border-y border-[#F2F2F2] py-2.5 text-[13px] text-[#6B6B6B]"
+          data-pagefind-ignore
+        >
+          <div class="flex items-center gap-5">
+            <span class="inline-flex items-center gap-1.5 text-[#242424]">
+              <SparkleIcon variant="sparkle" size={14} />
+              <span>{app.recommendCount ?? 128}</span>
+              <span class="text-[#6B6B6B]">{ui.actionRecommendLabel}</span>
+            </span>
+            <a href="#faq" class="hover:text-[#242424]">
+              FAQ ({app.faqs.length})
+            </a>
+            <span class="font-mono text-[12px]">v{app.version}</span>
+          </div>
 
-          {
-            primarySeries ? (
-              <a
-                href={`/tutorials/${primarySeries.slug}/${primarySeries.episodes[0].slug}/`}
-                class="inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-[14px] font-semibold text-white no-underline shadow-md transition-opacity hover:opacity-95"
-                style={`background: linear-gradient(135deg, ${primarySeries.accentColor}, #4F46E5);`}
-              >
-                <span>📺</span>
-                <span>
-                  {isCn
-                    ? `进入全集连载教程 (${primarySeries.episodes.length}集)`
-                    : `Watch Full Course (${primarySeries.episodes.length} Ep)`}
-                </span>
-              </a>
-            ) : (
+          <div class="flex items-center gap-4">
+            <a href="#download" title={ui.downloadPrimaryCta} class="hover:text-[#242424]">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+              </svg>
+            </a>
+            {
               app.video && (
                 <a
                   href="#video-tutorial"
-                  class="surface-pill inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-[14px] font-semibold no-underline"
-                  style="color: var(--text-primary);"
+                  class="inline-flex items-center gap-1 hover:text-[#242424]"
                 >
-                  <span>▶</span>
-                  <span>{isCn ? '观看视频教程' : 'Watch Video Guide'}</span>
+                  <span aria-hidden="true">▶</span>
+                  <span>{ui.actionJumpVideoLabel}</span>
                 </a>
               )
-            )
-          }
-
-          <button
-            type="button"
-            data-upvote-app={app.slug}
-            data-base-count={app.recommendCount ?? 128}
-            class="surface-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2.5 text-[13px] font-semibold transition-colors"
-            style="color: var(--text-primary);"
-          >
-            <span>🔥</span>
-            <span>{isCn ? '我也在用' : 'I use this'}</span>
-            <span data-upvote-count class="font-mono">{app.recommendCount ?? 128}</span>
-          </button>
-
-          <button
-            type="button"
-            data-bookmark-app={app.slug}
-            data-bookmark-name={app.name}
-            class="surface-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2.5 text-[13px] font-semibold transition-colors"
-            style="color: var(--text-primary);"
-          >
-            <span data-bookmark-icon>☆</span>
-            <span data-bookmark-text>{isCn ? '收藏' : 'Save'}</span>
-          </button>
-
-          <a
-            href={markdownTwinHref}
-            title={isCn ? '供 AI / LLM 直接抓取的纯 Markdown 孪生页' : 'LLM Markdown Twin'}
-            class="surface-pill inline-flex items-center gap-1 rounded-full px-3 py-2.5 font-mono text-[12px] no-underline"
-          >
-            <span>.md</span>
-            <span>{isCn ? 'AI 孪生页' : 'LLM Twin'}</span>
-          </a>
-        </div>
-      </div>
-    </header>
-
-    <!-- 3. Interactive Multi-Screen Gallery Carousel + Lightbox -->
-    <ScreenshotGallery app={app} />
-
-    <!-- 4. Linked Multi-Episode Tutorial Series Banner (if this app has a course) -->
-    {
-      primarySeries && (
-        <section
-          class="surface-stage mt-8 rounded-2xl p-5 sm:p-6"
-          style={`border-color: ${primarySeries.accentColor}55; background: linear-gradient(135deg, ${primarySeries.accentColor}16 0%, var(--bg-stage) 60%);`}
-        >
-          <div class="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-            <div>
-              <div class="flex items-center gap-2 text-[12px] font-bold" style="color: var(--accent-brand);">
-                <span>📺</span>
-                <span>
-                  {isCn
-                    ? `专属多集连载视频课 · 共 ${primarySeries.episodes.length} 集`
-                    : `Dedicated Video Course · ${primarySeries.episodes.length} Episodes`}
-                </span>
-              </div>
-              <h2 class="mt-1 text-[20px] font-bold" style="color: var(--text-primary);">
-                {primarySeries.title}
-              </h2>
-              <p class="mt-1 text-[13px]" style="color: var(--text-secondary);">
-                {primarySeries.subtitle}
-              </p>
-            </div>
-            <a
-              href={`/tutorials/${primarySeries.slug}/${primarySeries.episodes[0].slug}/`}
-              class="btn-primary inline-flex shrink-0 items-center justify-center rounded-full px-5 py-2.5 text-[13px] font-semibold no-underline"
+            }
+            <button
+              type="button"
+              data-copy-page-url={canonicalFullUrl}
+              data-copy-label={ui.actionCopyLinkLabel}
+              data-copied-label={ui.actionCopiedLabel}
+              class="cursor-pointer hover:text-[#242424]"
             >
-              {isCn ? '进入影院模式追剧 →' : 'Open Theater Player →'}
+              {ui.actionCopyLinkLabel}
+            </button>
+            <a
+              href={markdownTwinHref}
+              class="rounded-full bg-[#F9F9F9] px-2.5 py-0.5 font-mono text-[12px] text-[#242424] ring-1 ring-[#F2F2F2] hover:bg-[#F2F2F2]"
+            >
+              {ui.markdownTwinLabel}
             </a>
           </div>
-          <div class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {primarySeries.episodes.slice(0, 3).map((ep) => (
-              <a
-                href={`/tutorials/${primarySeries.slug}/${ep.slug}/`}
-                class="surface-card flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-[13px] no-underline transition-colors hover:border-indigo-400/40"
-              >
-                <div class="flex min-w-0 items-center gap-2">
-                  <span
-                    class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md font-mono text-[11px] font-bold text-white"
-                    style={`background:${primarySeries.accentColor};`}
-                  >
-                    {String(ep.episodeNumber).padStart(2, '0')}
-                  </span>
-                  <span class="truncate font-medium" style="color: var(--text-primary);">
-                    {ep.title}
-                  </span>
-                </div>
-                <span class="shrink-0 font-mono text-[11px]" style="color: var(--text-muted);">
-                  {ep.duration}
-                </span>
-              </a>
-            ))}
-          </div>
-        </section>
-      )
-    }
+        </div>
 
-    <!-- 5. Two-Column Detail Body (8-col Main SEO/GEO Anatomy + 4-col Sticky Download & Meta) -->
-    <div class="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12">
-      <!-- Main Column (lg:col-span-8) -->
-      <article data-pagefind-body class="min-w-0 lg:col-span-8">
-        <!-- SEO/GEO LAYER 1: Answer-First TL;DR Definition Card -->
-        <section
-          class="rounded-2xl border p-5 sm:p-6"
-          style="border-color: var(--border-strong); background: linear-gradient(135deg, var(--accent-brand-soft) 0%, var(--bg-stage) 100%);"
-        >
-          <div
-            class="text-[11px] font-bold uppercase tracking-wider"
-            style="color: var(--accent-brand);"
-          >
+        <!-- SEO/GEO BLOCK 1: Answer-First TL;DR Lead right below H1 -->
+        <section class="mt-8 rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] p-5">
+          <div class="text-[12px] font-semibold uppercase tracking-wide text-[#6B6B6B]">
             {ui.quickVerdictTitle}
           </div>
-          <p class="mt-2 text-[17px] font-medium leading-relaxed sm:text-[18px]" style="color: var(--text-primary);">
+          <p class="font-editorial-serif mt-2 text-[19px] leading-[31px] text-[#242424]">
             {app.tldr}
           </p>
         </section>
 
-        <!-- SEO/GEO LAYER 2: Native Semantic Fact Sheet <table> -->
-        <section class="mt-10">
-          <h2 class="text-[22px] font-bold tracking-[-0.02em]" style="color: var(--text-primary);">
+        <!-- SEO/GEO BLOCK 2: Native Semantic Hairline Fact Sheet Table -->
+        <section class="mt-9">
+          <h2 class="text-[22px] font-bold tracking-[-0.02em] text-[#242424]">
             {ui.factSheetTitle}
           </h2>
-          <div
-            class="mt-3 overflow-x-auto rounded-2xl border"
-            style="border-color: var(--border-subtle); background-color: var(--bg-surface);"
-          >
+          <div class="mt-3 overflow-x-auto">
             <table class="fact-table">
-              <caption class="px-4 pt-3">
+              <caption>
                 {app.name} — {ui.factSheetCaptionSuffix}
               </caption>
               <thead>
                 <tr>
-                  <th scope="col" class="w-44">{ui.colAttribute}</th>
+                  <th scope="col" class="w-40">{ui.colAttribute}</th>
                   <th scope="col">{ui.colValue}</th>
                 </tr>
               </thead>
@@ -358,7 +269,7 @@ const canonicalFullUrl = `${siteConfig.siteUrl}/app/${app.slug}/`;
                 </tr>
                 <tr>
                   <th scope="row">{ui.rowVersion}</th>
-                  <td class="font-mono">v{app.version}</td>
+                  <td class="font-mono">{app.version}</td>
                 </tr>
                 <tr>
                   <th scope="row">{ui.rowSize}</th>
@@ -397,78 +308,93 @@ const canonicalFullUrl = `${siteConfig.siteUrl}/app/${app.slug}/`;
           </div>
         </section>
 
-        <!-- SEO/GEO LAYER 3: Emerald vs Rose 2-Column Decision Boundary -->
+        <!-- SEO/GEO BLOCK 3: Decision Boundary (#F9F9F9 + border-l-2 border-[#242424]) -->
         <section class="mt-10">
-          <h2 class="text-[22px] font-bold tracking-[-0.02em]" style="color: var(--text-primary);">
+          <h2 class="text-[22px] font-bold tracking-[-0.02em] text-[#242424]">
             {ui.decisionTitle}
           </h2>
-          <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-            <!-- Best For (Emerald) -->
-            <div
-              class="rounded-2xl border p-5"
-              style="border-color: rgba(16, 185, 129, 0.35); background-color: var(--accent-emerald-soft);"
-            >
-              <h3 class="flex items-center gap-2 text-[15px] font-bold" style="color: var(--accent-emerald);">
-                <span>✓</span>
-                <span>{ui.bestForTitle}</span>
-              </h3>
-              <ul class="mt-3 list-disc space-y-2 pl-5 text-[14px] leading-relaxed" style="color: var(--text-primary);">
+          <div class="mt-4 space-y-4">
+            <div class="border-l-2 border-[#242424] bg-[#F9F9F9] px-5 py-4">
+              <h3 class="text-[15px] font-bold text-[#242424]">{ui.bestForTitle}</h3>
+              <ul class="mt-2 list-disc space-y-1.5 pl-5 text-[15px] leading-[24px] text-[#242424]">
                 {app.bestFor.map((item) => <li>{item}</li>)}
               </ul>
             </div>
-
-            <!-- Skip If (Rose) -->
-            <div
-              class="rounded-2xl border p-5"
-              style="border-color: rgba(244, 63, 94, 0.35); background-color: var(--accent-rose-soft);"
-            >
-              <h3 class="flex items-center gap-2 text-[15px] font-bold" style="color: var(--accent-rose);">
-                <span>✕</span>
-                <span>{ui.skipIfTitle}</span>
-              </h3>
-              <ul class="mt-3 list-disc space-y-2 pl-5 text-[14px] leading-relaxed" style="color: var(--text-primary);">
+            <div class="border-l-2 border-[#E5E5E5] bg-[#F9F9F9] px-5 py-4">
+              <h3 class="text-[15px] font-bold text-[#6B6B6B]">{ui.skipIfTitle}</h3>
+              <ul class="mt-2 list-disc space-y-1.5 pl-5 text-[15px] leading-[24px] text-[#6B6B6B]">
                 {app.skipIf.map((item) => <li>{item}</li>)}
               </ul>
             </div>
           </div>
         </section>
 
-        <!-- SEO/GEO LAYER 4: Editorial Markdown Review Prose -->
-        <section class="mt-10 border-t pt-8" style="border-color: var(--border-subtle);">
-          <h2 class="text-[22px] font-bold tracking-[-0.02em]" style="color: var(--text-primary);">
-            {ui.editorialReviewTitle}
-          </h2>
-          <p class="editorial-article-prose mt-4 font-medium" style="color: var(--text-primary);">
-            {app.summary}
-          </p>
-          <div class="editorial-article-prose mt-3" set:html={bodyHtml} />
+        <!-- Hands-On Editorial Review Body (19px / 32px Georgia + Noto Serif SC) -->
+        <section class="mt-10 border-t border-[#F2F2F2] pt-8">
+          <p class="editorial-article-prose">{app.summary}</p>
+          <div class="editorial-article-prose mt-4" set:html={bodyHtml} />
         </section>
 
-        <!-- Embedded Video Facade -->
+        <!-- SEO/GEO BLOCK 4: Video Facade + Clickable HowTo Chapters -->
         {app.video && <VideoFacade video={app.video} appSlug={app.slug} />}
 
-        <!-- SEO/GEO LAYER 5: Horizontal Alternatives Comparison Matrix <table> -->
+        <!-- Linked Multi-Episode Tutorial Series Banner (Paper Editorial Framing) -->
+        {
+          primarySeries && (
+            <section
+              class="mt-10 rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] p-6"
+              data-pagefind-ignore
+            >
+              <div class="flex flex-wrap items-center gap-2 text-[12px] text-[#6B6B6B]">
+                <span class="rounded-full bg-white px-2.5 py-0.5 font-medium text-[#242424] ring-1 ring-[#E5E5E5]">
+                  {isCn ? `配套系列视频课 · 全 ${primarySeries.episodes.length} 集` : `Paired Video Course · ${primarySeries.episodes.length} Episodes`}
+                </span>
+                <span>{primarySeries.instructor}</span>
+              </div>
+              <h2 class="mt-3 text-[19px] font-bold leading-snug text-[#242424]">
+                <a href={`/tutorials/${primarySeries.slug}/`} class="hover:underline">
+                  {primarySeries.title}
+                </a>
+              </h2>
+              <p class="mt-1.5 text-[14px] leading-[22px] text-[#6B6B6B]">
+                {primarySeries.summary}
+              </p>
+              <div class="mt-4 flex flex-wrap items-center gap-3">
+                <a
+                  href={`/tutorials/${primarySeries.slug}/${primarySeries.episodes[0].slug}/`}
+                  class="inline-flex items-center rounded-full bg-[#242424] px-4 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-[#191919]"
+                >
+                  {isCn ? '▶ 从第 01 集开始观看' : '▶ Start Episode 01'}
+                </a>
+                <a
+                  href={`/tutorials/${primarySeries.slug}/`}
+                  class="inline-flex items-center rounded-full border border-[#242424] bg-white px-4 py-1.5 text-[13px] font-medium text-[#242424] transition-colors hover:bg-[#242424] hover:text-white"
+                >
+                  {isCn ? '查看完整目录' : 'View Full Syllabus'}
+                </a>
+              </div>
+            </section>
+          )
+        }
+
+        <!-- SEO/GEO BLOCK 5: Horizontal Comparison Matrix Table -->
         {
           comparisonPeers.length > 1 && (
-            <section class="mt-10 border-t pt-8" style="border-color: var(--border-subtle);">
+            <section class="mt-10 border-t border-[#F2F2F2] pt-8">
               <div class="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 class="text-[22px] font-bold tracking-[-0.02em]" style="color: var(--text-primary);">
+                <h2 class="text-[22px] font-bold tracking-[-0.02em] text-[#242424]">
                   {app.name} {ui.comparisonTitleSuffix}
                 </h2>
                 <a
                   href={`/alternatives/${app.slug}/`}
-                  class="text-[13px] font-semibold no-underline hover:underline"
-                  style="color: var(--accent-brand);"
+                  class="text-[13px] font-medium text-[#6B6B6B] hover:text-[#242424] hover:underline"
                 >
                   {ui.comparisonViewAllAlternatives}
                 </a>
               </div>
-              <div
-                class="mt-4 overflow-x-auto rounded-2xl border"
-                style="border-color: var(--border-subtle); background-color: var(--bg-surface);"
-              >
+              <div class="mt-3 overflow-x-auto">
                 <table class="fact-table">
-                  <caption class="px-4 pt-3">
+                  <caption>
                     {app.name} — {ui.comparisonCaptionSuffix}
                   </caption>
                   <thead>
@@ -485,23 +411,19 @@ const canonicalFullUrl = `${siteConfig.siteUrl}/app/${app.slug}/`;
                     {comparisonPeers.map((peer) => {
                       const isCurrent = peer.slug === app.slug;
                       return (
-                        <tr style={isCurrent ? 'background-color: var(--accent-brand-soft);' : ''}>
+                        <tr class={isCurrent ? 'bg-[#F9F9F9]' : ''}>
                           <th scope="row" class="whitespace-nowrap">
                             {isCurrent ? (
                               <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
                                 <span>{peer.name}</span>
-                                <span
-                                  class="rounded-full px-2 py-0.5 text-[10px] font-bold text-white whitespace-nowrap"
-                                  style="background: var(--accent-brand);"
-                                >
+                                <span class="rounded-full bg-[#242424] px-2 py-0.5 text-[10px] font-medium text-white whitespace-nowrap">
                                   {ui.alternativesCurrentBadge}
                                 </span>
                               </span>
                             ) : (
                               <a
                                 href={`/app/${peer.slug}/`}
-                                class="whitespace-nowrap no-underline hover:underline"
-                                style="color: var(--text-primary);"
+                                class="whitespace-nowrap text-[#242424] underline decoration-[#E5E5E5] underline-offset-4 hover:decoration-[#242424]"
                               >
                                 {peer.name}
                               </a>
@@ -522,165 +444,96 @@ const canonicalFullUrl = `${siteConfig.siteUrl}/app/${app.slug}/`;
           )
         }
 
-        <!-- SEO/GEO LAYER 6: FAQ Accordion/Cards -->
-        <section id="faq" class="mt-10 border-t pt-8" style="border-color: var(--border-subtle);">
-          <h2 class="text-[22px] font-bold tracking-[-0.02em]" style="color: var(--text-primary);">
+        <!-- SEO/GEO BLOCK 6: Natural-Language FAQ + Bottom DownloadCard + Version Changelog -->
+        <section id="faq" class="mt-10 border-t border-[#F2F2F2] pt-8">
+          <h2 class="text-[22px] font-bold tracking-[-0.02em] text-[#242424]">
             {ui.faqSectionTitle}
           </h2>
-          <div class="mt-4 space-y-3">
+          <div class="mt-5 divide-y divide-[#F2F2F2]">
             {
               app.faqs.map((faq) => (
-                <details
-                  open
-                  class="surface-stage rounded-2xl p-5"
-                >
-                  <summary
-                    class="cursor-pointer list-none text-[16px] font-bold leading-snug"
-                    style="color: var(--text-primary);"
-                  >
+                <div class="py-5 first:pt-1">
+                  <h3 class="text-[17px] font-bold leading-[24px] text-[#242424]">
                     {faq.question}
-                  </summary>
-                  <p class="mt-2.5 text-[14px] leading-relaxed" style="color: var(--text-secondary);">
+                  </h3>
+                  <p class="font-editorial-serif mt-2 text-[17px] leading-[28px] text-[#6B6B6B]">
                     {faq.answer}
                   </p>
-                </details>
+                </div>
               ))
             }
           </div>
         </section>
 
+        <DownloadCard app={app} />
+
         {
-          isCn && (
+          app.changelog.length > 0 && (
+            <section class="mt-10 border-t border-[#F2F2F2] pt-8">
+              <h2 class="text-[20px] font-bold text-[#242424]">{ui.changelogTitle}</h2>
+              <ol class="mt-4 space-y-4">
+                {app.changelog.map((rel) => (
+                  <li class="border-l-2 border-[#E5E5E5] pl-4">
+                    <div class="flex items-center gap-2 text-[14px] font-bold text-[#242424]">
+                      <span class="font-mono">v{rel.version}</span>
+                      <span class="font-normal text-[#6B6B6B]">{rel.date}</span>
+                    </div>
+                    <ul class="mt-1 list-disc space-y-1 pl-4 text-[14px] text-[#6B6B6B]">
+                      {rel.highlights.map((h) => <li>{h}</li>)}
+                    </ul>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )
+        }
+
+        <!-- Bottom Hairline Action Strip -->
+        <div
+          class="mt-10 flex flex-wrap items-center justify-between gap-3 border-y border-[#F2F2F2] py-3 text-[13px] text-[#6B6B6B]"
+          data-pagefind-ignore
+        >
+          <div class="flex items-center gap-5">
+            <span class="inline-flex items-center gap-1.5 text-[#242424]">
+              <SparkleIcon variant="sparkle" size={14} />
+              <span>{app.recommendCount ?? 128}</span>
+              <span class="text-[#6B6B6B]">{ui.actionRecommendLabel}</span>
+            </span>
+            <a href="#download" class="font-medium text-[#242424] hover:underline">
+              {ui.downloadPrimaryCta}
+            </a>
+          </div>
+
+          <div class="flex items-center gap-4">
+            <button
+              type="button"
+              data-copy-page-url={canonicalFullUrl}
+              data-copy-label={ui.actionCopyLinkLabel}
+              data-copied-label={ui.actionCopiedLabel}
+              class="cursor-pointer hover:text-[#242424]"
+            >
+              {ui.actionCopyLinkLabel}
+            </button>
+            <a
+              href={markdownTwinHref}
+              class="rounded-full bg-[#F9F9F9] px-2.5 py-0.5 font-mono text-[12px] text-[#242424] ring-1 ring-[#F2F2F2] hover:bg-[#F2F2F2]"
+            >
+              {ui.markdownTwinLabel}
+            </a>
+          </div>
+        </div>
+
+        {
+          SITE_TARGET === 'cn' && (
             <ArtalkComments pageKey={`/app/${app.slug}/`} pageTitle={app.name} />
           )
         }
       </article>
-
-      <!-- Sticky Right Sidebar (lg:col-span-4) -->
-      <aside class="lg:col-span-4" data-pagefind-ignore>
-        <div class="sticky top-20 space-y-6">
-          <!-- Multi-Channel Download Card -->
-          <DownloadCard app={app} compact />
-
-          <!-- Official Verification & Submitter Badge -->
-          <div class="surface-stage rounded-2xl p-5">
-            <div class="flex items-center gap-2.5">
-              <span
-                class="flex h-9 w-9 items-center justify-center rounded-xl text-[16px]"
-                style="background: var(--accent-emerald-soft); color: var(--accent-emerald);"
-              >
-                🛡️
-              </span>
-              <div>
-                <div class="text-[14px] font-bold" style="color: var(--text-primary);">
-                  {isCn ? '官方核验收录' : 'Editorially Verified'}
-                </div>
-                <div class="text-[12px]" style="color: var(--text-muted);">
-                  {app.reviewAuthor} · {app.verifiedDate}
-                </div>
-              </div>
-            </div>
-            <div class="mt-4 flex flex-wrap gap-2">
-              <a
-                href={app.officialUrl}
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-                class="surface-pill inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[12px] font-medium no-underline"
-              >
-                <span>{ui.bioOfficialSite}</span>
-              </a>
-              {app.githubUrl && (
-                <a
-                  href={app.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                  class="surface-pill inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[12px] font-medium no-underline"
-                >
-                  <span>GitHub ↗</span>
-                </a>
-              )}
-              <button
-                type="button"
-                data-copy-page-url={canonicalFullUrl}
-                data-copy-label={ui.actionCopyLinkLabel}
-                data-copied-label={ui.actionCopiedLabel}
-                class="surface-pill inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-[12px] font-medium"
-              >
-                {ui.actionCopyLinkLabel}
-              </button>
-            </div>
-          </div>
-
-          <!-- Version Changelog Timeline -->
-          {
-            app.changelog.length > 0 && (
-              <div class="surface-stage rounded-2xl p-5">
-                <h2 class="text-[16px] font-bold" style="color: var(--text-primary);">
-                  {ui.changelogTitle}
-                </h2>
-                <ol class="mt-4 space-y-4">
-                  {app.changelog.map((rel) => (
-                    <li class="border-l-2 pl-3.5" style="border-color: var(--accent-brand);">
-                      <div class="flex items-center gap-2 text-[13px] font-bold" style="color: var(--text-primary);">
-                        <span class="font-mono">v{rel.version}</span>
-                        <span class="font-normal text-[12px]" style="color: var(--text-muted);">
-                          {rel.date}
-                        </span>
-                      </div>
-                      <ul class="mt-1 list-disc space-y-1 pl-4 text-[12px]" style="color: var(--text-secondary);">
-                        {rel.highlights.map((h) => <li>{h}</li>)}
-                      </ul>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            )
-          }
-
-          <!-- Related Apps -->
-          {
-            relatedApps.length > 0 && (
-              <div class="surface-stage rounded-2xl p-5">
-                <h2 class="text-[16px] font-bold" style="color: var(--text-primary);">
-                  {isCn ? '同类热门平替推荐' : 'Related Alternatives'}
-                </h2>
-                <div class="mt-3 space-y-2.5">
-                  {relatedApps.map((rel) => (
-                    <a
-                      href={`/app/${rel.slug}/`}
-                      class="surface-card flex items-center gap-3 rounded-xl p-2.5 no-underline transition-colors hover:border-indigo-400/40"
-                    >
-                      <span
-                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold text-white"
-                        style={`background: linear-gradient(135deg, ${rel.accentColor}, #111827);`}
-                      >
-                        {rel.iconBadge}
-                      </span>
-                      <div class="min-w-0 flex-1">
-                        <div class="truncate text-[13px] font-bold" style="color: var(--text-primary);">
-                          {rel.name}
-                        </div>
-                        <div class="truncate text-[11px]" style="color: var(--text-secondary);">
-                          {rel.subtitle}
-                        </div>
-                      </div>
-                      <span class="font-mono text-[11px]" style="color: var(--text-muted);">
-                        ★ {rel.rating.toFixed(1)}
-                      </span>
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )
-          }
-        </div>
-      </aside>
     </div>
   </div>
 
   <script is:inline>
     (() => {
-      // Copy page URL
       document.querySelectorAll('[data-copy-page-url]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           const url = btn.dataset.copyPageUrl;
@@ -692,87 +545,11 @@ const canonicalFullUrl = `${siteConfig.siteUrl}/app/${app.slug}/`;
             setTimeout(() => {
               btn.textContent = original;
             }, 1500);
-          } catch {}
+          } catch {
+            // Clipboard unavailable
+          }
         });
       });
-
-      // Interactive "🔥 我也在用" button
-      const upvoteBtn = document.querySelector('[data-upvote-app]');
-      if (upvoteBtn) {
-        const slug = upvoteBtn.dataset.upvoteApp;
-        const base = Number(upvoteBtn.dataset.baseCount || '0');
-        const countEl = upvoteBtn.querySelector('[data-upvote-count]');
-        const storageKey = 'app_picks_upvoted_apps';
-
-        function getUpvoted() {
-          try {
-            return JSON.parse(localStorage.getItem(storageKey) || '[]');
-          } catch {
-            return [];
-          }
-        }
-        function renderUpvote() {
-          const list = getUpvoted();
-          const active = list.includes(slug);
-          if (countEl) countEl.textContent = String(active ? base + 1 : base);
-          upvoteBtn.style.borderColor = active ? '#F59E0B' : '';
-          upvoteBtn.style.backgroundColor = active ? 'rgba(245, 158, 11, 0.16)' : '';
-        }
-        upvoteBtn.addEventListener('click', () => {
-          const list = getUpvoted();
-          const next = list.includes(slug) ? list.filter((s) => s !== slug) : [...list, slug];
-          try {
-            localStorage.setItem(storageKey, JSON.stringify(next));
-          } catch {}
-          renderUpvote();
-        });
-        renderUpvote();
-      }
-
-      // Interactive "收藏" Bookmark button (prompts WeChat Login if logged out)
-      const bmBtn = document.querySelector('[data-bookmark-app]');
-      if (bmBtn) {
-        const slug = bmBtn.dataset.bookmarkApp;
-        const iconEl = bmBtn.querySelector('[data-bookmark-icon]');
-        const textEl = bmBtn.querySelector('[data-bookmark-text]');
-        const bmKey = 'app_picks_bookmarks';
-
-        function readBookmarks() {
-          try {
-            return JSON.parse(localStorage.getItem(bmKey) || '[]');
-          } catch {
-            return [];
-          }
-        }
-        function isLoggedIn() {
-          try {
-            const u = JSON.parse(localStorage.getItem('app_picks_wechat_user') || 'null');
-            return Boolean(u && u.openId);
-          } catch {
-            return false;
-          }
-        }
-        function renderBookmark() {
-          const list = readBookmarks();
-          const saved = list.includes(slug);
-          if (iconEl) iconEl.textContent = saved ? '★' : '☆';
-          if (textEl) textEl.textContent = saved ? (document.documentElement.lang.startsWith('zh') ? '已收藏' : 'Saved') : (document.documentElement.lang.startsWith('zh') ? '收藏' : 'Save');
-          bmBtn.style.borderColor = saved ? 'var(--accent-brand)' : '';
-        }
-        bmBtn.addEventListener('click', () => {
-          if (!isLoggedIn()) {
-            window.dispatchEvent(new CustomEvent('app-picks:open-wechat-auth'));
-            return;
-          }
-          const list = readBookmarks();
-          const next = list.includes(slug) ? list.filter((s) => s !== slug) : [...list, slug];
-          try {
-            localStorage.setItem(bmKey, JSON.stringify(next));
-          } catch {}
-          renderBookmark();
-        });
-        renderBookmark();
-      }
     })();
   </script>
 </BaseLayout>

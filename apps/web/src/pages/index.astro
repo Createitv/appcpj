@@ -1,64 +1,25 @@
 ---
-import type { PlatformOS } from '@app-picks/shared';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import AppCard from '../components/AppCard.astro';
-import AppWindowPreview from '../components/AppWindowPreview.astro';
-import PlatformIcon from '../components/PlatformIcon.astro';
+import TopicPillCarousel from '../components/TopicPillCarousel.astro';
+import EditorialSidebar from '../components/EditorialSidebar.astro';
+import SparkleIcon from '../components/SparkleIcon.astro';
 import { SITE_TARGET, formatOsLabel, siteConfig, ui } from '../config/sites.js';
 import { getDataset } from '../lib/cms.js';
 import { buildListPageGraph } from '../lib/jsonld.js';
 
-const isCn = SITE_TARGET === 'cn';
-const { apps, categories, tutorialSeries } = await getDataset();
+const { apps, categories, topics, tutorialSeries } = await getDataset();
 const categoriesBySlug = new Map(categories.map((c) => [c.slug, c]));
 
 const sortedLatest = [...apps].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-const spotlightApp =
-  apps.find((a) => a.slug === 'localsend') ??
-  apps.find((a) => a.featured) ??
-  sortedLatest[0];
-const featuredSeries = tutorialSeries[0];
-
-// Build set of app slugs that belong to any tutorial series
-const appSlugsWithSeries = new Set<string>();
-for (const s of tutorialSeries) {
-  for (const slug of s.relatedAppSlugs) appSlugsWithSeries.add(slug);
-}
-
-const orderedPlatforms: PlatformOS[] = ['windows', 'macos', 'ios', 'android', 'linux'];
-const platformCounts: Array<{ os: PlatformOS; count: number }> = orderedPlatforms.map((os) => ({
-  os,
-  count: apps.filter((a) => a.platforms.includes(os)).length,
-}));
-
-const categoryCounts = categories.map((cat) => ({
-  category: cat,
-  count: apps.filter((a) => a.categorySlug === cat.slug).length,
-}));
-
-const attributeFilters = isCn
-  ? [
-      { key: 'open-source', label: '100% 开源免费', badge: `${apps.filter((a) => a.openSource).length}` },
-      { key: 'paid', label: '良心买断制', badge: `${apps.filter((a) => a.pricing === 'paid').length}` },
-      { key: 'ad-free', label: '零广告纯净', badge: `${apps.filter((a) => a.adFree).length}` },
-      {
-        key: 'video',
-        label: '附实操视频',
-        badge: `${apps.filter((a) => Boolean(a.video) || appSlugsWithSeries.has(a.slug)).length}`,
-      },
-      { key: 'top-rated', label: '高分必装 (4.8+)', badge: `${apps.filter((a) => a.rating >= 4.8).length}` },
-    ]
-  : [
-      { key: 'open-source', label: '100% Open Source', badge: `${apps.filter((a) => a.openSource).length}` },
-      { key: 'paid', label: 'Indie Paid / Buy-Once', badge: `${apps.filter((a) => a.pricing === 'paid').length}` },
-      { key: 'ad-free', label: 'Zero Ads Verified', badge: `${apps.filter((a) => a.adFree).length}` },
-      {
-        key: 'video',
-        label: 'With Video Guide',
-        badge: `${apps.filter((a) => Boolean(a.video) || appSlugsWithSeries.has(a.slug)).length}`,
-      },
-      { key: 'top-rated', label: 'Top Rated (4.8+)', badge: `${apps.filter((a) => a.rating >= 4.8).length}` },
-    ];
+const featuredApps = [...apps]
+  .filter((a) => a.featured)
+  .sort((a, b) => (b.recommendCount ?? 0) - (a.recommendCount ?? 0));
+const digestLeadApp = featuredApps[0] ?? sortedLatest[0];
+const digestSecondaryApp = featuredApps[1] ?? sortedLatest[1];
+const digestHighlights = [digestLeadApp, digestSecondaryApp].filter(
+  (item): item is NonNullable<typeof item> => Boolean(item),
+);
 
 const jsonLd = buildListPageGraph(
   `${siteConfig.siteUrl}/`,
@@ -68,6 +29,11 @@ const jsonLd = buildListPageGraph(
   sortedLatest,
   siteConfig,
 );
+
+const digestParagraph =
+  SITE_TARGET === 'cn'
+    ? '每一款软件在进入软件测评君清单之前，都会在真机多系统环境下完成纯净度核验与核心场景实测。本周我们重点更新了覆盖 iOS、Windows、macOS、Android 与 Linux 五大平台的开源与独立工具库，并全部提供结构化参数表、系列视频教程与无广告官方下载渠道。'
+    : 'Every review in App Picks is hands-on tested on real hardware across iOS, Windows, macOS, Android, and Linux. This week we expanded our verified directory with fast, ad-free open-source utilities paired with structured specs, CLI install commands, and multi-episode video walkthroughs.';
 ---
 
 <BaseLayout
@@ -75,587 +41,138 @@ const jsonLd = buildListPageGraph(
   description={siteConfig.description}
   canonicalPath="/"
   jsonLd={jsonLd}
+  hideFooter
 >
-  <div class="mx-auto max-w-[1720px] px-4 pb-16 pt-6 sm:px-8 lg:px-12">
-    <h1 class="sr-only">{siteConfig.siteName} — {siteConfig.siteTagline}</h1>
+  <div class="mx-auto flex max-w-[1336px] justify-center">
+    <!-- Left Main Column (flex-1, max-w-[728px] inner, vertical hairline divider on lg:) -->
+    <div class="min-w-0 flex-1 border-[#F2F2F2] px-4 pb-16 pt-6 sm:px-6 lg:border-r lg:pr-12">
+      <div class="mx-auto max-w-[728px]">
+        <!-- 1. Top Horizontal Pill Carousel -->
+        <TopicPillCarousel activePath="/" categories={categories} />
 
-    <!-- 1. Top Featured Bento Stage (2-Card Asymmetric Hero) -->
-    <section class="grid grid-cols-1 gap-5 lg:grid-cols-12" aria-label={isCn ? '精选焦点舞台' : 'Featured Spotlight'}>
-      <!-- Left (lg:col-span-8): Featured Flagship Software Spotlight -->
-      {
-        spotlightApp && (
-          <div
-            class="surface-stage relative overflow-hidden rounded-3xl p-6 sm:p-8 lg:col-span-8"
-            style={`background: radial-gradient(circle at 88% 18%, ${spotlightApp.accentColor}2A 0%, transparent 52%), var(--bg-stage);`}
-          >
-            <div class="grid h-full grid-cols-1 items-center gap-6 md:grid-cols-12">
-              <div class="flex flex-col justify-between md:col-span-6">
-                <div>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span
-                      class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider"
-                      style="background: var(--accent-brand-soft); color: var(--accent-brand);"
-                    >
-                      <span>★</span>
-                      <span>{isCn ? '本周旗舰严选' : 'Flagship Spotlight'}</span>
-                    </span>
-                    <span
-                      class="rounded-full px-2.5 py-1 font-mono text-[11px]"
-                      style="background: var(--bg-pill); color: var(--text-secondary);"
-                    >
-                      v{spotlightApp.version} · {spotlightApp.license}
-                    </span>
-                  </div>
-
-                  <div class="mt-4 flex items-center gap-3">
-                    <span
-                      class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-[16px] font-extrabold text-white shadow-lg"
-                      style={`background: linear-gradient(135deg, ${spotlightApp.accentColor}, #111827);`}
-                    >
-                      {spotlightApp.iconBadge}
-                    </span>
-                    <div>
-                      <h2
-                        class="text-[26px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[32px]"
-                        style="color: var(--text-primary);"
-                      >
-                        {spotlightApp.name}
-                      </h2>
-                      <div class="mt-0.5 flex flex-wrap items-center gap-2 text-[12px]" style="color: var(--text-muted);">
-                        {spotlightApp.platforms.map((os) => (
-                          <span class="inline-flex items-center gap-1">
-                            <PlatformIcon os={os} size={12} />
-                            <span>{formatOsLabel(os)}</span>
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  <p
-                    class="mt-4 text-[15px] leading-relaxed sm:text-[16px]"
-                    style="color: var(--text-secondary);"
-                  >
-                    {spotlightApp.subtitle} — {spotlightApp.tldr}
-                  </p>
-                </div>
-
-                <div class="mt-6 flex flex-wrap items-center gap-3">
-                  <a
-                    href={`/app/${spotlightApp.slug}/`}
-                    class="btn-primary inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[14px] font-semibold no-underline shadow-md"
-                  >
-                    <span>{isCn ? '查看深度实测 →' : 'Read Full Review →'}</span>
-                  </a>
-                  {spotlightApp.video && (
-                    <a
-                      href={`/app/${spotlightApp.slug}/#video-tutorial`}
-                      class="surface-pill inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[14px] font-semibold no-underline"
-                      style="color: var(--text-primary);"
-                    >
-                      <span aria-hidden="true">▶</span>
-                      <span>{isCn ? '观看实操演示' : 'Watch Walkthrough'}</span>
-                    </a>
-                  )}
-                </div>
-              </div>
-
-              <!-- Realistic Desktop Window Showcase -->
-              <a
-                href={`/app/${spotlightApp.slug}/`}
-                class="block md:col-span-6 aspect-[16/10] w-full overflow-hidden rounded-2xl shadow-2xl ring-1 ring-white/15 transition-transform duration-300 hover:scale-[1.015]"
-              >
-                <AppWindowPreview app={spotlightApp} variant="hero" screenIndex={0} />
-              </a>
-            </div>
-          </div>
-        )
-      }
-
-      <!-- Right (lg:col-span-4): Featured Multi-Episode Video Course Spotlight -->
-      {
-        featuredSeries && (
-          <div
-            class="surface-stage relative flex flex-col justify-between overflow-hidden rounded-3xl p-6 lg:col-span-4"
-            style={`background: radial-gradient(circle at 90% 10%, ${featuredSeries.accentColor}30 0%, transparent 58%), var(--bg-stage);`}
-          >
-            <div>
-              <div class="flex items-center justify-between gap-2">
-                <span
-                  class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold"
-                  style="background: rgba(124, 58, 237, 0.2); color: #A78BFA;"
-                >
-                  <span>📺</span>
-                  <span>
-                    {isCn
-                      ? `热门连载 · 全 ${featuredSeries.episodes.length} 集`
-                      : `Featured Series · ${featuredSeries.episodes.length} Episodes`}
-                  </span>
-                </span>
-                <a
-                  href="/tutorials/"
-                  class="text-[12px] font-medium no-underline hover:underline"
-                  style="color: var(--text-muted);"
-                >
-                  {isCn ? '全部课程 →' : 'All courses →'}
-                </a>
-              </div>
-
-              <h2
-                class="mt-3.5 text-[20px] font-extrabold leading-snug tracking-[-0.02em]"
-                style="color: var(--text-primary);"
-              >
-                <a href={`/tutorials/${featuredSeries.slug}/`} class="no-underline hover:underline" style="color: inherit;">
-                  {isCn ? `《${featuredSeries.title}》` : featuredSeries.title}
-                </a>
-              </h2>
-              <p class="mt-1.5 line-clamp-2 text-[13px]" style="color: var(--text-secondary);">
-                {featuredSeries.subtitle}
-              </p>
-
-              <!-- Episode Preview List -->
-              <ol class="mt-4 space-y-2">
-                {featuredSeries.episodes.slice(0, 3).map((ep) => (
-                  <li>
-                    <a
-                      href={`/tutorials/${featuredSeries.slug}/${ep.slug}/`}
-                      class="surface-card flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-[12px] no-underline transition-colors hover:border-indigo-400/40"
-                    >
-                      <div class="flex min-w-0 items-center gap-2">
-                        <span
-                          class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-bold text-white"
-                          style={`background:${featuredSeries.accentColor};`}
-                        >
-                          {String(ep.episodeNumber).padStart(2, '0')}
-                        </span>
-                        <span class="truncate font-medium" style="color: var(--text-primary);">
-                          {ep.title.replace(/^第 \d+ 集：/, '').replace(/^Episode \d+:\s*/, '')}
-                        </span>
-                      </div>
-                      <span class="shrink-0 font-mono text-[11px]" style="color: var(--text-muted);">
-                        {ep.duration}
-                      </span>
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </div>
-
-            <div class="mt-5">
-              <a
-                href={`/tutorials/${featuredSeries.slug}/${featuredSeries.episodes[0].slug}/`}
-                class="flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-[13px] font-semibold text-white no-underline shadow-md transition-opacity hover:opacity-95"
-                style={`background: linear-gradient(135deg, ${featuredSeries.accentColor}, #4F46E5);`}
-              >
-                <span>{isCn ? '立即追剧第 1 集 →' : 'Start Episode 1 →'}</span>
-              </a>
-            </div>
-          </div>
-        )
-      }
-    </section>
-
-    <!-- 2. Mobbin-Style 4-Column Structured Taxonomy Directory -->
-    <section
-      class="mt-8 grid grid-cols-2 gap-6 border-y py-6 md:grid-cols-4 md:gap-8"
-      style="border-color: var(--border-subtle);"
-      aria-label={isCn ? '分类目录导航' : 'Structured Directory'}
-      data-pagefind-ignore
-    >
-      <!-- Col 1: Platforms -->
-      <div>
-        <h2
-          class="text-[11px] font-bold uppercase tracking-wider"
-          style="color: var(--text-muted);"
-        >
-          {isCn ? '设备平台 Platforms' : 'Platforms'}
-        </h2>
-        <ul class="mt-3 space-y-1.5 text-[13px]">
-          {
-            platformCounts.map(({ os, count }) => (
-              <li>
-                <a
-                  href={`/${os}/`}
-                  class="flex items-center justify-between rounded-lg px-2 py-1 no-underline transition-colors hover:bg-white/5"
-                  style="color: var(--text-secondary);"
-                >
-                  <span class="inline-flex items-center gap-2 font-medium" style="color: var(--text-primary);">
-                    <PlatformIcon os={os} size={13} />
-                    <span>{formatOsLabel(os)}</span>
-                  </span>
-                  <span class="font-mono text-[12px]" style="color: var(--text-muted);">
-                    {count}
-                  </span>
-                </a>
-              </li>
-            ))
-          }
-        </ul>
-      </div>
-
-      <!-- Col 2: Categories -->
-      <div>
-        <h2
-          class="text-[11px] font-bold uppercase tracking-wider"
-          style="color: var(--text-muted);"
-        >
-          {isCn ? '专业场景 Categories' : 'Categories'}
-        </h2>
-        <ul class="mt-3 space-y-1.5 text-[13px]">
-          {
-            categoryCounts.map(({ category, count }) => (
-              <li>
-                <button
-                  type="button"
-                  data-filter-category={category.slug}
-                  class="flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-left transition-colors hover:bg-white/5"
-                  style="color: var(--text-primary);"
-                >
-                  <span class="truncate font-medium">{category.name}</span>
-                  <span class="font-mono text-[12px]" style="color: var(--text-muted);">
-                    {count}
-                  </span>
-                </button>
-              </li>
-            ))
-          }
-        </ul>
-      </div>
-
-      <!-- Col 3: Attributes -->
-      <div>
-        <h2
-          class="text-[11px] font-bold uppercase tracking-wider"
-          style="color: var(--text-muted);"
-        >
-          {isCn ? '筛选属性 Attributes' : 'Attributes'}
-        </h2>
-        <ul class="mt-3 space-y-1.5 text-[13px]">
-          {
-            attributeFilters.map((attr) => (
-              <li>
-                <button
-                  type="button"
-                  data-filter-attr={attr.key}
-                  class="flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-left transition-colors hover:bg-white/5"
-                  style="color: var(--text-primary);"
-                >
-                  <span class="truncate font-medium">{attr.label}</span>
-                  <span class="font-mono text-[12px]" style="color: var(--text-muted);">
-                    {attr.badge}
-                  </span>
-                </button>
-              </li>
-            ))
-          }
-        </ul>
-      </div>
-
-      <!-- Col 4: Video Tutorial Series -->
-      <div>
-        <h2
-          class="text-[11px] font-bold uppercase tracking-wider"
-          style="color: var(--text-muted);"
-        >
-          {isCn ? '连载视频课 Series' : 'Video Courses'}
-        </h2>
-        <ul class="mt-3 space-y-1.5 text-[13px]">
-          {
-            tutorialSeries.map((s) => (
-              <li>
-                <a
-                  href={`/tutorials/${s.slug}/`}
-                  class="flex items-center justify-between gap-2 rounded-lg px-2 py-1 no-underline transition-colors hover:bg-white/5"
-                  style="color: var(--text-primary);"
-                >
-                  <span class="truncate font-medium">{s.title}</span>
-                  <span
-                    class="shrink-0 rounded-full px-1.5 py-0.5 font-mono text-[10px]"
-                    style="background: var(--accent-brand-soft); color: var(--accent-brand);"
-                  >
-                    {s.episodes.length}{isCn ? '集' : 'ep'}
-                  </span>
-                </a>
-              </li>
-            ))
-          }
-        </ul>
-      </div>
-    </section>
-
-    <!-- 3. Single Unified Filter & Sort Toolbar (Zero Duplicate Stacked Category Bars!) -->
-    <section
-      id="showcase-toolbar"
-      class="mt-7 flex flex-wrap items-center justify-between gap-4"
-      data-pagefind-ignore
-    >
-      <div class="flex flex-wrap items-center gap-3">
-        <!-- Segmented OS Switcher (Instant JS Filter + Real Crawlable SEO <a> Links) -->
+        <!-- 2. Medium Sticky Underline Feed Tab Bar -->
         <div
-          class="no-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full border p-1"
-          style="background-color: var(--bg-stage); border-color: var(--border-subtle);"
-          role="tablist"
-          aria-label={isCn ? '按操作系统筛选' : 'Filter by OS'}
+          class="no-scrollbar mt-4 flex items-center gap-7 overflow-x-auto border-b border-[#F2F2F2] text-[14px]"
+          data-pagefind-ignore
         >
           <a
-            href="/"
-            data-os-filter="all"
-            class="btn-primary shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-semibold no-underline"
+            href="#feed-stream"
+            class="shrink-0 border-b border-[#242424] pb-3.5 font-medium text-[#242424]"
           >
-            {isCn ? '全部' : 'All'}
+            {ui.tabForYou}
           </a>
-          {
-            orderedPlatforms.map((os) => (
-              <a
-                href={`/${os}/`}
-                data-os-filter={os}
-                class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium no-underline transition-colors"
-                style="color: var(--text-secondary);"
-              >
-                <PlatformIcon os={os} size={13} />
-                <span>{formatOsLabel(os)}</span>
-              </a>
-            ))
-          }
+          <a
+            href="#latest-stream"
+            class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]"
+          >
+            {ui.tabLatest}
+          </a>
+          <a href="/ios/" class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]">
+            iOS
+          </a>
+          <a href="/windows/" class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]">
+            Windows
+          </a>
+          <a href="/macos/" class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]">
+            macOS
+          </a>
+          <a href="/android/" class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]">
+            Android
+          </a>
+          <a href="/linux/" class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]">
+            Linux
+          </a>
+          <a href="/tutorials/" class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]">
+            {SITE_TARGET === 'cn' ? '系列教程' : 'Courses'}
+          </a>
+          <a href="/videos/" class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]">
+            {ui.tabVideos}
+          </a>
         </div>
 
-        <!-- Sort & Video Toggle Tabs -->
-        <div class="flex items-center gap-1.5">
-          <button
-            type="button"
-            data-sort-mode="latest"
-            class="btn-primary cursor-pointer rounded-full px-3 py-1.5 text-[12px] font-semibold"
-          >
-            {isCn ? '最新更新' : 'Latest'}
-          </button>
-          <button
-            type="button"
-            data-sort-mode="popular"
-            class="surface-pill cursor-pointer rounded-full px-3 py-1.5 text-[12px] font-medium"
-          >
-            {isCn ? '最多人用' : 'Most Popular'}
-          </button>
-          <button
-            type="button"
-            data-sort-mode="video"
-            class="surface-pill cursor-pointer rounded-full px-3 py-1.5 text-[12px] font-medium"
-          >
-            {isCn ? '仅看含视频' : 'Video Only'}
-          </button>
-        </div>
-
-        <!-- Active Extra Filter Pill (Category / Attribute) -->
-        <button
-          type="button"
-          id="active-filter-reset"
-          class="hidden cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold text-white"
-          style="background: var(--accent-brand);"
-        >
-          <span id="active-filter-label"></span>
-          <span aria-hidden="true">×</span>
-        </button>
-      </div>
-
-      <!-- Live Count Badge -->
-      <div class="text-[13px] font-medium" style="color: var(--text-secondary);">
+        <!-- 3. Editorial Featured Digest (Exact Medium Serif Digest + Indented Highlight) -->
         {
-          isCn ? (
-            <span>
-              共展示 <strong id="visible-app-count" style="color: var(--text-primary);">{sortedLatest.length}</strong> 款实测软件
-            </span>
-          ) : (
-            <span>
-              Showing <strong id="visible-app-count" style="color: var(--text-primary);">{sortedLatest.length}</strong> verified apps
-            </span>
+          digestLeadApp && (
+            <section id="feed-stream" class="border-b border-[#F2F2F2] py-8">
+              <h1 class="sr-only">{siteConfig.siteName} — {siteConfig.siteTagline}</h1>
+              <div class="mb-3 flex items-center gap-2 text-[13px] font-semibold uppercase tracking-wide text-[#6B6B6B]">
+                <SparkleIcon variant="sparkle" size={14} />
+                <span>{ui.curatedDigestHeading}</span>
+              </div>
+
+              <p class="editorial-digest-prose">{digestParagraph}</p>
+
+              <div class="mt-5 space-y-4">
+                {
+                  digestHighlights.map((item) => (
+                    <div class="border-l-2 border-[#E5E5E5] pl-4">
+                      <a
+                        href={`/app/${item.slug}/`}
+                        class="block text-[16px] font-bold leading-[20px] text-[#242424] hover:underline"
+                      >
+                        {item.name}{SITE_TARGET === 'cn' ? '：' : ' — '}{item.subtitle}
+                      </a>
+                      <div class="mt-1.5 flex flex-wrap items-center gap-2 text-[13px] text-[#6B6B6B]">
+                        <span
+                          class="inline-flex h-5 w-5 items-center justify-center rounded-[4px] text-[9px] font-bold text-white"
+                          style={`background-color: ${item.accentColor};`}
+                          aria-hidden="true"
+                        >
+                          {item.iconBadge}
+                        </span>
+                        <span class="text-[#242424]">{item.reviewAuthor}</span>
+                        <span>·</span>
+                        <span>{item.platforms.map(formatOsLabel).join(' / ')}</span>
+                        <span class="font-mono">v{item.version}</span>
+                        <SparkleIcon variant="sparkle" size={12} />
+                      </div>
+                    </div>
+                  ))
+                }
+              </div>
+            </section>
           )
         }
+
+        <!-- 4. Hairline Story Stream -->
+        <section id="latest-stream" class="pt-2">
+          {
+            sortedLatest.map((app) => (
+              <AppCard app={app} category={categoriesBySlug.get(app.categorySlug)} />
+            ))
+          }
+        </section>
+
+        <!-- Minimal Mobile Footer (Desktop uses Sidebar Footer) -->
+        <div
+          class="mt-8 flex flex-wrap items-center gap-3 border-t border-[#F2F2F2] pt-5 text-[12px] text-[#6B6B6B] lg:hidden"
+          data-pagefind-ignore
+        >
+          <a href="/tutorials/" class="hover:text-[#242424]">
+            {SITE_TARGET === 'cn' ? '系列教程' : 'Courses'}
+          </a>
+          <span>·</span>
+          <a href="/submit/" class="hover:text-[#242424]">
+            {SITE_TARGET === 'cn' ? '推荐产品' : 'Submit'}
+          </a>
+          <span>·</span>
+          <a href="/rss.xml" class="hover:text-[#242424]">{ui.footerRss}</a>
+          <span>·</span>
+          <a href="/sitemap-index.xml" class="hover:text-[#242424]">{ui.footerSitemap}</a>
+          <span>·</span>
+          <a href="/llms.txt" class="hover:text-[#242424]">{ui.footerLlms}</a>
+          <span>·</span>
+          <a href="/llms-full.txt" class="hover:text-[#242424]">llms-full.txt</a>
+        </div>
       </div>
-    </section>
-
-    <!-- 4. Wide 3/4-Column Mobbin-Style Showcase Stage Grid -->
-    <section
-      id="showcase-app-grid"
-      class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
-    >
-      {
-        sortedLatest.map((app) => (
-          <AppCard
-            app={app}
-            category={categoriesBySlug.get(app.categorySlug)}
-            hasTutorialSeries={appSlugsWithSeries.has(app.slug)}
-          />
-        ))
-      }
-    </section>
-
-    <!-- Empty Filter State -->
-    <div
-      id="showcase-empty-state"
-      class="surface-stage mt-8 hidden rounded-2xl p-10 text-center"
-    >
-      <p class="text-[15px] font-semibold" style="color: var(--text-primary);">
-        {isCn ? '当前筛选条件下暂无匹配软件' : 'No matching apps for this filter'}
-      </p>
-      <button
-        type="button"
-        id="empty-reset-btn"
-        class="btn-primary mt-4 cursor-pointer rounded-full px-5 py-2 text-[13px] font-semibold"
-      >
-        {isCn ? '重置全部筛选' : 'Reset all filters'}
-      </button>
     </div>
+
+    <!-- Right Sticky Sidebar (368px) -->
+    <EditorialSidebar
+      apps={apps}
+      categories={categories}
+      topics={topics}
+      tutorialSeries={tutorialSeries}
+    />
   </div>
-
-  <script is:inline>
-    (() => {
-      const grid = document.getElementById('showcase-app-grid');
-      const countEl = document.getElementById('visible-app-count');
-      const emptyEl = document.getElementById('showcase-empty-state');
-      const resetPill = document.getElementById('active-filter-reset');
-      const resetLabel = document.getElementById('active-filter-label');
-      if (!grid) return;
-
-      const cards = Array.from(grid.querySelectorAll('[data-app-card]'));
-      const osButtons = Array.from(document.querySelectorAll('[data-os-filter]'));
-      const sortButtons = Array.from(document.querySelectorAll('[data-sort-mode]'));
-      const catButtons = Array.from(document.querySelectorAll('[data-filter-category]'));
-      const attrButtons = Array.from(document.querySelectorAll('[data-filter-attr]'));
-
-      const state = {
-        os: 'all',
-        sort: 'latest',
-        category: null,
-        categoryLabel: '',
-        attr: null,
-        attrLabel: '',
-      };
-
-      function applyState() {
-        let visibleCards = [];
-
-        cards.forEach((card) => {
-          const osList = (card.dataset.os || '').split(',');
-          const matchOs = state.os === 'all' || osList.includes(state.os);
-          const matchCat = !state.category || card.dataset.category === state.category;
-          const matchVideoSort = state.sort !== 'video' || card.dataset.hasVideo === 'true';
-
-          let matchAttr = true;
-          if (state.attr === 'open-source') matchAttr = card.dataset.openSource === 'true';
-          else if (state.attr === 'paid') matchAttr = card.dataset.pricing === 'paid';
-          else if (state.attr === 'ad-free') matchAttr = card.dataset.adFree === 'true';
-          else if (state.attr === 'video') matchAttr = card.dataset.hasVideo === 'true';
-          else if (state.attr === 'top-rated') matchAttr = Number(card.dataset.rating || '0') >= 4.8;
-
-          const visible = matchOs && matchCat && matchVideoSort && matchAttr;
-          card.style.display = visible ? '' : 'none';
-          if (visible) visibleCards.push(card);
-        });
-
-        // Sort visible DOM order
-        visibleCards.sort((a, b) => {
-          if (state.sort === 'popular') {
-            return Number(b.dataset.recommends || '0') - Number(a.dataset.recommends || '0');
-          }
-          return (b.dataset.updated || '').localeCompare(a.dataset.updated || '');
-        });
-        visibleCards.forEach((card) => grid.appendChild(card));
-
-        if (countEl) countEl.textContent = String(visibleCards.length);
-        if (emptyEl) emptyEl.classList.toggle('hidden', visibleCards.length > 0);
-
-        // Update OS pills
-        osButtons.forEach((btn) => {
-          const active = btn.dataset.osFilter === state.os;
-          btn.classList.toggle('btn-primary', active);
-          btn.style.color = active ? '' : 'var(--text-secondary)';
-        });
-
-        // Update Sort pills
-        sortButtons.forEach((btn) => {
-          const active = btn.dataset.sortMode === state.sort;
-          btn.classList.toggle('btn-primary', active);
-          btn.classList.toggle('surface-pill', !active);
-        });
-
-        // Update extra filter pill
-        if (resetPill && resetLabel) {
-          const parts = [state.categoryLabel, state.attrLabel].filter(Boolean);
-          if (parts.length > 0) {
-            resetLabel.textContent = parts.join(' · ');
-            resetPill.classList.remove('hidden');
-            resetPill.classList.add('inline-flex');
-          } else {
-            resetPill.classList.add('hidden');
-            resetPill.classList.remove('inline-flex');
-          }
-        }
-      }
-
-      osButtons.forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-          // Keep Ctrl/Cmd+Click opening the real SEO route, intercept normal click for instant SPA-speed filtering
-          if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-          e.preventDefault();
-          state.os = btn.dataset.osFilter || 'all';
-          applyState();
-        });
-      });
-
-      sortButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.sort = btn.dataset.sortMode || 'latest';
-          applyState();
-        });
-      });
-
-      catButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const slug = btn.dataset.filterCategory || null;
-          if (state.category === slug) {
-            state.category = null;
-            state.categoryLabel = '';
-          } else {
-            state.category = slug;
-            state.categoryLabel = btn.querySelector('span')?.textContent?.trim() || slug || '';
-          }
-          applyState();
-          document.getElementById('showcase-toolbar')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-      });
-
-      attrButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const key = btn.dataset.filterAttr || null;
-          if (state.attr === key) {
-            state.attr = null;
-            state.attrLabel = '';
-          } else {
-            state.attr = key;
-            state.attrLabel = btn.querySelector('span')?.textContent?.trim() || key || '';
-          }
-          applyState();
-          document.getElementById('showcase-toolbar')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-      });
-
-      function resetAll() {
-        state.os = 'all';
-        state.sort = 'latest';
-        state.category = null;
-        state.categoryLabel = '';
-        state.attr = null;
-        state.attrLabel = '';
-        applyState();
-      }
-
-      resetPill?.addEventListener('click', () => {
-        state.category = null;
-        state.categoryLabel = '';
-        state.attr = null;
-        state.attrLabel = '';
-        applyState();
-      });
-      document.getElementById('empty-reset-btn')?.addEventListener('click', resetAll);
-    })();
-  </script>
 </BaseLayout>

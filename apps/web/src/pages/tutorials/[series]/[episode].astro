@@ -70,60 +70,58 @@ const jsonLd = buildTutorialEpisodeGraph(series, episode, breadcrumbs, siteConfi
   ogType="article"
 >
   <div
-    class="mx-auto max-w-[1640px] px-4 pb-16 pt-6 sm:px-8 lg:px-12"
+    class="mx-auto max-w-[1200px] px-4 pb-16 pt-6 sm:px-6"
     data-theater-root
     data-series-slug={series.slug}
     data-episode-slug={episode.slug}
     data-episode-key={episodeKey}
     data-next-url={nextEpisode ? `/tutorials/${series.slug}/${nextEpisode.slug}/` : ''}
+    data-label-watched={isCn ? '✓ 已看完本集' : '✓ Watched'}
+    data-label-unwatched={isCn ? '○ 标记本集已看完' : '○ Mark Watched'}
+    data-msg-autonext={isCn ? '本集已标记观看完成，2 秒后自动连播下一集...' : 'Episode completed! Auto-playing next episode in 2s...'}
+    data-msg-saved={isCn ? '已记录本集观影进度！' : 'Episode progress saved!'}
+    data-msg-saved-sub={isCn ? '右侧选集列表已同步 ✓ 已看 状态。' : 'Playlist updated with watched badge.'}
   >
     <!-- Breadcrumb -->
-    <nav aria-label="Breadcrumb" class="mb-5 text-[13px]" style="color: var(--text-muted);" data-pagefind-ignore>
+    <nav aria-label="Breadcrumb" class="mb-5 text-[13px] text-[#6B6B6B]" data-pagefind-ignore>
       <ol class="flex flex-wrap items-center gap-1.5">
-        <li><a href="/" class="no-underline hover:underline" style="color: var(--text-secondary);">{ui.breadcrumbHome}</a></li>
+        <li><a href="/" class="hover:text-[#242424] hover:underline">{ui.breadcrumbHome}</a></li>
         <li aria-hidden="true">/</li>
-        <li><a href="/tutorials/" class="no-underline hover:underline" style="color: var(--text-secondary);">{isCn ? '系列教程' : 'Video Courses'}</a></li>
+        <li><a href="/tutorials/" class="hover:text-[#242424] hover:underline">{isCn ? '系列教程' : 'Video Courses'}</a></li>
         <li aria-hidden="true">/</li>
         <li>
-          <a href={`/tutorials/${series.slug}/`} class="no-underline hover:underline" style="color: var(--text-secondary);">
+          <a href={`/tutorials/${series.slug}/`} class="hover:text-[#242424] hover:underline">
             {series.title}
           </a>
         </li>
         <li aria-hidden="true">/</li>
-        <li class="font-medium" style="color: var(--text-primary);">
+        <li class="font-medium text-[#242424]">
           EP {String(episode.episodeNumber).padStart(2, '0')}
         </li>
       </ol>
     </nav>
 
-    <!-- Desktop Theater Layout (8-col HD Video Stage + 4-col TV-Series Episode Selector) -->
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-      <!-- Left (lg:col-span-8): 16:9 HD Video Player Stage -->
-      <div class="lg:col-span-8">
+    <!-- Pure-White Two-Column Layout: Left Video & Serif Lecture Notes, Right Hairline Playlist Drawer -->
+    <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+      <!-- Left (lg:col-span-8): 16:9 Clean Video Player + Controls + Lecture Notes -->
+      <div class="min-w-0 lg:col-span-8">
+        <!-- 16:9 Minimalist Video Facade (matching Medium VideoFacade aesthetic) -->
         <div
           id="episode-player-stage"
-          class="relative aspect-video w-full overflow-hidden rounded-2xl border shadow-2xl"
-          style={`border-color: var(--border-strong); background: radial-gradient(circle at 80% 18%, ${series.accentColor}44 0%, transparent 52%), linear-gradient(155deg, #090C14 0%, #13192A 100%);`}
+          class="relative aspect-video w-full overflow-hidden rounded-[4px] border border-[#F2F2F2] bg-[#191919]"
           data-embed-url={episode.embedUrl}
           data-provider={episode.videoProvider}
           data-title={episode.title}
         >
-          <!-- Rich Zero-JS Cinema Facade before clicking play -->
-          <div class="flex h-full w-full flex-col justify-between p-6 sm:p-10">
-            <div class="flex items-center justify-between gap-2">
-              <span
-                class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold text-white"
-                style={`background:${series.accentColor};`}
-              >
-                <span>📺</span>
-                <span>
-                  {isCn
-                    ? `第 ${String(episode.episodeNumber).padStart(2, '0')} 集 / 共 ${series.episodes.length} 集`
-                    : `Episode ${String(episode.episodeNumber).padStart(2, '0')} of ${series.episodes.length}`}
-                </span>
+          <div class="flex h-full w-full flex-col justify-between p-5 sm:p-8">
+            <div class="flex items-center justify-between gap-2 text-[12px] text-white/85">
+              <span class="rounded-full bg-white/15 px-3 py-1 font-medium">
+                {isCn
+                  ? `第 ${String(episode.episodeNumber).padStart(2, '0')} 集 / 共 ${series.episodes.length} 集`
+                  : `Episode ${String(episode.episodeNumber).padStart(2, '0')} of ${series.episodes.length}`}
               </span>
-              <span class="rounded-full bg-white/10 px-3 py-1 font-mono text-[12px] text-white/90">
-                1080P HD · {episode.duration}
+              <span class="rounded-full bg-white/15 px-3 py-1 font-mono">
+                1080P · {episode.duration}
               </span>
             </div>
 
@@ -131,14 +129,14 @@ const jsonLd = buildTutorialEpisodeGraph(series, episode, breadcrumbs, siteConfi
               <button
                 type="button"
                 id="theater-play-btn"
-                class="group flex h-20 w-20 cursor-pointer items-center justify-center rounded-full bg-white text-[#090B10] shadow-2xl transition-transform duration-200 hover:scale-110"
+                class="flex h-16 w-16 cursor-pointer items-center justify-center rounded-full bg-white text-[#242424] transition-transform hover:scale-105"
                 aria-label={isCn ? '开始播放本集视频' : 'Play episode video'}
               >
-                <svg class="ml-1 h-9 w-9" viewBox="0 0 24 24" fill="currentColor">
+                <svg class="ml-1 h-7 w-7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M8 5v14l11-7z" />
                 </svg>
               </button>
-              <div class="mt-4 max-w-xl text-[18px] font-extrabold text-white sm:text-[22px]">
+              <div class="mt-4 max-w-xl text-[18px] font-bold text-white sm:text-[21px]">
                 {episode.title}
               </div>
               <p class="mt-1.5 max-w-lg text-[13px] text-white/70">
@@ -146,22 +144,22 @@ const jsonLd = buildTutorialEpisodeGraph(series, episode, breadcrumbs, siteConfi
               </p>
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4 text-[12px] text-white/75">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3.5 text-[12px] text-white/80">
               <span>{series.instructor}</span>
               <div class="flex items-center gap-3">
                 <button
                   type="button"
                   id="theater-sim-btn"
-                  class="cursor-pointer rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[12px] font-medium text-white hover:bg-white/20"
+                  class="cursor-pointer rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[12px] font-medium text-white hover:bg-white/20"
                 >
-                  {isCn ? '⚡ 演示播放进度' : '⚡ Preview Playback'}
+                  {isCn ? '记录观看进度' : 'Preview Playback'}
                 </button>
                 {episode.watchUrl && (
                   <a
                     href={episode.watchUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="text-white/85 no-underline hover:underline"
+                    class="text-white/90 hover:underline"
                   >
                     {isCn ? '原站观看 ↗' : 'External Player ↗'}
                   </a>
@@ -171,9 +169,9 @@ const jsonLd = buildTutorialEpisodeGraph(series, episode, breadcrumbs, siteConfi
           </div>
         </div>
 
-        <!-- Player Controls Strip: Prev/Next + Auto-Next Toggle + Mark Watched + Chapter Jumps -->
+        <!-- Hairline Player Controls Strip -->
         <div
-          class="surface-stage mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3"
+          class="mt-4 flex flex-wrap items-center justify-between gap-3 border-y border-[#F2F2F2] py-3"
           data-pagefind-ignore
         >
           <div class="flex flex-wrap items-center gap-2">
@@ -181,14 +179,13 @@ const jsonLd = buildTutorialEpisodeGraph(series, episode, breadcrumbs, siteConfi
               prevEpisode ? (
                 <a
                   href={`/tutorials/${series.slug}/${prevEpisode.slug}/`}
-                  class="surface-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold no-underline"
-                  style="color: var(--text-primary);"
+                  class="inline-flex items-center gap-1 rounded-full border border-[#E5E5E5] bg-white px-3.5 py-1.5 text-[13px] font-medium text-[#242424] transition-colors hover:border-[#242424]"
                 >
                   <span>←</span>
                   <span>{isCn ? '上一集' : 'Prev'}</span>
                 </a>
               ) : (
-                <span class="surface-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] opacity-40">
+                <span class="inline-flex items-center gap-1 rounded-full border border-[#F2F2F2] bg-[#F9F9F9] px-3.5 py-1.5 text-[13px] text-[#6B6B6B]/60">
                   <span>←</span>
                   <span>{isCn ? '已是第 1 集' : 'First Ep'}</span>
                 </span>
@@ -199,14 +196,14 @@ const jsonLd = buildTutorialEpisodeGraph(series, episode, breadcrumbs, siteConfi
               nextEpisode ? (
                 <a
                   href={`/tutorials/${series.slug}/${nextEpisode.slug}/`}
-                  class="btn-primary inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[13px] font-semibold no-underline"
+                  class="inline-flex items-center gap-1 rounded-full bg-[#242424] px-4 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-[#191919]"
                 >
                   <span>{isCn ? '下一集' : 'Next Ep'}</span>
                   <span>→</span>
                 </a>
               ) : (
-                <span class="surface-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] opacity-60">
-                  {isCn ? '🎉 已到最新一集' : '🎉 Latest Episode'}
+                <span class="inline-flex items-center rounded-full bg-[#F9F9F9] px-3.5 py-1.5 text-[13px] text-[#6B6B6B]">
+                  {isCn ? '已到最新一集' : 'Latest Episode'}
                 </span>
               )
             }
@@ -214,25 +211,25 @@ const jsonLd = buildTutorialEpisodeGraph(series, episode, breadcrumbs, siteConfi
             <button
               type="button"
               id="toggle-watched-btn"
-              class="surface-pill cursor-pointer rounded-full px-3.5 py-1.5 text-[12px] font-semibold"
+              class="cursor-pointer rounded-full border border-[#E5E5E5] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#242424] transition-colors hover:border-[#242424]"
             >
-              {isCn ? '✓ 标记本集已看完' : '✓ Mark Watched'}
+              {isCn ? '○ 标记本集已看完' : '○ Mark Watched'}
             </button>
           </div>
 
           <div class="flex items-center gap-3">
-            <label class="inline-flex cursor-pointer items-center gap-2 text-[12px] font-medium" style="color: var(--text-secondary);">
+            <label class="inline-flex cursor-pointer items-center gap-2 text-[12px] text-[#6B6B6B]">
               <input
                 type="checkbox"
                 id="auto-next-toggle"
-                class="h-4 w-4 accent-indigo-500"
+                class="h-3.5 w-3.5 accent-[#242424]"
               />
               <span>{isCn ? '自动连播下一集' : 'Auto-next episode'}</span>
             </label>
 
             <a
               href={markdownTwinHref}
-              class="surface-pill rounded-full px-2.5 py-1 font-mono text-[11px] no-underline"
+              class="rounded-full bg-[#F9F9F9] px-2.5 py-1 font-mono text-[12px] text-[#242424] ring-1 ring-[#F2F2F2] hover:bg-[#F2F2F2]"
             >
               .md {isCn ? '讲义' : 'twin'}
             </a>
@@ -243,187 +240,171 @@ const jsonLd = buildTutorialEpisodeGraph(series, episode, breadcrumbs, siteConfi
         {
           episode.timestamps.length > 0 && (
             <div class="mt-4 flex flex-wrap items-center gap-2" data-pagefind-ignore>
-              <span class="text-[12px] font-semibold" style="color: var(--text-muted);">
+              <span class="text-[12px] font-semibold text-[#6B6B6B]">
                 {isCn ? '章节跳转：' : 'Chapters:'}
               </span>
               {episode.timestamps.map((ts) => (
                 <button
                   type="button"
                   data-jump-seconds={ts.seconds}
-                  class="surface-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[12px] transition-colors"
+                  class="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#F9F9F9] px-3 py-1 text-[12px] text-[#242424] ring-1 ring-[#F2F2F2] transition-colors hover:bg-[#F2F2F2]"
                 >
-                  <span class="font-mono font-bold" style="color: var(--accent-brand);">
-                    {ts.time}
-                  </span>
-                  <span style="color: var(--text-primary);">{ts.label}</span>
+                  <span class="font-mono font-semibold text-[#242424]">{ts.time}</span>
+                  <span class="text-[#6B6B6B]">{ts.label}</span>
                 </button>
               ))}
             </div>
           )
         }
+
+        <!-- Serif Lecture Notes & Key Takeaways (Pure-White Medium Reading Flow) -->
+        <article data-pagefind-body class="mt-8">
+          <header class="border-b border-[#F2F2F2] pb-6">
+            <h1 class="editorial-h1 font-bold">{episode.title}</h1>
+            <p class="mt-2.5 text-[17px] leading-[26px] text-[#6B6B6B]">{episode.summary}</p>
+          </header>
+
+          <!-- Key Takeaways Callout -->
+          <section class="mt-7 border-l-2 border-[#242424] bg-[#F9F9F9] px-5 py-4">
+            <h2 class="text-[13px] font-bold uppercase tracking-wide text-[#242424]">
+              {isCn ? '本集核心收获' : 'Episode Key Takeaways'}
+            </h2>
+            <ul class="mt-2.5 list-disc space-y-1.5 pl-5 text-[15px] leading-[24px] text-[#242424]">
+              {episode.keyTakeaways.map((point) => <li>{point}</li>)}
+            </ul>
+          </section>
+
+          <!-- Step-by-step Lecture Notes -->
+          <section class="mt-8">
+            <div class="mb-4 flex items-center justify-between border-b border-[#F2F2F2] pb-3">
+              <h2 class="text-[20px] font-bold text-[#242424]">
+                {isCn ? '本集图文讲义与快捷键速查' : 'Lecture Notes & Shortcut Cheatsheet'}
+              </h2>
+              <span class="font-mono text-[12px] text-[#6B6B6B]">{series.updatedAt}</span>
+            </div>
+            <div class="editorial-article-prose" set:html={notesHtml} />
+          </section>
+        </article>
       </div>
 
-      <!-- Right (lg:col-span-4): TV-Series Style Episode Selector Playlist -->
+      <!-- Right (lg:col-span-4): Sticky Hairline Episode Playlist Drawer + Related Software -->
       <aside class="lg:col-span-4" data-pagefind-ignore>
-        <div class="surface-stage flex h-full flex-col rounded-2xl p-5">
-          <div class="flex items-center justify-between gap-2 border-b pb-3.5" style="border-color: var(--border-subtle);">
-            <div>
-              <div class="text-[12px] font-bold" style="color: var(--accent-brand);">
-                {isCn ? `选集列表 01 ~ ${String(series.episodes.length).padStart(2, '0')}` : `Episodes 01 – ${String(series.episodes.length).padStart(2, '0')}`}
-              </div>
-              <h2 class="mt-0.5 text-[16px] font-bold" style="color: var(--text-primary);">
-                <a href={`/tutorials/${series.slug}/`} class="no-underline hover:underline" style="color: inherit;">
-                  {series.title}
-                </a>
-              </h2>
-            </div>
-            <span
-              id="playlist-progress-pill"
-              class="shrink-0 rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold"
-              style="background: var(--bg-pill); color: var(--text-secondary);"
-            >
-              0/{series.episodes.length}
-            </span>
-          </div>
-
-          <ol class="mt-3 flex-1 space-y-2 overflow-y-auto max-h-[520px] pr-1">
-            {
-              series.episodes.map((ep) => {
-                const isCurrent = ep.slug === episode.slug;
-                const key = `${series.slug}/${ep.slug}`;
-                return (
-                  <li>
-                    <a
-                      href={`/tutorials/${series.slug}/${ep.slug}/`}
-                      data-playlist-key={key}
-                      class="flex items-start gap-3 rounded-xl border p-3 no-underline transition-colors"
-                      style={
-                        isCurrent
-                          ? `border-color: ${series.accentColor}; background: ${series.accentColor}1E;`
-                          : 'border-color: var(--border-subtle); background: var(--bg-surface);'
-                      }
-                    >
-                      <span
-                        class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono text-[11px] font-bold text-white"
-                        style={
-                          isCurrent
-                            ? `background: ${series.accentColor};`
-                            : 'background: rgba(148, 163, 184, 0.25); color: var(--text-primary);'
-                        }
-                      >
-                        {isCurrent ? '▶' : String(ep.episodeNumber).padStart(2, '0')}
-                      </span>
-                      <div class="min-w-0 flex-1">
-                        <div
-                          class="line-clamp-2 text-[13px] font-semibold leading-snug"
-                          style="color: var(--text-primary);"
-                        >
-                          {ep.title}
-                        </div>
-                        <div class="mt-1 flex items-center justify-between text-[11px]" style="color: var(--text-muted);">
-                          <span class="font-mono">{ep.duration}</span>
-                          <span
-                            data-playlist-watched
-                            class="hidden font-semibold"
-                            style="color: var(--accent-emerald);"
-                          >
-                            ✓ {isCn ? '已看' : 'Watched'}
-                          </span>
-                        </div>
-                      </div>
-                    </a>
-                  </li>
-                );
-              })
-            }
-          </ol>
-        </div>
-      </aside>
-    </div>
-
-    <!-- Below Player: Lecture Notes & Key Takeaways + Related Apps -->
-    <div class="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12">
-      <article data-pagefind-body class="min-w-0 lg:col-span-8">
-        <header>
-          <h1
-            class="text-[26px] font-extrabold leading-tight tracking-[-0.025em] sm:text-[32px]"
-            style="color: var(--text-primary);"
-          >
-            {episode.title}
-          </h1>
-          <p class="mt-2.5 text-[15px] leading-relaxed" style="color: var(--text-secondary);">
-            {episode.summary}
-          </p>
-        </header>
-
-        <!-- Key Takeaways Card -->
-        <section
-          class="mt-6 rounded-2xl border p-5"
-          style="border-color: rgba(16, 185, 129, 0.3); background-color: var(--accent-emerald-soft);"
-        >
-          <h2 class="text-[14px] font-bold uppercase tracking-wider" style="color: var(--accent-emerald);">
-            {isCn ? '✦ 本集核心收获' : '✦ Episode Key Takeaways'}
-          </h2>
-          <ul class="mt-3 list-disc space-y-1.5 pl-5 text-[14px] leading-relaxed" style="color: var(--text-primary);">
-            {episode.keyTakeaways.map((point) => <li>{point}</li>)}
-          </ul>
-        </section>
-
-        <!-- Step-by-step Lecture Notes & Shortcut Cheatsheet -->
-        <section class="surface-stage mt-6 rounded-2xl p-6 sm:p-8">
-          <div class="mb-4 flex items-center justify-between border-b pb-3" style="border-color: var(--border-subtle);">
-            <h2 class="text-[18px] font-bold" style="color: var(--text-primary);">
-              {isCn ? '📖 本集图文讲义与快捷键速查' : '📖 Lecture Notes & Shortcut Cheatsheet'}
-            </h2>
-            <span class="font-mono text-[12px]" style="color: var(--text-muted);">
-              {series.updatedAt}
-            </span>
-          </div>
-          <div class="editorial-article-prose" set:html={notesHtml} />
-        </section>
-      </article>
-
-      <!-- Right Column: Software Featured in This Episode -->
-      <aside class="lg:col-span-4" data-pagefind-ignore>
-        <div class="sticky top-20 space-y-5">
-          <div class="surface-stage rounded-2xl p-5">
-            <h2 class="text-[16px] font-bold" style="color: var(--text-primary);">
-              {isCn ? '⚡ 本集用到的软件一键直达' : '⚡ Apps Featured in This Episode'}
-            </h2>
-            <p class="mt-1 text-[12px]" style="color: var(--text-muted);">
-              {isCn ? '点击查看实测参数、平替对比与纯净官方下载渠道' : 'Inspect specs, alternatives, and verified download links'}
-            </p>
-            <div class="mt-4 space-y-3">
-              {
-                relatedApps.map((app) => (
-                  <a
-                    href={`/app/${app.slug}/`}
-                    class="surface-card flex items-center gap-3 rounded-xl p-3 no-underline transition-colors hover:border-indigo-400/40"
-                  >
-                    <span
-                      class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[13px] font-extrabold text-white shadow"
-                      style={`background: linear-gradient(135deg, ${app.accentColor}, #111827);`}
-                    >
-                      {app.iconBadge}
-                    </span>
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="truncate text-[14px] font-bold" style="color: var(--text-primary);">
-                          {app.name}
-                        </span>
-                        <span class="font-mono text-[11px]" style="color: var(--text-muted);">
-                          v{app.version}
-                        </span>
-                      </div>
-                      <div class="mt-0.5 truncate text-[12px]" style="color: var(--text-secondary);">
-                        {app.subtitle}
-                      </div>
-                    </div>
+        <div class="sticky top-[76px] space-y-6">
+          <!-- Episode Playlist Drawer -->
+          <div class="rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] p-5">
+            <div class="flex items-start justify-between gap-2 border-b border-[#E5E5E5] pb-3.5">
+              <div>
+                <div class="text-[12px] font-semibold text-[#6B6B6B]">
+                  {isCn
+                    ? `选集列表 01 ~ ${String(series.episodes.length).padStart(2, '0')}`
+                    : `Episodes 01 – ${String(series.episodes.length).padStart(2, '0')}`}
+                </div>
+                <h2 class="mt-1 text-[16px] font-bold leading-snug text-[#242424]">
+                  <a href={`/tutorials/${series.slug}/`} class="hover:underline">
+                    {series.title}
                   </a>
-                ))
-              }
+                </h2>
+              </div>
+              <span
+                id="playlist-progress-pill"
+                class="shrink-0 rounded-full bg-white px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#242424] ring-1 ring-[#E5E5E5]"
+              >
+                0/{series.episodes.length}
+              </span>
             </div>
+
+            <ol class="mt-3 max-h-[480px] divide-y divide-[#E5E5E5] overflow-y-auto pr-1">
+              {
+                series.episodes.map((ep) => {
+                  const isCurrent = ep.slug === episode.slug;
+                  const key = `${series.slug}/${ep.slug}`;
+                  return (
+                    <li class="py-2 first:pt-1 last:pb-0">
+                      <a
+                        href={`/tutorials/${series.slug}/${ep.slug}/`}
+                        data-playlist-key={key}
+                        class:list={[
+                          'flex items-start gap-3 rounded-[4px] px-2.5 py-2 transition-colors',
+                          isCurrent
+                            ? 'bg-white ring-1 ring-[#242424]'
+                            : 'hover:bg-white',
+                        ]}
+                      >
+                        <span
+                          class:list={[
+                            'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold',
+                            isCurrent
+                              ? 'bg-[#242424] text-white'
+                              : 'bg-[#F2F2F2] text-[#6B6B6B]',
+                          ]}
+                        >
+                          {isCurrent ? '▶' : String(ep.episodeNumber).padStart(2, '0')}
+                        </span>
+                        <div class="min-w-0 flex-1">
+                          <div class="line-clamp-2 text-[13px] font-semibold leading-snug text-[#242424]">
+                            {ep.title}
+                          </div>
+                          <div class="mt-1 flex items-center justify-between text-[11px] text-[#6B6B6B]">
+                            <span class="font-mono">{ep.duration}</span>
+                            <span
+                              data-playlist-watched
+                              class="hidden font-medium text-[#1A8917]"
+                            >
+                              ✓ {isCn ? '已看' : 'Watched'}
+                            </span>
+                          </div>
+                        </div>
+                      </a>
+                    </li>
+                  );
+                })
+              }
+            </ol>
           </div>
+
+          <!-- Software Covered in This Episode -->
+          {
+            relatedApps.length > 0 && (
+              <div class="rounded-[4px] border border-[#F2F2F2] bg-white p-5">
+                <h2 class="text-[15px] font-bold text-[#242424]">
+                  {isCn ? '本集涉及软件直达' : 'Apps Featured in This Episode'}
+                </h2>
+                <p class="mt-1 text-[12px] text-[#6B6B6B]">
+                  {isCn ? '点击查看实测参数、平替对比与纯净下载渠道' : 'Inspect specs, alternatives, and verified download links'}
+                </p>
+                <div class="mt-4 divide-y divide-[#F2F2F2] border-t border-[#F2F2F2]">
+                  {
+                    relatedApps.map((app) => (
+                      <a
+                        href={`/app/${app.slug}/`}
+                        class="flex items-center gap-3 py-3 transition-colors hover:opacity-80"
+                      >
+                        <span
+                          class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] text-[11px] font-bold text-white"
+                          style={`background-color: ${app.accentColor};`}
+                        >
+                          {app.iconBadge}
+                        </span>
+                        <div class="min-w-0 flex-1">
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="truncate text-[14px] font-bold text-[#242424]">
+                              {app.name}
+                            </span>
+                            <span class="font-mono text-[11px] text-[#6B6B6B]">
+                              v{app.version}
+                            </span>
+                          </div>
+                          <div class="mt-0.5 truncate text-[12px] text-[#6B6B6B]">
+                            {app.subtitle}
+                          </div>
+                        </div>
+                      </a>
+                    ))
+                  }
+                </div>
+              </div>
+            )
+          }
         </div>
       </aside>
     </div>
@@ -439,7 +420,11 @@ const jsonLd = buildTutorialEpisodeGraph(series, episode, breadcrumbs, siteConfi
       const episodeSlug = root.dataset.episodeSlug || '';
       const episodeKey = root.dataset.episodeKey || '';
       const nextUrl = root.dataset.nextUrl || '';
-      const isCn = document.documentElement.lang.startsWith('zh');
+      const labelWatched = root.dataset.labelWatched || 'Watched';
+      const labelUnwatched = root.dataset.labelUnwatched || 'Mark Watched';
+      const msgAutoNext = root.dataset.msgAutonext || 'Episode completed!';
+      const msgSaved = root.dataset.msgSaved || 'Episode progress saved!';
+      const msgSavedSub = root.dataset.msgSavedSub || 'Playlist updated.';
 
       const WATCHED_KEY = 'app_picks_watched_episodes';
       const AUTONEXT_KEY = 'app_picks_autonext';
@@ -458,7 +443,6 @@ const jsonLd = buildTutorialEpisodeGraph(series, episode, breadcrumbs, siteConfi
         } catch {}
       }
 
-      // Remember last visited episode for this series
       try {
         localStorage.setItem(`app_picks_last_episode_${seriesSlug}`, episodeSlug);
       } catch {}
@@ -480,15 +464,9 @@ const jsonLd = buildTutorialEpisodeGraph(series, episode, breadcrumbs, siteConfi
         const toggleBtn = document.getElementById('toggle-watched-btn');
         if (toggleBtn) {
           const isCurrentDone = watched.includes(episodeKey);
-          toggleBtn.textContent = isCurrentDone
-            ? isCn
-              ? '✓ 已看完本集'
-              : '✓ Watched'
-            : isCn
-              ? '○ 标记本集已看完'
-              : '○ Mark Watched';
-          toggleBtn.style.borderColor = isCurrentDone ? 'var(--accent-emerald)' : '';
-          toggleBtn.style.color = isCurrentDone ? 'var(--accent-emerald)' : '';
+          toggleBtn.textContent = isCurrentDone ? labelWatched : labelUnwatched;
+          toggleBtn.style.borderColor = isCurrentDone ? '#1A8917' : '';
+          toggleBtn.style.color = isCurrentDone ? '#1A8917' : '';
         }
       }
 
@@ -531,17 +509,15 @@ const jsonLd = buildTutorialEpisodeGraph(series, episode, breadcrumbs, siteConfi
         stage.appendChild(iframe);
       }
 
-      // Play button
       document.getElementById('theater-play-btn')?.addEventListener('click', () => mountIframe(0));
 
-      // Interactive local preview playback simulation (tests auto-next & watched memory seamlessly)
       document.getElementById('theater-sim-btn')?.addEventListener('click', () => {
         markCurrentWatched();
         const autoNext = document.getElementById('auto-next-toggle')?.checked;
         if (autoNext && nextUrl) {
           stage.innerHTML = `<div class="flex h-full flex-col items-center justify-center p-8 text-center text-white">
             <div class="text-[28px]">✓</div>
-            <div class="mt-2 text-[18px] font-bold">${isCn ? '本集已标记观看完成，2 秒后自动连播下一集...' : 'Episode completed! Auto-playing next episode in 2s...'}</div>
+            <div class="mt-2 text-[18px] font-bold">${msgAutoNext}</div>
           </div>`;
           setTimeout(() => {
             window.location.href = nextUrl;
@@ -549,13 +525,12 @@ const jsonLd = buildTutorialEpisodeGraph(series, episode, breadcrumbs, siteConfi
         } else {
           stage.innerHTML = `<div class="flex h-full flex-col items-center justify-center p-8 text-center text-white">
             <div class="text-[28px]">✓</div>
-            <div class="mt-2 text-[18px] font-bold">${isCn ? '已记录本集观影进度！' : 'Episode progress saved!'}</div>
-            <p class="mt-1 text-[13px] text-white/70">${isCn ? '右侧选集列表已同步 ✓ 已看 状态。' : 'Playlist updated with watched badge.'}</p>
+            <div class="mt-2 text-[18px] font-bold">${msgSaved}</div>
+            <p class="mt-1 text-[13px] text-white/70">${msgSavedSub}</p>
           </div>`;
         }
       });
 
-      // Chapter jump buttons
       document.querySelectorAll('[data-jump-seconds]').forEach((btn) => {
         btn.addEventListener('click', () => {
           mountIframe(Number(btn.dataset.jumpSeconds || '0'));
@@ -563,7 +538,6 @@ const jsonLd = buildTutorialEpisodeGraph(series, episode, breadcrumbs, siteConfi
         });
       });
 
-      // Toggle watched manually
       document.getElementById('toggle-watched-btn')?.addEventListener('click', () => {
         const list = readWatched();
         const next = list.includes(episodeKey)
@@ -573,7 +547,6 @@ const jsonLd = buildTutorialEpisodeGraph(series, episode, breadcrumbs, siteConfi
         syncPlaylistUi();
       });
 
-      // Auto-next toggle persistence
       const autoToggle = document.getElementById('auto-next-toggle');
       if (autoToggle) {
         try {

@@ -1,15 +1,15 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import AppCard from '../../components/AppCard.astro';
-import { SITE_TARGET, siteConfig, ui } from '../../config/sites.js';
+import TopicPillCarousel from '../../components/TopicPillCarousel.astro';
+import EditorialSidebar from '../../components/EditorialSidebar.astro';
+import { siteConfig, ui } from '../../config/sites.js';
 import { getDataset } from '../../lib/cms.js';
 import { buildListPageGraph } from '../../lib/jsonld.js';
 
-const isCn = SITE_TARGET === 'cn';
-const { apps, categories, tutorialSeries } = await getDataset();
+const { apps, categories, topics, tutorialSeries } = await getDataset();
 const openSourceApps = apps.filter((a) => a.openSource);
 const categoriesBySlug = new Map(categories.map((c) => [c.slug, c]));
-const appSlugsWithSeries = new Set(tutorialSeries.flatMap((s) => s.relatedAppSlugs));
 
 const jsonLd = buildListPageGraph(
   `${siteConfig.siteUrl}/open-source/`,
@@ -29,41 +29,35 @@ const jsonLd = buildListPageGraph(
   description={ui.openSourcePageSubtitle}
   canonicalPath="/open-source/"
   jsonLd={jsonLd}
+  hideFooter
 >
-  <div class="mx-auto max-w-[1720px] px-4 pb-16 pt-8 sm:px-8 lg:px-12">
-    <header
-      class="surface-stage rounded-3xl p-6 sm:p-9"
-      style="background: radial-gradient(circle at 88% 18%, rgba(16, 185, 129, 0.22) 0%, transparent 55%), var(--bg-stage);"
-    >
-      <div class="flex flex-wrap items-center gap-2 text-[12px] font-bold">
-        <span
-          class="rounded-full px-3 py-1"
-          style="background: var(--accent-emerald-soft); color: var(--accent-emerald);"
-        >
-          100% Open Source · {openSourceApps.length} {isCn ? '款开源严选' : 'Verified Apps'}
-        </span>
-      </div>
-      <h1
-        class="mt-3 text-[28px] font-extrabold tracking-[-0.03em] sm:text-[38px]"
-        style="color: var(--text-primary);"
-      >
-        {ui.openSourcePageTitle}
-      </h1>
-      <p class="mt-2.5 max-w-3xl text-[15px] leading-relaxed sm:text-[17px]" style="color: var(--text-secondary);">
-        {ui.openSourcePageSubtitle}
-      </p>
-    </header>
+  <div class="mx-auto flex max-w-[1336px] justify-center">
+    <div class="min-w-0 flex-1 border-[#F2F2F2] px-4 pb-16 pt-6 sm:px-6 lg:border-r lg:pr-12">
+      <div class="mx-auto max-w-[728px]">
+        <TopicPillCarousel activePath="/open-source/" categories={categories} />
 
-    <section class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-      {
-        openSourceApps.map((app) => (
-          <AppCard
-            app={app}
-            category={categoriesBySlug.get(app.categorySlug)}
-            hasTutorialSeries={appSlugsWithSeries.has(app.slug)}
-          />
-        ))
-      }
-    </section>
+        <header class="border-b border-[#F2F2F2] pb-7 pt-8">
+          <h1 class="editorial-h1 font-semibold">{ui.openSourcePageTitle}</h1>
+          <p class="mt-2.5 text-[18px] leading-[26px] text-[#6B6B6B]">
+            {ui.openSourcePageSubtitle}
+          </p>
+        </header>
+
+        <section class="pt-2">
+          {
+            openSourceApps.map((app) => (
+              <AppCard app={app} category={categoriesBySlug.get(app.categorySlug)} />
+            ))
+          }
+        </section>
+      </div>
+    </div>
+
+    <EditorialSidebar
+      apps={apps}
+      categories={categories}
+      topics={topics}
+      tutorialSeries={tutorialSeries}
+    />
   </div>
 </BaseLayout>

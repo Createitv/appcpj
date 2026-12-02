@@ -1,4 +1,4 @@
-﻿# App Picks (小众严选 · 开源软件发现与评测平台)
+﻿# App Picks (软件测评君 · 开源软件发现与评测平台)
 
 前后端分离、纯 Web、SEO + GEO（Generative Engine Optimization）双擎优化的开源软件发现与评测 Monorepo：
 

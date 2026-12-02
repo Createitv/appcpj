@@ -1,0 +1,253 @@
+---
+import {
+  ALL_PLATFORMS,
+  type Category,
+  type SoftwareApp,
+  type TopicCollection,
+  type TutorialSeries,
+} from '@app-picks/shared';
+import { SITE_TARGET, formatOsDescription, formatOsLabel, ui } from '../config/sites.js';
+import PlatformIcon from './PlatformIcon.astro';
+import SparkleIcon from './SparkleIcon.astro';
+
+interface Props {
+  apps: SoftwareApp[];
+  categories: Category[];
+  topics: TopicCollection[];
+  tutorialSeries?: TutorialSeries[];
+}
+
+const { apps, categories, topics, tutorialSeries = [] } = Astro.props;
+const isCn = SITE_TARGET === 'cn';
+const categoriesBySlug = new Map(categories.map((c) => [c.slug, c]));
+
+const popularApps = [...apps]
+  .sort((a, b) => (b.recommendCount ?? 0) - (a.recommendCount ?? 0))
+  .slice(0, 5);
+
+const editorPicks = apps.filter((a) => a.featured).slice(0, 4);
+
+const uniqueTags = Array.from(new Set(apps.flatMap((a) => a.tags))).slice(0, 10);
+
+const primaryCollectionHref =
+  topics[0]
+    ? `/collections/${topics[0].slug}/`
+    : SITE_TARGET === 'global'
+      ? '/collections/indie-essentials/'
+      : '/collections/zhuangji-bibei/';
+---
+
+<aside
+  class="hidden w-[368px] shrink-0 lg:block"
+  data-pagefind-ignore
+>
+  <div class="sticky top-[57px] px-6 py-9 pl-10">
+    <!-- 1. Popular this week (5 borderless items) -->
+    <section>
+      <h2 class="text-[16px] font-bold text-[#242424]">{ui.sidebarPopularTitle}</h2>
+      <div class="mt-4 space-y-5">
+        {
+          popularApps.map((app) => {
+            const cat = categoriesBySlug.get(app.categorySlug);
+            const firstOs = app.platforms[0];
+            return (
+              <div>
+                <div class="flex items-center gap-1.5 text-[12px] text-[#6B6B6B]">
+                  <span
+                    class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px] text-[9px] font-bold text-white"
+                    style={`background-color: ${app.accentColor};`}
+                    aria-hidden="true"
+                  >
+                    {app.iconBadge}
+                  </span>
+                  <span class="truncate">
+                    {ui.includedInPrefix} {formatOsLabel(firstOs)}
+                    {cat ? ` · ${cat.name}` : ''}
+                  </span>
+                </div>
+                <a
+                  href={`/app/${app.slug}/`}
+                  class="mt-1.5 block text-[16px] font-bold leading-[20px] text-[#242424] hover:underline"
+                >
+                  {app.name}{SITE_TARGET === 'cn' ? '：' : ' — '}{app.subtitle}
+                </a>
+                <div class="mt-1.5 flex items-center gap-2 text-[12px] text-[#6B6B6B]">
+                  <SparkleIcon variant="sparkle" size={12} />
+                  <span>{app.verifiedDate}</span>
+                  <span class="font-mono">v{app.version}</span>
+                </div>
+              </div>
+            );
+          })
+        }
+      </div>
+    </section>
+
+    <!-- 2. Multi-Episode Video Tutorial Series (Pure-White Medium Editorial Card/List) -->
+    {
+      tutorialSeries.length > 0 && (
+        <section class="mt-10 rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] p-5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-[15px] font-bold text-[#242424]">
+              {isCn ? '系列视频教程连载' : 'Video Tutorial Series'}
+            </h2>
+            <span class="rounded-full bg-white px-2 py-0.5 font-mono text-[11px] text-[#6B6B6B] ring-1 ring-[#E5E5E5]">
+              {tutorialSeries.reduce((acc, s) => acc + s.episodes.length, 0)} {isCn ? '集' : 'eps'}
+            </span>
+          </div>
+          <div class="mt-4 divide-y divide-[#E5E5E5]">
+            {tutorialSeries.slice(0, 4).map((series) => (
+              <div class="py-3 first:pt-0 last:pb-0">
+                <a
+                  href={`/tutorials/${series.slug}/`}
+                  class="block text-[14px] font-bold leading-[20px] text-[#242424] hover:underline"
+                >
+                  {series.title}
+                </a>
+                <div class="mt-1 flex items-center gap-2 text-[12px] text-[#6B6B6B]">
+                  <span
+                    class="inline-block h-2 w-2 rounded-full"
+                    style={`background-color: ${series.accentColor};`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {isCn ? `全 ${series.episodes.length} 集` : `${series.episodes.length} episodes`}
+                  </span>
+                  <span>·</span>
+                  <span>
+                    {series.status === 'completed'
+                      ? isCn
+                        ? '已完结'
+                        : 'Complete'
+                      : isCn
+                        ? '连载中'
+                        : 'Ongoing'}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+          <a
+            href="/tutorials/"
+            class="mt-4 inline-block text-[13px] font-medium text-[#1A8917] hover:text-[#242424] hover:underline"
+          >
+            {isCn ? '查看全部系列教程 →' : 'Browse all video series →'}
+          </a>
+        </section>
+      )
+    }
+
+    <!-- 3. Selected by Editor (4 borderless items + link to collections) -->
+    <section class="mt-10">
+      <h2 class="text-[16px] font-bold text-[#242424]">{ui.sidebarSelectedTitle}</h2>
+      <div class="mt-4 space-y-4">
+        {
+          editorPicks.map((app) => (
+            <div>
+              <div class="flex items-center gap-1.5 text-[12px] text-[#242424]">
+                <span
+                  class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px] text-[9px] font-bold text-white"
+                  style={`background-color: ${app.accentColor};`}
+                  aria-hidden="true"
+                >
+                  {app.iconBadge}
+                </span>
+                <span class="font-medium">{app.name}</span>
+                <SparkleIcon variant="verified" size={13} />
+                <span class="text-[#6B6B6B]">· {app.pricingLabel}</span>
+              </div>
+              <a
+                href={`/app/${app.slug}/`}
+                class="mt-1 block text-[15px] font-bold leading-[20px] text-[#242424] hover:underline"
+              >
+                {app.subtitle}
+              </a>
+            </div>
+          ))
+        }
+      </div>
+      <a
+        href={primaryCollectionHref}
+        class="mt-4 inline-block text-[13px] font-medium text-[#1A8917] hover:text-[#242424] hover:underline"
+      >
+        {ui.sidebarViewCollectionsCta}
+      </a>
+    </section>
+
+    <!-- 4. Recommended topics (#F2F2F2 rounded-full pills) -->
+    <section class="mt-10">
+      <h2 class="text-[16px] font-bold text-[#242424]">{ui.sidebarTopicsTitle}</h2>
+      <div class="mt-3.5 flex flex-wrap gap-2">
+        {
+          categories.map((cat) => (
+            <a
+              href={`/windows/${cat.slug}/`}
+              class="rounded-full bg-[#F2F2F2] px-4 py-2 text-[14px] text-[#242424] transition-colors hover:bg-[#E5E5E5]"
+            >
+              {cat.name}
+            </a>
+          ))
+        }
+        {
+          uniqueTags.slice(0, 6).map((tag) => (
+            <a
+              href="/open-source/"
+              class="rounded-full bg-[#F2F2F2] px-4 py-2 text-[14px] text-[#242424] transition-colors hover:bg-[#E5E5E5]"
+            >
+              {tag}
+            </a>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- 5. OS Platform Hubs (Exact Medium "Who to follow" anatomy) -->
+    <section class="mt-10">
+      <h2 class="text-[16px] font-bold text-[#242424]">{ui.sidebarPlatformsTitle}</h2>
+      <div class="mt-4 space-y-4">
+        {
+          ALL_PLATFORMS.map((os) => {
+            const count = apps.filter((a) => a.platforms.includes(os)).length;
+            return (
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-3">
+                  <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#F2F2F2] bg-[#F9F9F9] text-[#242424]">
+                    <PlatformIcon os={os} size={15} />
+                  </span>
+                  <div class="min-w-0">
+                    <a
+                      href={`/${os}/`}
+                      class="block truncate text-[14px] font-bold text-[#242424] hover:underline"
+                    >
+                      {formatOsLabel(os)} {ui.sidebarZoneSuffix}
+                    </a>
+                    <p class="truncate text-[12px] text-[#6B6B6B]">
+                      {count} {ui.appsCountUnit} · {formatOsDescription(os)}
+                    </p>
+                  </div>
+                </div>
+                <a
+                  href={`/${os}/`}
+                  class="shrink-0 rounded-full border border-[#242424] bg-white px-3.5 py-[5px] text-[13px] font-medium text-[#242424] transition-colors hover:bg-[#242424] hover:text-white"
+                >
+                  {ui.sidebarEnterBtn}
+                </a>
+              </div>
+            );
+          })
+        }
+      </div>
+    </section>
+
+    <!-- 6. Minimal #6B6B6B 12px footer row -->
+    <div class="mt-10 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#F2F2F2] pt-5 text-[12px] text-[#6B6B6B]">
+      <a href="/rss.xml" class="hover:text-[#242424]">{ui.footerRss}</a>
+      <span>·</span>
+      <a href="/sitemap-index.xml" class="hover:text-[#242424]">{ui.footerSitemap}</a>
+      <span>·</span>
+      <a href="/llms.txt" class="hover:text-[#242424]">{ui.footerLlms}</a>
+      <span>·</span>
+      <a href="/llms-full.txt" class="hover:text-[#242424]">llms-full.txt</a>
+    </div>
+  </div>
+</aside>

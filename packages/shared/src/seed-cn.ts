@@ -83,7 +83,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-09-10',
     updatedAt: '2026-11-28',
     rating: 4.9,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: [
       '同时使用 iPhone、Windows、Mac、安卓与 Linux 的多设备用户',
       '经常互传 4K 原视频、RAW 照片或大体积压缩包的创作者',
@@ -170,7 +170,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-10-08',
     updatedAt: '2026-11-27',
     rating: 4.8,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: [
       '把电影剧集存在阿里云盘、夸克网盘或家庭 NAS 中的苹果生态用户',
       '觉得 Infuse 年费偏高、希望一次买断跨 iPhone/iPad/Mac 同步进度的影迷',
@@ -233,7 +233,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-10-01',
     updatedAt: '2026-11-27',
     rating: 4.9,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: [
       '每天阅读英文文档、GitHub Issues、海外技术博客与 PDF 论文的开发者与学生',
       '需要在 iPhone Safari 移动端流畅看外文新闻的双语读者',
@@ -296,7 +296,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-09-22',
     updatedAt: '2026-11-24',
     rating: 4.8,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: [
       '经常在手机与电脑间切换写长文、专栏或小说的中文创作者',
       '极度在意字数统计、防丢历史版本与干净无打扰界面的写作者',
@@ -360,7 +360,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-10-12',
     updatedAt: '2026-11-26',
     rating: 4.8,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: [
       '追求原生丝滑手感又希望自定义隐藏冗余功能的 iOS 重度信息流读者',
       '需要同时管理多个账号并按主题分组阅读技术频道的开发者',
@@ -423,7 +423,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-08-22',
     updatedAt: '2026-11-26',
     rating: 4.9,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: [
       '需要边对照文档/设计稿边写代码或做表格的办公与研发人群',
       '追求极速响应、零广告、绿色免安装的 Windows 重度用户',
@@ -488,7 +488,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-08-18',
     updatedAt: '2026-11-25',
     rating: 5.0,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: ['硬盘文件成千上万、经常找不到下载文件或历史文档的 Windows 用户'],
     skipIf: ['需要全文检索 PDF / Word 内部正文（Everything 主打文件名秒搜）'],
     downloadChannels: [
@@ -547,7 +547,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-09-29',
     updatedAt: '2026-11-25',
     rating: 4.9,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: [
       '厌恶国内商业解压软件弹窗、希望在 Windows 11 上获得原生一级右键体验的用户',
       '经常处理 \`.7z\`、\`.tar.zst\`、\`.rar\` 与分卷压缩包的研发与办公用户',
@@ -608,7 +608,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-10-04',
     updatedAt: '2026-11-23',
     rating: 4.7,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: ['想在任务栏实时查看网速、CPU 与内存，但拒绝安装商业管家软件的 Windows 用户'],
     skipIf: ['使用 macOS（macOS 端开源平替推荐使用 Stats）'],
     downloadChannels: [
@@ -665,7 +665,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-09-05',
     updatedAt: '2026-11-24',
     rating: 4.8,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: ['收藏本地蓝光电影、剧集或高清课程视频的 Windows 用户'],
     skipIf: ['使用 macOS（macOS 端体验最好的是开源免费的 IINA）'],
     downloadChannels: [
@@ -742,7 +742,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-09-15',
     updatedAt: '2026-11-27',
     rating: 4.8,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: ['不想为卸载软件支付年费的 macOS 用户'],
     skipIf: ['使用 macOS 12 Monterey 或更老系统（旧系统请用 AppCleaner）'],
     downloadChannels: [
@@ -802,7 +802,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-09-18',
     updatedAt: '2026-11-26',
     rating: 4.9,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: ['寻找高颜值、零广告、原生手势支持的 macOS 本地视频播放器用户'],
     skipIf: ['需要把阿里云盘/夸克网盘影片自动刮削成剧集海报墙（网盘海报墙可选 VidHub）'],
     downloadChannels: [
@@ -862,7 +862,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-09-25',
     updatedAt: '2026-11-24',
     rating: 4.8,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: ['使用外接大屏/带鱼屏、需要高频切换多窗口分屏排版的 macOS 用户'],
     skipIf: ['已经深度使用 Raycast 内置窗口管理功能（避免快捷键重复冲突）'],
     downloadChannels: [
@@ -920,7 +920,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-10-06',
     updatedAt: '2026-11-26',
     rating: 4.9,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: ['需要免费滚动长截图、离线 OCR 取字与像素测量的 Mac 设计师与开发者'],
     skipIf: ['需要同时录制带系统音频的演示视频（录屏推荐 OBS 或 CleanShot X）'],
     downloadChannels: [
@@ -978,7 +978,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-10-02',
     updatedAt: '2026-11-26',
     rating: 4.8,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: ['偏爱键盘流操作、希望用一个工具整合剪贴板/分屏/片段的研发与产品人员'],
     skipIf: ['坚持核心主程序必须 100% 开源（Linux/跨平台开源启动器可关注 Albert/Ulauncher）'],
     downloadChannels: [
@@ -1037,7 +1037,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-09-18',
     updatedAt: '2026-11-21',
     rating: 4.8,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: ['拥有大量本地 EPUB/TXT 电子书或使用安卓开放系统墨水屏的读者'],
     skipIf: ['使用 iPhone（Legado 仅支持 Android）'],
     downloadChannels: [
@@ -1095,7 +1095,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-10-10',
     updatedAt: '2026-11-24',
     rating: 4.8,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: ['厌倦系统相册广告与云盘推销、注重照片 EXIF 元数据与隐私的安卓摄影爱好者'],
     skipIf: ['需要 AI 云端人脸聚类与跨手机自动备份（云相册备份可自建 Immich）'],
     downloadChannels: [
@@ -1153,7 +1153,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-10-14',
     updatedAt: '2026-11-23',
     rating: 4.9,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: ['需要离线缓存公开技术课程、播客音频与参考视频的安卓用户'],
     skipIf: ['使用 iPhone（iOS 受系统限制无法原生运行完整 yt-dlp 二进制）'],
     downloadChannels: [
@@ -1212,7 +1212,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-09-20',
     updatedAt: '2026-11-26',
     rating: 4.8,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: ['希望在 Linux / Windows 与安卓手机之间实现通用剪贴板与通知互通的极客用户'],
     skipIf: ['只需要偶尔临时给陌生设备传文件（一次性局域网传文件 LocalSend 更轻快）'],
     downloadChannels: [
@@ -1269,7 +1269,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-08-30',
     updatedAt: '2026-11-29',
     rating: 4.9,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: ['需要长期沉淀个人知识体系的技术研发、研究生与独立创作者'],
     skipIf: ['需要多人实时在线协同批注编辑（多人协作优先飞书或 Notion）'],
     downloadChannels: [
@@ -1347,7 +1347,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-09-12',
     updatedAt: '2026-11-28',
     rating: 4.9,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: ['重视账号安全、需要在手机与多台 Linux/Win/Mac 电脑之间无缝自动填密码的用户'],
     skipIf: ['坚持密码库文件完全不触网（纯离线本地密码库推荐开源的 KeePassXC）'],
     downloadChannels: [
@@ -1405,7 +1405,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-09-28',
     updatedAt: '2026-11-22',
     rating: 4.7,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: ['Linux 桌面开发者以及坚持 100% 开源合规的跨平台办公用户'],
     skipIf: ['在 Windows 上重度依赖自动窗口元素识别与多图贴图缩放（优先选 Snipaste）'],
     downloadChannels: [
@@ -1473,7 +1473,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-11-26',
     updatedAt: '2026-12-01',
     rating: 4.9,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: [
       '主力设备为 iPhone、iPad 与 Mac，希望远离按年续费订阅制的深度长文读者',
       '需要将阅读高亮批注一键导出为 Markdown 沉淀进 Obsidian 知识库的用户',
@@ -1549,7 +1549,7 @@ export const CN_APPS: SoftwareApp[] = [
     publishedAt: '2026-11-25',
     updatedAt: '2026-12-01',
     rating: 4.8,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: [
       '经常随时闪现灵感、讨厌打开重型笔记软件等待加载的苹果生态创作者',
       '习惯「Drafts 闪电收集 → Obsidian / Todoist 归档处理」工作流的效率用户',
@@ -1626,7 +1626,7 @@ GitHub、Cloudflare、Apple ID、NAS 以及各类金融账号开启两步验证�
     publishedAt: '2026-11-24',
     updatedAt: '2026-12-01',
     rating: 4.9,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: [
       '寻找 Authy 或 Google Authenticator 开源透明替代品的 iOS 与 Android 用户',
       '重视账号安全、坚持密码库（Bitwarden）与两步验证器分离存放的进阶用户',
@@ -1729,7 +1729,7 @@ GitHub、Cloudflare、Apple ID、NAS 以及各类金融账号开启两步验证�
     publishedAt: '2026-11-27',
     updatedAt: '2026-12-01',
     rating: 4.9,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: [
       '使用 2K/4K 大屏或超宽带鱼屏，急需精准窗口分屏排版的 Windows 办公与开发用户',
       '不想安装杂乱第三方插件，希望一套官方开源工具搞定离线 OCR、取色、批量改图与文件预览的用户',
@@ -1828,7 +1828,7 @@ GitHub、Cloudflare、Apple ID、NAS 以及各类金融账号开启两步验证�
     publishedAt: '2026-11-26',
     updatedAt: '2026-12-01',
     rating: 4.9,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: [
       '需要高频制作无水印 GIF 动图、录制短教学视频与滚动长截图的技术博主与测试人员',
       '使用 Markdown 写文档，希望截图后自动压缩并上传至私有 S3/OSS/R2 图床的开发者',
@@ -1926,7 +1926,7 @@ GitHub、Cloudflare、Apple ID、NAS 以及各类金融账号开启两步验证�
     publishedAt: '2026-11-23',
     updatedAt: '2026-11-30',
     rating: 4.8,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: [
       '每天在微信、浏览器、Office 与设计软件间高频上传和另存为文件的 Windows 职场人',
       '习惯使用中文拼音首字母快速搜索本地文档与启动程序的中文用户',
@@ -2008,7 +2008,7 @@ GitHub、Cloudflare、Apple ID、NAS 以及各类金融账号开启两步验证�
     publishedAt: '2026-11-21',
     updatedAt: '2026-11-29',
     rating: 4.8,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: [
       '拿到新笔记本想一口气批量清空预装软件与冗余 UWP 应用的 Windows 用户',
       '拒绝商业卸载工具（如 Revo/IObit）广告弹窗，坚持开源透明与安全还原点的运维与装机玩家',
@@ -2087,7 +2087,7 @@ GitHub、Cloudflare、Apple ID、NAS 以及各类金融账号开启两步验证�
     publishedAt: '2026-11-26',
     updatedAt: '2026-12-01',
     rating: 4.9,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: [
       '每天在终端、IDE、PDF 阅读器与文档中高频查词翻译的 macOS 开发者、学生与译者',
       '需要将扫描版图片/视频字幕一键离线 OCR 识字并自动去除 PDF 断行的科研与办公用户',
@@ -2185,7 +2185,7 @@ GitHub、Cloudflare、Apple ID、NAS 以及各类金融账号开启两步验证�
     publishedAt: '2026-11-22',
     updatedAt: '2026-11-30',
     rating: 4.9,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: [
       '追求极致轻快、不希望装庞大套件，只想纯粹补齐 macOS 剪贴板历史的用户',
       '极度注重隐私安全，坚持剪贴板历史永不上云且自动屏蔽密码管理器的开发者',
@@ -2263,7 +2263,7 @@ GitHub、Cloudflare、Apple ID、NAS 以及各类金融账号开启两步验证�
     publishedAt: '2026-11-22',
     updatedAt: '2026-11-30',
     rating: 4.9,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: [
       '想在菜单栏实时掌握网速、内存 Swap、芯片温度与 PD 充电功率的 Mac 用户',
       '不想为老牌监控工具 iStat Menus 付费升级，偏好开源免费方案的开发者',
@@ -2342,7 +2342,7 @@ GitHub、Cloudflare、Apple ID、NAS 以及各类金融账号开启两步验证�
     publishedAt: '2026-11-25',
     updatedAt: '2026-12-01',
     rating: 4.9,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: [
       '在手机上安装了大量 GitHub 开源应用（如 LocalSend、Seal、Legado、Aves），厌倦手动逐个下载更新的安卓用户',
       '使用无 GMS 国行安卓机或类原生 ROM，希望第一时间获取开发者原版签名 APK 的折腾玩家',
@@ -2440,7 +2440,7 @@ GitHub、Cloudflare、Apple ID、NAS 以及各类金融账号开启两步验证�
     publishedAt: '2026-11-23',
     updatedAt: '2026-11-30',
     rating: 4.9,
-    reviewAuthor: '林澈 · 小众严选编辑部',
+    reviewAuthor: '林澈 · 软件测评君编辑部',
     bestFor: [
       '受够了国产商业天气软件开屏摇一摇广告与垃圾新闻推送的安卓用户',
       '注重桌面美学，想要高颜值 Material You 透明时钟天气小组件的极简玩家',

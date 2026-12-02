@@ -14,7 +14,7 @@ export const CN_TUTORIAL_SERIES: TutorialSeries[] = [
     difficulty: 'beginner',
     status: 'completed',
     relatedAppSlugs: ['obsidian', 'pure-writer'],
-    instructor: '林澈 · 小众严选编辑部',
+    instructor: '林澈 · 软件测评君编辑部',
     updatedAt: '2026-12-01',
     episodes: [
       {
@@ -264,7 +264,7 @@ mood: 平静
     difficulty: 'intermediate',
     status: 'completed',
     relatedAppSlugs: ['powertoys', 'sharex', 'everything', 'listary', 'localsend'],
-    instructor: '林澈 · 小众严选编辑部',
+    instructor: '林澈 · 软件测评君编辑部',
     updatedAt: '2026-12-01',
     episodes: [
       {
@@ -445,7 +445,7 @@ winget install Microsoft.PowerToys --source winget
         notesMarkdown: `## 一键装机 PowerShell 清单
 
 \`\`\`powershell
-# 安装小众严选 Windows 核心效率套件
+# 安装软件测评君 Windows 核心效率套件
 winget install -e --id Microsoft.PowerToys
 winget install -e --id ShareX.ShareX
 winget install -e --id voidtools.Everything
@@ -488,7 +488,7 @@ winget upgrade --all
       'pearcleaner',
       'stats-macos',
     ],
-    instructor: '林澈 · 小众严选编辑部',
+    instructor: '林澈 · 软件测评君编辑部',
     updatedAt: '2026-12-01',
     episodes: [
       {
@@ -676,7 +676,7 @@ brew bundle --file=~/Brewfile
       'legado',
       'goodlinks',
     ],
-    instructor: '林澈 · 小众严选编辑部',
+    instructor: '林澈 · 软件测评君编辑部',
     updatedAt: '2026-12-01',
     episodes: [
       {

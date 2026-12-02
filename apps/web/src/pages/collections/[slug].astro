@@ -2,6 +2,7 @@
 import type { TopicCollection } from '@app-picks/shared';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import AppCard from '../../components/AppCard.astro';
+import EditorialSidebar from '../../components/EditorialSidebar.astro';
 import SparkleIcon from '../../components/SparkleIcon.astro';
 import { siteConfig, ui } from '../../config/sites.js';
 import { getDataset, getTopics } from '../../lib/cms.js';
@@ -23,7 +24,6 @@ const { topic } = Astro.props;
 const { apps: allApps, categories, topics, tutorialSeries } = await getDataset();
 const appsBySlug = new Map(allApps.map((a) => [a.slug, a]));
 const categoriesBySlug = new Map(categories.map((c) => [c.slug, c]));
-const appSlugsWithSeries = new Set(tutorialSeries.flatMap((s) => s.relatedAppSlugs));
 
 const topicApps = topic.appSlugs
   .map((slug) => appsBySlug.get(slug))
@@ -49,69 +49,45 @@ const jsonLd = buildListPageGraph(
   description={topic.tldr}
   canonicalPath={`/collections/${topic.slug}/`}
   jsonLd={jsonLd}
+  hideFooter
 >
-  <div class="mx-auto max-w-[1720px] px-4 pb-16 pt-8 sm:px-8 lg:px-12">
-    <article data-pagefind-body>
-      <header class="surface-stage rounded-3xl p-6 sm:p-10">
-        <div class="flex flex-wrap items-center gap-2.5 text-[13px]" style="color: var(--text-secondary);">
-          <span
-            class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold"
-            style="background: var(--accent-brand-soft); color: var(--accent-brand);"
-          >
-            <SparkleIcon variant="sparkle" size={12} />
-            <span>{topic.badge}</span>
-          </span>
-          <span>{topicApps.length} {ui.collectionCountSuffix}</span>
-          <span>·</span>
-          <span class="font-mono">{topic.updatedAt}</span>
-        </div>
+  <div class="mx-auto flex max-w-[1336px] justify-center">
+    <div class="min-w-0 flex-1 border-[#F2F2F2] px-4 pb-16 pt-8 sm:px-6 lg:border-r lg:pr-12">
+      <article data-pagefind-body class="mx-auto max-w-[728px]">
+        <header class="border-b border-[#F2F2F2] pb-8">
+          <div class="flex flex-wrap items-center gap-2.5 text-[13px] text-[#6B6B6B]">
+            <span class="inline-flex items-center gap-1 rounded-full bg-[#F2F2F2] px-3 py-1 font-medium text-[#242424]">
+              <SparkleIcon variant="sparkle" size={12} />
+              <span>{topic.badge}</span>
+            </span>
+            <span>{topicApps.length} {ui.collectionCountSuffix}</span>
+            <span>·</span>
+            <span class="font-mono">{topic.updatedAt}</span>
+          </div>
 
-        <h1
-          class="mt-4 text-[28px] font-extrabold tracking-[-0.03em] sm:text-[38px]"
-          style="color: var(--text-primary);"
-        >
-          {topic.title}
-        </h1>
-        <p class="mt-3 max-w-4xl text-[16px] leading-relaxed sm:text-[18px]" style="color: var(--text-primary);">
-          {topic.tldr}
-        </p>
-        <p class="mt-2 max-w-4xl text-[14px] leading-relaxed" style="color: var(--text-secondary);">
-          {topic.description}
-        </p>
-        <p
-          class="mt-4 max-w-4xl rounded-xl border-l-2 px-4 py-2.5 text-[13px]"
-          style="border-color: var(--accent-brand); background: var(--bg-surface); color: var(--text-secondary);"
-        >
-          {topic.editorNote}
-        </p>
+          <h1 class="editorial-h1 mt-4 font-bold">{topic.title}</h1>
+          <p class="editorial-digest-prose mt-4">{topic.tldr}</p>
+          <p class="mt-3 text-[15px] leading-[24px] text-[#6B6B6B]">{topic.description}</p>
+          <p class="mt-3 border-l-2 border-[#242424] bg-[#F9F9F9] px-4 py-2.5 text-[13px] text-[#6B6B6B]">
+            {topic.editorNote}
+          </p>
+        </header>
 
-        <!-- Other Curated Topics Switcher -->
-        <div class="mt-6 flex flex-wrap items-center gap-2" data-pagefind-ignore>
-          {topics.map((t) => (
-            <a
-              href={`/collections/${t.slug}/`}
-              class:list={[
-                'rounded-full px-3.5 py-1.5 text-[12px] font-semibold no-underline',
-                t.slug === topic.slug ? 'btn-primary' : 'surface-pill',
-              ]}
-            >
-              {t.badge}
-            </a>
-          ))}
-        </div>
-      </header>
+        <section class="pt-2">
+          {
+            topicApps.map((app) => (
+              <AppCard app={app} category={categoriesBySlug.get(app.categorySlug)} />
+            ))
+          }
+        </section>
+      </article>
+    </div>
 
-      <section class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-        {
-          topicApps.map((app) => (
-            <AppCard
-              app={app}
-              category={categoriesBySlug.get(app.categorySlug)}
-              hasTutorialSeries={appSlugsWithSeries.has(app.slug)}
-            />
-          ))
-        }
-      </section>
-    </article>
+    <EditorialSidebar
+      apps={allApps}
+      categories={categories}
+      topics={topics}
+      tutorialSeries={tutorialSeries}
+    />
   </div>
 </BaseLayout>

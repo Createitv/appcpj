@@ -17,17 +17,17 @@ const SITE_URL_OVERRIDE =
 export const SITE_CONFIGS: Record<SiteTarget, SiteTargetConfig> = {
   cn: {
     target: 'cn',
-    siteName: '小众严选',
+    siteName: '软件测评君',
     siteTagline: '跨平台纯净开源软件与实测评测',
     siteUrl: (SITE_URL_OVERRIDE || 'https://app-picks.cn').replace(/\/+$/, ''),
     locale: 'zh_CN',
     lang: 'zh-CN',
     theme: 'cn',
     description:
-      '小众严选（App Picks）专注实测推荐 iOS、Windows、macOS、Android 与 Linux 免费开源软件与上手视频教程，拒绝全家桶与广告弹窗。',
-    organizationName: '小众严选 App Picks 编辑部',
+      '软件测评君（App Picks）专注实测推荐 iOS、Windows、macOS、Android 与 Linux 免费开源软件与上手视频教程，拒绝全家桶与广告弹窗。',
+    organizationName: '软件测评君编辑部',
     organizationUrl: (SITE_URL_OVERRIDE || 'https://app-picks.cn').replace(/\/+$/, ''),
-    authorName: '林澈 · 小众严选编辑部',
+    authorName: '林澈 · 软件测评君编辑部',
     pagefindLang: 'zh',
     robotsAllowedBots: [
       'Baiduspider',
@@ -220,12 +220,12 @@ export interface UiDictionary {
 
 const DICTIONARIES: Record<SiteTarget, UiDictionary> = {
   cn: {
-    wordmark: '小众严选',
+    wordmark: '软件测评君',
     headerCollectionsBtn: '装机合集',
     headerVideosBtn: '视频教程',
     headerSubscribeBtn: 'RSS 订阅',
     headerAiIndexBtn: 'AI 索引 (llms.txt)',
-    searchPlaceholder: '搜索软件、场景或平替...',
+    searchPlaceholder: '搜索软件、教程或平替...',
     searchInPrefix: '在',
     searchNoResults: '未找到匹配软件，换个关键词试试。',
     searchHint: '支持 Pagefind 静态全文中文分词检索，无需联网等待。',

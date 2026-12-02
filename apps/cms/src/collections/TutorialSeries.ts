@@ -81,7 +81,7 @@ export const TutorialSeries: CollectionConfig = {
       name: 'instructor',
       type: 'text',
       required: true,
-      defaultValue: '林澈 · 小众严选编辑部',
+      defaultValue: '林澈 · 软件测评君编辑部',
     },
     {
       name: 'relatedApps',

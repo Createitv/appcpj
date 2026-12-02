@@ -1,53 +1,24 @@
 ---
-import { SITE_TARGET, siteConfig, ui } from '../config/sites.js';
-
-const isCn = SITE_TARGET === 'cn';
+import { siteConfig, ui } from '../config/sites.js';
 ---
 
 <footer
-  class="mt-16 border-t py-10 text-[13px]"
-  style="border-color: var(--border-subtle); background-color: var(--bg-canvas); color: var(--text-secondary);"
+  class="mt-12 border-t border-[#F2F2F2] bg-white py-6 text-[12px] text-[#6B6B6B]"
   data-pagefind-ignore
 >
-  <div class="mx-auto flex max-w-[1720px] flex-col justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-8 lg:px-12">
-    <div class="space-y-1">
-      <div class="flex items-center gap-2 font-bold" style="color: var(--text-primary);">
-        <span
-          class="inline-flex h-6 w-6 items-center justify-center rounded-md text-[10px] font-black text-white"
-          style="background: linear-gradient(135deg, #6366F1, #0EA5E9);"
-        >
-          AP
-        </span>
-        <span>{siteConfig.organizationName}</span>
-      </div>
-      <p class="text-[12px]" style="color: var(--text-muted);">
-        {
-          isCn
-            ? '全站浏览、连载视频课与纯净下载 100% 开放免登录 · 真机实测与 AI 结构化数据驱动'
-            : '100% open guest access for reviews, video courses & verified downloads · Structured for humans & AI'
-        }
-      </p>
-    </div>
-
-    <div class="flex flex-wrap items-center gap-5 text-[12px]">
-      <a href="/tutorials/" class="no-underline hover:underline" style="color: var(--text-secondary);">
-        {isCn ? '连载视频课' : 'Video Courses'}
+  <div class="mx-auto flex max-w-[1336px] flex-wrap items-center justify-between gap-4 px-6">
+    <span>{siteConfig.organizationName}</span>
+    <div class="flex flex-wrap items-center gap-4">
+      <a href="/tutorials/" class="hover:text-[#242424]">
+        {siteConfig.target === 'cn' ? '系列教程' : 'Video Courses'}
       </a>
-      <a href="/submit/" class="no-underline hover:underline" style="color: var(--text-secondary);">
-        {isCn ? '推荐产品' : 'Submit App'}
+      <a href="/submit/" class="hover:text-[#242424]">
+        {siteConfig.target === 'cn' ? '推荐产品' : 'Submit'}
       </a>
-      <a href="/rss.xml" class="no-underline hover:underline" style="color: var(--text-secondary);">
-        {ui.footerRss}
-      </a>
-      <a href="/sitemap-index.xml" class="no-underline hover:underline" style="color: var(--text-secondary);">
-        {ui.footerSitemap}
-      </a>
-      <a href="/llms.txt" class="no-underline hover:underline" style="color: var(--text-secondary);">
-        {ui.footerLlms}
-      </a>
-      <a href="/llms-full.txt" class="no-underline hover:underline" style="color: var(--text-secondary);">
-        llms-full.txt
-      </a>
+      <a href="/rss.xml" class="hover:text-[#242424]">{ui.footerRss}</a>
+      <a href="/sitemap-index.xml" class="hover:text-[#242424]">{ui.footerSitemap}</a>
+      <a href="/llms.txt" class="hover:text-[#242424]">{ui.footerLlms}</a>
+      <a href="/llms-full.txt" class="hover:text-[#242424]">llms-full.txt</a>
     </div>
   </div>
 </footer>
