@@ -1,11 +1,13 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import AppCard from '../../components/AppCard.astro';
+import TopicPillCarousel from '../../components/TopicPillCarousel.astro';
+import EditorialSidebar from '../../components/EditorialSidebar.astro';
 import { siteConfig, ui } from '../../config/sites.js';
-import { getApps, getCategories } from '../../lib/cms.js';
+import { getDataset } from '../../lib/cms.js';
 import { buildListPageGraph } from '../../lib/jsonld.js';
 
-const [apps, categories] = await Promise.all([getApps(), getCategories()]);
+const { apps, categories, topics } = await getDataset();
 const openSourceApps = apps.filter((a) => a.openSource);
 const categoriesBySlug = new Map(categories.map((c) => [c.slug, c]));
 
@@ -27,17 +29,30 @@ const jsonLd = buildListPageGraph(
   description={ui.openSourcePageSubtitle}
   canonicalPath="/open-source/"
   jsonLd={jsonLd}
+  hideFooter
 >
-  <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5 sm:p-6">
-    <h1 class="text-2xl font-extrabold text-[var(--ink-primary)]">{ui.openSourcePageTitle}</h1>
-    <p class="mt-2 text-sm text-[var(--ink-secondary)]">{ui.openSourcePageSubtitle}</p>
-  </section>
+  <div class="mx-auto flex max-w-[1336px] justify-center">
+    <div class="min-w-0 flex-1 border-[#F2F2F2] px-4 pb-16 pt-6 sm:px-6 lg:border-r lg:pr-12">
+      <div class="mx-auto max-w-[728px]">
+        <TopicPillCarousel activePath="/open-source/" categories={categories} />
 
-  <section class="mt-6 space-y-3.5">
-    {
-      openSourceApps.map((app) => (
-        <AppCard app={app} category={categoriesBySlug.get(app.categorySlug)} />
-      ))
-    }
-  </section>
+        <header class="border-b border-[#F2F2F2] pb-7 pt-8">
+          <h1 class="editorial-h1 font-semibold">{ui.openSourcePageTitle}</h1>
+          <p class="mt-2.5 text-[18px] leading-[26px] text-[#6B6B6B]">
+            {ui.openSourcePageSubtitle}
+          </p>
+        </header>
+
+        <section class="pt-2">
+          {
+            openSourceApps.map((app) => (
+              <AppCard app={app} category={categoriesBySlug.get(app.categorySlug)} />
+            ))
+          }
+        </section>
+      </div>
+    </div>
+
+    <EditorialSidebar apps={apps} categories={categories} topics={topics} />
+  </div>
 </BaseLayout>

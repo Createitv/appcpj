@@ -17,14 +17,14 @@ const SITE_URL_OVERRIDE =
 export const SITE_CONFIGS: Record<SiteTarget, SiteTargetConfig> = {
   cn: {
     target: 'cn',
-    siteName: '小众严选 App Picks',
-    siteTagline: '发现免费、开源、无广告的跨平台好软件',
+    siteName: '小众严选',
+    siteTagline: '跨平台纯净开源软件与实测评测',
     siteUrl: (SITE_URL_OVERRIDE || 'https://app-picks.cn').replace(/\/+$/, ''),
     locale: 'zh_CN',
     lang: 'zh-CN',
     theme: 'cn',
     description:
-      '小众严选（App Picks）专注实测推荐 Windows、macOS、iOS 与 Android 免费开源软件与上手视频教程，拒绝全家桶与广告弹窗。',
+      '小众严选（App Picks）专注实测推荐 iOS、Windows、macOS、Android 与 Linux 免费开源软件与上手视频教程，拒绝全家桶与广告弹窗。',
     organizationName: '小众严选 App Picks 编辑部',
     organizationUrl: (SITE_URL_OVERRIDE || 'https://app-picks.cn').replace(/\/+$/, ''),
     authorName: '林澈 · 小众严选编辑部',
@@ -38,26 +38,26 @@ export const SITE_CONFIGS: Record<SiteTarget, SiteTargetConfig> = {
       'YisouSpider',
     ],
     navLinks: [
-      { label: '全部', href: '/' },
+      { label: 'iOS', href: '/ios/' },
       { label: 'Windows', href: '/windows/' },
       { label: 'macOS', href: '/macos/' },
-      { label: 'iOS', href: '/ios/' },
       { label: 'Android', href: '/android/' },
+      { label: 'Linux', href: '/linux/' },
       { label: '开源免费', href: '/open-source/' },
       { label: '视频教程', href: '/videos/' },
-      { label: '精选合集', href: '/collections/zhuangji-bibei/' },
+      { label: '装机合集', href: '/collections/zhuangji-bibei/' },
     ],
   },
   global: {
     target: 'global',
     siteName: 'App Picks',
-    siteTagline: 'Hand-Tested Open-Source & Indie Software Reviews',
+    siteTagline: 'Independent Open-Source & Indie Software Reviews',
     siteUrl: (SITE_URL_OVERRIDE || 'https://app-picks.dev').replace(/\/+$/, ''),
     locale: 'en_US',
     lang: 'en',
     theme: 'global',
     description:
-      'App Picks is an independent software discovery publication reviewing fast, ad-free, open-source and indie apps across Windows, macOS, iOS, and Android.',
+      'App Picks is an independent software publication reviewing fast, ad-free, open-source and indie apps across iOS, Windows, macOS, Android, and Linux.',
     organizationName: 'App Picks Editorial',
     organizationUrl: (SITE_URL_OVERRIDE || 'https://app-picks.dev').replace(/\/+$/, ''),
     authorName: 'Alex Mercer · App Picks Editorial',
@@ -72,11 +72,11 @@ export const SITE_CONFIGS: Record<SiteTarget, SiteTargetConfig> = {
       'Google-Extended',
     ],
     navLinks: [
-      { label: 'All Picks', href: '/' },
+      { label: 'iOS', href: '/ios/' },
       { label: 'Windows', href: '/windows/' },
       { label: 'macOS', href: '/macos/' },
-      { label: 'iOS', href: '/ios/' },
       { label: 'Android', href: '/android/' },
+      { label: 'Linux', href: '/linux/' },
       { label: 'Open Source', href: '/open-source/' },
       { label: 'Video Guides', href: '/videos/' },
       { label: 'Collections', href: '/collections/indie-essentials/' },
@@ -88,37 +88,81 @@ export const siteConfig: SiteTargetConfig = SITE_CONFIGS[SITE_TARGET];
 
 export const PLATFORM_LABELS: Record<SiteTarget, Record<PlatformOS, string>> = {
   cn: {
+    ios: 'iOS',
     windows: 'Windows',
     macos: 'macOS',
-    ios: 'iOS',
     android: 'Android',
+    linux: 'Linux',
   },
   global: {
+    ios: 'iOS',
     windows: 'Windows',
     macos: 'macOS',
-    ios: 'iOS',
     android: 'Android',
+    linux: 'Linux',
+  },
+};
+
+export const PLATFORM_ZONE_DESCRIPTIONS: Record<SiteTarget, Record<PlatformOS, string>> = {
+  cn: {
+    ios: 'iPhone / iPad 纯净独立应用与 Safari 扩展',
+    windows: '零广告装机神器、绿色便携与效率工具',
+    macos: 'Apple Silicon 原生开源工具与生产力利器',
+    android: 'F-Droid 开源应用、本地阅读与 Material You 好物',
+    linux: 'Ubuntu / Fedora / Arch 跨端开源桌面生态',
+  },
+  global: {
+    ios: 'Ad-free iPhone & iPad utilities and indie apps',
+    windows: 'Fast, portable Windows tools with Winget CLI',
+    macos: 'Native Apple Silicon utilities with Homebrew Casks',
+    android: 'Open-source F-Droid apps & local-first Android picks',
+    linux: 'Open-source desktop apps for Ubuntu, Fedora & Arch',
   },
 };
 
 export interface UiDictionary {
-  homeHeroTitle: string;
-  homeHeroSubtitle: string;
+  wordmark: string;
+  headerCollectionsBtn: string;
+  headerVideosBtn: string;
+  headerSubscribeBtn: string;
+  headerAiIndexBtn: string;
   searchPlaceholder: string;
-  searchButtonLabel: string;
+  searchInPrefix: string;
   searchNoResults: string;
   searchHint: string;
-  latestReviewsTitle: string;
-  featuredCollectionsTitle: string;
-  browseByPlatformTitle: string;
-  browseByCategoryTitle: string;
+  exploreCategoriesLabel: string;
+  tabForYou: string;
+  tabLatest: string;
+  tabVideos: string;
+  topicPortalSubtitle: string;
+  topicFollowBtn: string;
+  topicStatsAppsSuffix: string;
+  topicStatsArticlesSuffix: string;
+  topicStatsVideoTag: string;
+  curatedDigestHeading: string;
+  latestStreamHeading: string;
+  includedInPrefix: string;
+  minReadSuffix: string;
+  sidebarPopularTitle: string;
+  sidebarSelectedTitle: string;
+  sidebarViewCollectionsCta: string;
+  sidebarTopicsTitle: string;
+  sidebarPlatformsTitle: string;
+  sidebarZoneSuffix: string;
+  sidebarEnterBtn: string;
+  bioOfficialSite: string;
+  bioVersion: string;
+  bioLicense: string;
+  bioPlatforms: string;
+  actionRecommendLabel: string;
+  actionCommentsLabel: string;
+  actionJumpVideoLabel: string;
+  actionCopyLinkLabel: string;
+  actionCopiedLabel: string;
   openSourceBadge: string;
   adFreeBadge: string;
   videoBadge: string;
   verifiedLabel: string;
-  ratingLabel: string;
-  versionLabel: string;
-  readReviewCta: string;
   markdownTwinLabel: string;
   quickVerdictTitle: string;
   factSheetTitle: string;
@@ -157,6 +201,7 @@ export interface UiDictionary {
   noLabel: string;
   faqSectionTitle: string;
   downloadSectionTitle: string;
+  downloadPrimaryCta: string;
   downloadSafetyNote: string;
   extractCodeLabel: string;
   copyCommandLabel: string;
@@ -178,32 +223,55 @@ export interface UiDictionary {
   footerRss: string;
   footerLlms: string;
   footerSitemap: string;
-  footerCopyright: string;
   appsCountUnit: string;
 }
 
 const DICTIONARIES: Record<SiteTarget, UiDictionary> = {
   cn: {
-    homeHeroTitle: '实测精选 · 免费开源与小众效率软件库',
-    homeHeroSubtitle:
-      '只收录编辑部真机验证过的纯净工具，覆盖 Windows / macOS / iOS / Android，附带官方直链、国内高速镜像与避坑视频教程。',
-    searchPlaceholder: '搜索软件名、功能场景或平替（如 LocalSend、截图、笔记）...',
-    searchButtonLabel: '站内检索',
+    wordmark: '小众严选',
+    headerCollectionsBtn: '装机合集',
+    headerVideosBtn: '视频教程',
+    headerSubscribeBtn: 'RSS 订阅',
+    headerAiIndexBtn: 'AI 索引 (llms.txt)',
+    searchPlaceholder: '搜索软件、场景或平替...',
+    searchInPrefix: '在',
     searchNoResults: '未找到匹配软件，换个关键词试试。',
     searchHint: '支持 Pagefind 静态全文中文分词检索，无需联网等待。',
-    latestReviewsTitle: '最新实测评测',
-    featuredCollectionsTitle: '精选装机合集',
-    browseByPlatformTitle: '按平台筛选',
-    browseByCategoryTitle: '软件分类导航',
+    exploreCategoriesLabel: '探索分类',
+    tabForYou: '编辑精选 For you',
+    tabLatest: '最新发布',
+    tabVideos: '视频教程',
+    topicPortalSubtitle: '探索经实测验证的纯净无广告软件，由 AI 结构化摘要与视频教程驱动。',
+    topicFollowBtn: '关注分类',
+    topicStatsAppsSuffix: '款收录软件',
+    topicStatsArticlesSuffix: '篇实测长文',
+    topicStatsVideoTag: '含视频演示',
+    curatedDigestHeading: '编辑部主题导读',
+    latestStreamHeading: '最新发布',
+    includedInPrefix: '收录于',
+    minReadSuffix: '分钟阅读',
+    sidebarPopularTitle: '本周热门评测',
+    sidebarSelectedTitle: '编辑严选推荐',
+    sidebarViewCollectionsCta: '查看全部装机合集 →',
+    sidebarTopicsTitle: '细分功能标签',
+    sidebarPlatformsTitle: '系统平台专区',
+    sidebarZoneSuffix: '专区',
+    sidebarEnterBtn: '进入',
+    bioOfficialSite: '访问官方网站 ↗',
+    bioVersion: '当前版本',
+    bioLicense: '授权协议',
+    bioPlatforms: '支持平台',
+    actionRecommendLabel: '推荐',
+    actionCommentsLabel: '讨论',
+    actionJumpVideoLabel: '视频',
+    actionCopyLinkLabel: '复制链接',
+    actionCopiedLabel: '已复制',
     openSourceBadge: '开源免费',
     adFreeBadge: '实测无广告',
     videoBadge: '含视频教程',
     verifiedLabel: '实测验证',
-    ratingLabel: '编辑评分',
-    versionLabel: '当前版本',
-    readReviewCta: '查看实测与下载 →',
-    markdownTwinLabel: 'LLM Markdown 孪生版 (.md)',
-    quickVerdictTitle: '编辑部一句话结论',
+    markdownTwinLabel: '.md 孪生版',
+    quickVerdictTitle: '编辑部一句话定义（TL;DR）',
     factSheetTitle: '核心参数与实测信息表',
     factSheetCaptionSuffix: '软件核心规格与编辑部实测数据表',
     colAttribute: '规格项',
@@ -218,10 +286,10 @@ const DICTIONARIES: Record<SiteTarget, UiDictionary> = {
     rowNetwork: '网络依赖',
     rowTestedEnv: '编辑部实测环境',
     rowVerifiedDate: '最近核验日期',
-    decisionTitle: '决策边界：推荐谁装 vs 不适合谁',
+    decisionTitle: '决策边界：推荐谁安装 vs 不适合谁',
     bestForTitle: '推荐谁安装（Best For）',
     skipIfTitle: '不适合谁（Skip If）',
-    editorialReviewTitle: '编辑部上手评测与配置建议',
+    editorialReviewTitle: '编辑部深度上手评测',
     videoSectionTitle: '上手视频教程与分步时间轴',
     videoPlayButton: '点击加载视频播放器',
     videoZeroJsNotice: '零第三方预加载脚本：点击播放后才加载 B 站播放器，保障首屏极速体验。',
@@ -240,18 +308,17 @@ const DICTIONARIES: Record<SiteTarget, UiDictionary> = {
     noLabel: '否',
     faqSectionTitle: '常见问题解答（FAQ）',
     downloadSectionTitle: '纯净下载渠道与校验信息',
+    downloadPrimaryCta: '立即下载',
     downloadSafetyNote: '优先推荐官方网站与 GitHub Releases 原版包；国内网盘分流均已核对原版签名。',
     extractCodeLabel: '提取码',
     copyCommandLabel: '复制命令',
     copiedLabel: '已复制',
     changelogTitle: '近期版本更新记录',
     commentsTitle: '社区讨论与排错反馈',
-    commentsStandbyNote:
-      '自托管 Artalk 评论系统已预留挂载点：配置 PUBLIC_ARTALK_SERVER 与 PUBLIC_ARTALK_SITE 后自动启用。',
+    commentsStandbyNote: '自托管 Artalk 评论挂载点已就绪：配置 PUBLIC_ARTALK_SERVER 与 PUBLIC_ARTALK_SITE 后自动启用。',
     breadcrumbHome: '首页',
     thinHubNoticeTitle: '内容扩充中（Anti-Thin-Content 质量保护已生效）',
-    thinHubNoticeBody:
-      '当前细分频道收录软件尚不足 3 款，系统已自动输出 noindex, follow 并暂不提交至搜索引擎 Sitemap，待收录满 3 款实测软件后自动放开收录。',
+    thinHubNoticeBody: '当前细分频道收录软件尚不足 3 款，系统已自动输出 noindex, follow 并暂不提交至搜索引擎 Sitemap，待收录满 3 款实测软件后自动放开收录。',
     alternativesPageTitleSuffix: '同类平替与替代软件对比',
     alternativesSubtitlePrefix: '如果你正在寻找替代',
     alternativesCurrentBadge: '当前基准',
@@ -260,33 +327,57 @@ const DICTIONARIES: Record<SiteTarget, UiDictionary> = {
     videosPageTitle: '软件上手视频教程专区',
     videosPageSubtitle: '每一篇视频教程均配有结构化时间轴步骤，零首屏第三方播放器拖慢。',
     collectionCountSuffix: '款精选软件',
-    footerRss: 'RSS 订阅',
-    footerLlms: 'llms.txt (AI 索引)',
-    footerSitemap: '站点地图',
-    footerCopyright: '小众严选 App Picks · 开源纯 Web 软件发现与评测平台',
+    footerRss: 'RSS',
+    footerLlms: 'llms.txt',
+    footerSitemap: 'Sitemap',
     appsCountUnit: '款软件',
   },
   global: {
-    homeHeroTitle: 'Independent, Ad-Free Software Picks',
-    homeHeroSubtitle:
-      'Hands-on reviews of fast, open-source, and indie utilities across Windows, macOS, iOS, and Android—with verified installers, Homebrew/Winget commands, and zero bloatware.',
-    searchPlaceholder: 'Search apps, use cases, or alternatives (e.g. LocalSend, Obsidian, Raycast)...',
-    searchButtonLabel: 'Search',
+    wordmark: 'App Picks',
+    headerCollectionsBtn: 'Collections',
+    headerVideosBtn: 'Videos',
+    headerSubscribeBtn: 'Subscribe',
+    headerAiIndexBtn: 'llms.txt',
+    searchPlaceholder: 'Search apps, tools, or alternatives...',
+    searchInPrefix: 'In',
     searchNoResults: 'No matching apps found. Try another keyword.',
-    searchHint: 'Powered by static Pagefind full-text indexing with zero external tracking.',
-    latestReviewsTitle: 'Latest Hands-On Reviews',
-    featuredCollectionsTitle: 'Curated Collections',
-    browseByPlatformTitle: 'Browse by OS',
-    browseByCategoryTitle: 'Categories',
+    searchHint: 'Static Pagefind full-text index — fast and zero tracking.',
+    exploreCategoriesLabel: 'Explore topics',
+    tabForYou: 'For you',
+    tabLatest: 'Latest',
+    tabVideos: 'Video guides',
+    topicPortalSubtitle:
+      'Discover hand-tested, ad-free software verified with structured specs, alternatives, and video walkthroughs.',
+    topicFollowBtn: 'Follow topic',
+    topicStatsAppsSuffix: 'verified apps',
+    topicStatsArticlesSuffix: 'editorial reviews',
+    topicStatsVideoTag: 'with video guides',
+    curatedDigestHeading: 'Editorial Digest',
+    latestStreamHeading: 'Latest Reviews',
+    includedInPrefix: 'In',
+    minReadSuffix: 'min read',
+    sidebarPopularTitle: 'Popular this week',
+    sidebarSelectedTitle: 'Selected by Editor',
+    sidebarViewCollectionsCta: 'See curated collections →',
+    sidebarTopicsTitle: 'Recommended topics',
+    sidebarPlatformsTitle: 'Browse by OS',
+    sidebarZoneSuffix: 'Hub',
+    sidebarEnterBtn: 'Explore',
+    bioOfficialSite: 'Official website ↗',
+    bioVersion: 'Version',
+    bioLicense: 'License',
+    bioPlatforms: 'Platforms',
+    actionRecommendLabel: 'Picks',
+    actionCommentsLabel: 'Notes',
+    actionJumpVideoLabel: 'Video',
+    actionCopyLinkLabel: 'Copy link',
+    actionCopiedLabel: 'Copied',
     openSourceBadge: 'Open Source',
     adFreeBadge: 'Ad-Free',
     videoBadge: 'Video Guide',
     verifiedLabel: 'Verified',
-    ratingLabel: 'Editorial Score',
-    versionLabel: 'Version',
-    readReviewCta: 'Read Review & Download →',
-    markdownTwinLabel: 'LLM Markdown Twin (.md)',
-    quickVerdictTitle: 'Quick Verdict',
+    markdownTwinLabel: '.md twin',
+    quickVerdictTitle: 'Quick Verdict (TL;DR)',
     factSheetTitle: 'Technical Fact Sheet',
     factSheetCaptionSuffix: 'Verified specifications and lab environment data',
     colAttribute: 'Specification',
@@ -324,8 +415,9 @@ const DICTIONARIES: Record<SiteTarget, UiDictionary> = {
     noLabel: 'No',
     faqSectionTitle: 'Frequently Asked Questions',
     downloadSectionTitle: 'Verified Downloads & CLI Install',
+    downloadPrimaryCta: 'Download Now',
     downloadSafetyNote:
-      'All links point directly to official vendor portals, GitHub Releases, Homebrew Casks, or Winget manifests.',
+      'All links point directly to official vendor portals, GitHub Releases, Homebrew Casks, Winget, or F-Droid.',
     extractCodeLabel: 'Code',
     copyCommandLabel: 'Copy CLI',
     copiedLabel: 'Copied',
@@ -347,10 +439,9 @@ const DICTIONARIES: Record<SiteTarget, UiDictionary> = {
     videosPageSubtitle:
       'Concise setup guides paired with clickable chapter transcripts and zero preloaded embed bloat.',
     collectionCountSuffix: 'Curated Picks',
-    footerRss: 'RSS Feed',
-    footerLlms: 'llms.txt (AI Index)',
-    footerSitemap: 'Sitemap Index',
-    footerCopyright: 'App Picks · Open-Source Web Software Discovery Platform',
+    footerRss: 'RSS',
+    footerLlms: 'llms.txt',
+    footerSitemap: 'Sitemap',
     appsCountUnit: 'apps',
   },
 };
@@ -359,6 +450,10 @@ export const ui: UiDictionary = DICTIONARIES[SITE_TARGET];
 
 export function formatOsLabel(os: PlatformOS): string {
   return PLATFORM_LABELS[SITE_TARGET][os];
+}
+
+export function formatOsDescription(os: PlatformOS): string {
+  return PLATFORM_ZONE_DESCRIPTIONS[SITE_TARGET][os];
 }
 
 export function formatSeconds(seconds: number): string {

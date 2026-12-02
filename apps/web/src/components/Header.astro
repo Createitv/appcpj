@@ -1,52 +1,197 @@
 ---
-import { siteConfig } from '../config/sites.js';
+import type { PlatformOS } from '@app-picks/shared';
+import { SITE_TARGET, formatOsLabel, ui } from '../config/sites.js';
 
-const currentPath = Astro.url.pathname;
+interface Props {
+  activeOs?: PlatformOS;
+}
+
+const { activeOs } = Astro.props;
+const collectionsHref =
+  SITE_TARGET === 'global'
+    ? '/collections/indie-essentials/'
+    : '/collections/zhuangji-bibei/';
 ---
 
 <header
-  class="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-white/95 backdrop-blur"
+  class="sticky top-0 z-40 h-[57px] border-b border-[#F2F2F2] bg-white px-4 sm:px-6"
   data-pagefind-ignore
 >
-  <div class="mx-auto max-w-6xl px-4">
-    <div class="flex flex-wrap items-center justify-between gap-3 py-3">
-      <a href="/" class="flex items-center gap-2.5 text-slate-900 no-underline">
-        <span
-          class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)] text-sm font-bold text-white"
-        >
-          AP
-        </span>
-        <div class="leading-tight">
-          <div class="text-base font-bold tracking-tight">{siteConfig.siteName}</div>
-          <div class="hidden text-xs text-[var(--ink-secondary)] sm:block">
-            {siteConfig.siteTagline}
-          </div>
-        </div>
+  <div class="mx-auto flex h-full max-w-[1336px] items-center justify-between gap-4">
+    <!-- Left: Editorial Serif Wordmark + Immediately Adjacent Pill Search Bar -->
+    <div class="flex min-w-0 items-center gap-4">
+      <a
+        href="/"
+        class="font-editorial-wordmark shrink-0 no-underline transition-opacity hover:opacity-80"
+      >
+        {ui.wordmark}
       </a>
 
-      <nav aria-label="Primary Navigation" class="flex flex-wrap items-center gap-1 text-sm">
-        {
-          siteConfig.navLinks.map((link) => {
-            const isActive =
-              link.href === '/'
-                ? currentPath === '/'
-                : currentPath.startsWith(link.href);
-            return (
+      <div class="relative hidden sm:block">
+        <div
+          class="flex h-[40px] w-[260px] items-center gap-2 rounded-full bg-[#F9F9F9] px-3.5 transition-colors focus-within:bg-[#F2F2F2]"
+        >
+          <svg
+            class="h-4 w-4 shrink-0 text-[#6B6B6B]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7.5" />
+            <path d="m20 20-3.8-3.8" stroke-linecap="round" />
+          </svg>
+
+          {
+            activeOs && (
               <a
-                href={link.href}
-                class:list={[
-                  'rounded-md px-2.5 py-1.5 font-medium transition-colors',
-                  isActive
-                    ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'
-                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900',
-                ]}
+                href="/"
+                title={ui.breadcrumbHome}
+                class="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[12px] font-medium text-[#242424] ring-1 ring-[#E5E5E5] hover:bg-[#F2F2F2]"
               >
-                {link.label}
+                <span>
+                  {ui.searchInPrefix} {formatOsLabel(activeOs)}
+                </span>
+                <span aria-hidden="true" class="text-[#6B6B6B]">
+                  ×
+                </span>
               </a>
-            );
-          })
-        }
-      </nav>
+            )
+          }
+
+          <label for="medium-header-search" class="sr-only">{ui.searchPlaceholder}</label>
+          <input
+            id="medium-header-search"
+            type="search"
+            autocomplete="off"
+            placeholder={activeOs ? '' : ui.searchPlaceholder}
+            data-no-results={ui.searchNoResults}
+            data-hint={ui.searchHint}
+            class="w-full min-w-0 bg-transparent text-[14px] text-[#242424] placeholder:text-[#6B6B6B] focus:outline-none"
+          />
+        </div>
+
+        <div
+          id="medium-search-dropdown"
+          class="hidden absolute left-0 top-[46px] z-50 w-[360px] max-h-[420px] overflow-y-auto rounded-xl border border-[#F2F2F2] bg-white p-2 shadow-sm"
+          role="listbox"
+        >
+        </div>
+      </div>
     </div>
+
+    <!-- Right: Minimalist Medium-style Nav Actions -->
+    <nav aria-label="Header Actions" class="flex shrink-0 items-center gap-3 sm:gap-5">
+      <a
+        href={collectionsHref}
+        class="inline-flex items-center gap-1.5 rounded-full bg-[#242424] px-3.5 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-[#191919]"
+      >
+        <svg class="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <rect x="2" y="2" width="5" height="5" rx="1" />
+          <rect x="9" y="2" width="5" height="5" rx="1" />
+          <rect x="2" y="9" width="5" height="5" rx="1" />
+          <rect x="9" y="9" width="5" height="5" rx="1" />
+        </svg>
+        <span>{ui.headerCollectionsBtn}</span>
+      </a>
+
+      <a
+        href="/videos/"
+        class="hidden md:inline-flex items-center gap-1.5 text-[14px] text-[#6B6B6B] transition-colors hover:text-[#242424]"
+      >
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <polygon points="10 8.5 16 12 10 15.5" fill="currentColor" stroke="none" />
+        </svg>
+        <span>{ui.headerVideosBtn}</span>
+      </a>
+
+      <a
+        href="/rss.xml"
+        class="hidden sm:inline-flex items-center rounded-full bg-[#242424] px-4 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-[#191919]"
+      >
+        {ui.headerSubscribeBtn}
+      </a>
+
+      <a
+        href="/llms.txt"
+        class="hidden lg:inline-block text-[13px] text-[#6B6B6B] transition-colors hover:text-[#242424]"
+      >
+        {ui.headerAiIndexBtn}
+      </a>
+
+      <a
+        href="/open-source/"
+        title={ui.openSourcePageTitle}
+        class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#F2F2F2] bg-[#F9F9F9] text-[12px] font-semibold text-[#242424] transition-colors hover:border-[#242424]"
+      >
+        AP
+      </a>
+    </nav>
   </div>
 </header>
+
+<script is:inline>
+  (() => {
+    const input = document.getElementById('medium-header-search');
+    const dropdown = document.getElementById('medium-search-dropdown');
+    if (!input || !dropdown) return;
+
+    let pagefindPromise = null;
+    async function loadPagefind() {
+      if (!pagefindPromise) {
+        pagefindPromise = import('/pagefind/pagefind.js')
+          .then(async (pf) => {
+            if (typeof pf.init === 'function') await pf.init();
+            return pf;
+          })
+          .catch(() => null);
+      }
+      return pagefindPromise;
+    }
+
+    let timer = null;
+    input.addEventListener('input', () => {
+      const q = input.value.trim();
+      clearTimeout(timer);
+      if (!q) {
+        dropdown.classList.add('hidden');
+        dropdown.innerHTML = '';
+        return;
+      }
+      timer = setTimeout(async () => {
+        const pf = await loadPagefind();
+        if (!pf) {
+          dropdown.innerHTML = `<p class="p-3 text-[13px] text-[#6B6B6B]">${input.dataset.hint || ''}</p>`;
+          dropdown.classList.remove('hidden');
+          return;
+        }
+        const search = await pf.search(q);
+        const top = await Promise.all(search.results.slice(0, 7).map((r) => r.data()));
+        if (top.length === 0) {
+          dropdown.innerHTML = `<p class="p-3 text-[13px] text-[#6B6B6B]">${input.dataset.noResults || ''}</p>`;
+          dropdown.classList.remove('hidden');
+          return;
+        }
+        dropdown.innerHTML = top
+          .map(
+            (item) => `
+            <a href="${item.url}" class="block border-b border-[#F2F2F2] px-3 py-2.5 last:border-b-0 hover:bg-[#F9F9F9]">
+              <div class="text-[14px] font-bold text-[#242424]">${item.meta?.title || item.url}</div>
+              <div class="mt-0.5 text-[12px] text-[#6B6B6B] line-clamp-2">${item.excerpt || ''}</div>
+            </a>
+          `,
+          )
+          .join('');
+        dropdown.classList.remove('hidden');
+      }, 140);
+    });
+
+    document.addEventListener('click', (event) => {
+      if (!dropdown.contains(event.target) && event.target !== input) {
+        dropdown.classList.add('hidden');
+      }
+    });
+  })();
+</script>

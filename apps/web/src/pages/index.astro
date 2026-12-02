@@ -1,30 +1,39 @@
 ---
-import { ALL_PLATFORMS } from '@app-picks/shared';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import AppCard from '../components/AppCard.astro';
-import PagefindSearch from '../components/PagefindSearch.astro';
-import PlatformIcon from '../components/PlatformIcon.astro';
+import TopicPillCarousel from '../components/TopicPillCarousel.astro';
+import EditorialSidebar from '../components/EditorialSidebar.astro';
+import SparkleIcon from '../components/SparkleIcon.astro';
 import { SITE_TARGET, formatOsLabel, siteConfig, ui } from '../config/sites.js';
-import { getAllOsCategoryPairs, getDataset } from '../lib/cms.js';
+import { getDataset } from '../lib/cms.js';
 import { buildListPageGraph } from '../lib/jsonld.js';
-import { isOsCategoryIndexable } from '../lib/seo-gates.js';
 
 const { apps, categories, topics } = await getDataset();
 const categoriesBySlug = new Map(categories.map((c) => [c.slug, c]));
-const osCategoryPairs = await getAllOsCategoryPairs();
 
-const sortedApps = [...apps].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-const featuredApp = sortedApps.find((a) => a.featured) ?? sortedApps[0];
-const isGlobal = SITE_TARGET === 'global';
+const sortedLatest = [...apps].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+const featuredApps = [...apps]
+  .filter((a) => a.featured)
+  .sort((a, b) => (b.recommendCount ?? 0) - (a.recommendCount ?? 0));
+const digestLeadApp = featuredApps[0] ?? sortedLatest[0];
+const digestSecondaryApp = featuredApps[1] ?? sortedLatest[1];
+const digestHighlights = [digestLeadApp, digestSecondaryApp].filter(
+  (item): item is NonNullable<typeof item> => Boolean(item),
+);
 
 const jsonLd = buildListPageGraph(
   `${siteConfig.siteUrl}/`,
   siteConfig.siteName,
   siteConfig.description,
   [{ name: ui.breadcrumbHome, url: `${siteConfig.siteUrl}/` }],
-  sortedApps,
+  sortedLatest,
   siteConfig,
 );
+
+const digestParagraph =
+  SITE_TARGET === 'cn'
+    ? '每一款软件在进入小众严选清单之前，都会在真机多系统环境下完成纯净度核验与核心场景实测。本周我们重点更新了覆盖 iOS、Windows、macOS、Android 与 Linux 五大平台的开源与独立工具库，并全部提供结构化参数表与无广告官方下载渠道。'
+    : 'Every review in App Picks is hands-on tested on real hardware across iOS, Windows, macOS, Android, and Linux. This week we expanded our verified directory with fast, ad-free open-source utilities paired with structured specs, CLI install commands, and zero-bloat video walkthroughs.';
 ---
 
 <BaseLayout
@@ -32,158 +41,122 @@ const jsonLd = buildListPageGraph(
   description={siteConfig.description}
   canonicalPath="/"
   jsonLd={jsonLd}
+  hideFooter
 >
-  <!-- Hero & Static Search -->
-  <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5 sm:p-6">
-    <h1 class="text-2xl font-extrabold tracking-tight text-[var(--ink-primary)] sm:text-3xl">
-      {ui.homeHeroTitle}
-    </h1>
-    <p class="mt-2 max-w-3xl text-sm text-[var(--ink-secondary)]">
-      {ui.homeHeroSubtitle}
-    </p>
-    <div class="mt-4 max-w-2xl">
-      <PagefindSearch />
-    </div>
-  </section>
+  <div class="mx-auto flex max-w-[1336px] justify-center">
+    <!-- Left Main Column (flex-1, max-w-[728px] inner, vertical hairline divider on lg:) -->
+    <div class="min-w-0 flex-1 border-[#F2F2F2] px-4 pb-16 pt-6 sm:px-6 lg:border-r lg:pr-12">
+      <div class="mx-auto max-w-[728px]">
+        <!-- 1. Top Horizontal Pill Carousel -->
+        <TopicPillCarousel activePath="/" categories={categories} />
 
-  {
-    isGlobal && featuredApp && (
-      <section class="mt-6 rounded-2xl border border-teal-200 bg-teal-50/70 p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="rounded-full bg-[var(--accent)] px-2.5 py-0.5 text-xs font-bold text-white">
-            {ui.quickVerdictTitle} · {featuredApp.name}
-          </span>
-          <span class="text-xs font-mono text-teal-900">
-            {ui.verifiedLabel}: {featuredApp.verifiedDate}
-          </span>
-        </div>
-        <p class="mt-2 text-sm font-medium text-slate-800">{featuredApp.tldr}</p>
-        <div class="mt-3 flex flex-wrap items-center gap-3 text-xs">
+        <!-- 2. Medium Sticky Underline Feed Tab Bar -->
+        <div
+          class="no-scrollbar mt-4 flex items-center gap-7 overflow-x-auto border-b border-[#F2F2F2] text-[14px]"
+          data-pagefind-ignore
+        >
           <a
-            href={`/app/${featuredApp.slug}/`}
-            class="font-bold text-[var(--accent-ink)] hover:underline"
+            href="#feed-stream"
+            class="shrink-0 border-b border-[#242424] pb-3.5 font-medium text-[#242424]"
           >
-            {ui.readReviewCta}
+            {ui.tabForYou}
           </a>
           <a
-            href={`/app/${featuredApp.slug}.md`}
-            class="font-mono text-slate-600 hover:text-[var(--accent)] hover:underline"
+            href="#latest-stream"
+            class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]"
           >
-            {ui.markdownTwinLabel}
+            {ui.tabLatest}
+          </a>
+          <a href="/ios/" class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]">
+            iOS
+          </a>
+          <a href="/windows/" class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]">
+            Windows
+          </a>
+          <a href="/macos/" class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]">
+            macOS
+          </a>
+          <a href="/android/" class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]">
+            Android
+          </a>
+          <a href="/linux/" class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]">
+            Linux
+          </a>
+          <a href="/videos/" class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]">
+            {ui.tabVideos}
           </a>
         </div>
-      </section>
-    )
-  }
 
-  <!-- Main Two-Column Editorial Layout (Appinn-style on CN / Indie Editorial on Global) -->
-  <div class="mt-6 grid gap-6 lg:grid-cols-12">
-    <section class="lg:col-span-8">
-      <div class="mb-3 flex items-center justify-between">
-        <h2 class="text-lg font-bold text-[var(--ink-primary)]">{ui.latestReviewsTitle}</h2>
-        <span class="text-xs text-slate-500">
-          {sortedApps.length} {ui.appsCountUnit}
-        </span>
-      </div>
-
-      <div class="space-y-3.5">
+        <!-- 3. Editorial Featured Digest (Exact Medium Serif Digest + Indented Highlight) -->
         {
-          sortedApps.map((app) => (
-            <AppCard app={app} category={categoriesBySlug.get(app.categorySlug)} />
-          ))
-        }
-      </div>
-    </section>
+          digestLeadApp && (
+            <section id="feed-stream" class="border-b border-[#F2F2F2] py-8">
+              <h1 class="sr-only">{siteConfig.siteName} — {siteConfig.siteTagline}</h1>
+              <div class="mb-3 flex items-center gap-2 text-[13px] font-semibold uppercase tracking-wide text-[#6B6B6B]">
+                <SparkleIcon variant="sparkle" size={14} />
+                <span>{ui.curatedDigestHeading}</span>
+              </div>
 
-    <aside class="space-y-5 lg:col-span-4" data-pagefind-ignore>
-      <!-- Curated Collections -->
-      <section class="rounded-xl border border-[var(--border-subtle)] bg-white p-4">
-        <h2 class="text-sm font-bold uppercase tracking-wide text-[var(--ink-primary)]">
-          {ui.featuredCollectionsTitle}
-        </h2>
-        <div class="mt-3 space-y-3">
+              <p class="editorial-digest-prose">{digestParagraph}</p>
+
+              <div class="mt-5 space-y-4">
+                {
+                  digestHighlights.map((item) => (
+                      <div class="border-l-2 border-[#E5E5E5] pl-4">
+                        <a
+                          href={`/app/${item.slug}/`}
+                          class="block text-[16px] font-bold leading-[20px] text-[#242424] hover:underline"
+                        >
+                          {item.name}{SITE_TARGET === 'cn' ? '：' : ' — '}{item.subtitle}
+                        </a>
+                        <div class="mt-1.5 flex flex-wrap items-center gap-2 text-[13px] text-[#6B6B6B]">
+                          <span
+                            class="inline-flex h-5 w-5 items-center justify-center rounded-[4px] text-[9px] font-bold text-white"
+                            style={`background-color: ${item.accentColor};`}
+                            aria-hidden="true"
+                          >
+                            {item.iconBadge}
+                          </span>
+                          <span class="text-[#242424]">{item.reviewAuthor}</span>
+                          <span>·</span>
+                          <span>{item.platforms.map(formatOsLabel).join(' / ')}</span>
+                          <span class="font-mono">v{item.version}</span>
+                          <SparkleIcon variant="sparkle" size={12} />
+                        </div>
+                      </div>
+                    ))
+                }
+              </div>
+            </section>
+          )
+        }
+
+        <!-- 4. Hairline Story Stream -->
+        <section id="latest-stream" class="pt-2">
           {
-            topics.map((topic) => (
-              <a
-                href={`/collections/${topic.slug}/`}
-                class="block rounded-lg border border-slate-100 bg-[var(--surface-subtle)] p-3 transition-colors hover:border-[var(--accent)]"
-              >
-                <div class="flex items-center justify-between gap-2">
-                  <span class="rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--accent-ink)]">
-                    {topic.badge}
-                  </span>
-                  <span class="text-[11px] text-slate-500">
-                    {topic.appSlugs.length} {ui.collectionCountSuffix}
-                  </span>
-                </div>
-                <div class="mt-1.5 text-sm font-bold text-[var(--ink-primary)]">{topic.title}</div>
-                <p class="mt-1 text-xs text-[var(--ink-secondary)] line-clamp-2">{topic.tldr}</p>
-              </a>
+            sortedLatest.map((app) => (
+              <AppCard app={app} category={categoriesBySlug.get(app.categorySlug)} />
             ))
           }
-        </div>
-      </section>
+        </section>
 
-      <!-- Browse by Platform -->
-      <section class="rounded-xl border border-[var(--border-subtle)] bg-white p-4">
-        <h2 class="text-sm font-bold uppercase tracking-wide text-[var(--ink-primary)]">
-          {ui.browseByPlatformTitle}
-        </h2>
-        <div class="mt-3 grid grid-cols-2 gap-2">
-          {
-            ALL_PLATFORMS.map((os) => {
-              const count = apps.filter((a) => a.platforms.includes(os)).length;
-              return (
-                <a
-                  href={`/${os}/`}
-                  class="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-[var(--accent)] hover:text-[var(--accent)]"
-                >
-                  <PlatformIcon os={os} showLabel size={14} />
-                  <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
-                    {count}
-                  </span>
-                </a>
-              );
-            })
-          }
+        <!-- Minimal Mobile Footer (Desktop uses Sidebar Footer) -->
+        <div
+          class="mt-8 flex flex-wrap items-center gap-3 border-t border-[#F2F2F2] pt-5 text-[12px] text-[#6B6B6B] lg:hidden"
+          data-pagefind-ignore
+        >
+          <a href="/rss.xml" class="hover:text-[#242424]">{ui.footerRss}</a>
+          <span>·</span>
+          <a href="/sitemap-index.xml" class="hover:text-[#242424]">{ui.footerSitemap}</a>
+          <span>·</span>
+          <a href="/llms.txt" class="hover:text-[#242424]">{ui.footerLlms}</a>
+          <span>·</span>
+          <a href="/llms-full.txt" class="hover:text-[#242424]">llms-full.txt</a>
         </div>
-      </section>
+      </div>
+    </div>
 
-      <!-- Programmatic OS x Category Hubs -->
-      <section class="rounded-xl border border-[var(--border-subtle)] bg-white p-4">
-        <h2 class="text-sm font-bold uppercase tracking-wide text-[var(--ink-primary)]">
-          {ui.browseByCategoryTitle}
-        </h2>
-        <ul class="mt-3 space-y-1.5 text-xs">
-          {
-            osCategoryPairs.map(({ os, category, apps: matched }) => {
-              const indexable = isOsCategoryIndexable(matched.length);
-              return (
-                <li>
-                  <a
-                    href={`/${os}/${category.slug}/`}
-                    class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100"
-                  >
-                    <span>
-                      {formatOsLabel(os)} · {category.name}
-                    </span>
-                    <span
-                      class:list={[
-                        'rounded px-1.5 py-0.5 font-mono text-[11px]',
-                        indexable
-                          ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'
-                          : 'bg-slate-100 text-slate-500',
-                      ]}
-                    >
-                      {matched.length}
-                    </span>
-                  </a>
-                </li>
-              );
-            })
-          }
-        </ul>
-      </section>
-    </aside>
+    <!-- Right Sticky Sidebar (368px) -->
+    <EditorialSidebar apps={apps} categories={categories} topics={topics} />
   </div>
 </BaseLayout>

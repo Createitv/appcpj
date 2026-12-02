@@ -2,11 +2,12 @@
 import { ALL_PLATFORMS, type PlatformOS } from '@app-picks/shared';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import AppCard from '../../components/AppCard.astro';
-import PlatformIcon from '../../components/PlatformIcon.astro';
-import { SITE_TARGET, formatOsLabel, siteConfig, ui } from '../../config/sites.js';
-import { getAppsByPlatform, getCategories } from '../../lib/cms.js';
+import TopicPillCarousel from '../../components/TopicPillCarousel.astro';
+import EditorialSidebar from '../../components/EditorialSidebar.astro';
+import SparkleIcon from '../../components/SparkleIcon.astro';
+import { SITE_TARGET, formatOsDescription, formatOsLabel, siteConfig, ui } from '../../config/sites.js';
+import { getAppsByPlatform, getDataset } from '../../lib/cms.js';
 import { buildListPageGraph } from '../../lib/jsonld.js';
-import { isOsCategoryIndexable } from '../../lib/seo-gates.js';
 
 export function getStaticPaths() {
   return ALL_PLATFORMS.map((os) => ({
@@ -21,17 +22,34 @@ interface Props {
 
 const { os } = Astro.props;
 const osLabel = formatOsLabel(os);
-const [apps, categories] = await Promise.all([getAppsByPlatform(os), getCategories()]);
+const [{ apps: allApps, categories, topics }, osApps] = await Promise.all([
+  getDataset(),
+  getAppsByPlatform(os),
+]);
+
 const categoriesBySlug = new Map(categories.map((c) => [c.slug, c]));
+const sortedOsApps = [...osApps].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+const videoCount = sortedOsApps.filter((a) => Boolean(a.video)).length;
+
+const subcategoriesWithCounts = categories
+  .map((cat) => ({
+    category: cat,
+    count: sortedOsApps.filter((a) => a.categorySlug === cat.slug).length,
+  }))
+  .filter((entry) => entry.count > 0);
+
+const digestApp = sortedOsApps.find((a) => a.featured) ?? sortedOsApps[0];
 
 const pageTitle =
   SITE_TARGET === 'cn'
-    ? `${osLabel} 免费开源软件精选与实测评测`
-    : `Best ${osLabel} Open-Source & Indie Apps`;
-const pageDescription =
+    ? `${osLabel} 纯净开源软件精选与实测评测`
+    : `${osLabel} — Verified Open-Source & Indie Software`;
+const pageDescription = `${osLabel}: ${formatOsDescription(os)} — ${ui.topicPortalSubtitle}`;
+
+const digestParagraph =
   SITE_TARGET === 'cn'
-    ? `精选实测无广告的 ${osLabel} 效率工具、影音软件与开源神器，附带官方直链与避坑指南。`
-    : `Hand-tested, ad-free ${osLabel} utilities and productivity apps verified for speed and privacy.`;
+    ? `${osLabel} 专区共收录 ${sortedOsApps.length} 款真机验证过的纯净工具，覆盖 ${subcategoriesWithCounts.map((s) => s.category.name).join('、')} 等高频场景。编辑部优先筛选零广告、原生流畅且支持离线或端到端加密的长期维护项目，帮助你避开商业捆绑包。`
+    : `Our ${osLabel} hub tracks ${sortedOsApps.length} hand-tested, ad-free applications spanning ${subcategoriesWithCounts.map((s) => s.category.name).join(', ')}. Every pick is verified on real ${osLabel} hardware with transparent licensing, clean installers, and structured comparisons.`;
 
 const breadcrumbs = [
   { name: ui.breadcrumbHome, url: `${siteConfig.siteUrl}/` },
@@ -43,7 +61,7 @@ const jsonLd = buildListPageGraph(
   pageTitle,
   pageDescription,
   breadcrumbs,
-  apps,
+  sortedOsApps,
   siteConfig,
 );
 ---
@@ -52,45 +70,135 @@ const jsonLd = buildListPageGraph(
   title={pageTitle}
   description={pageDescription}
   canonicalPath={`/${os}/`}
+  activeOs={os}
   jsonLd={jsonLd}
+  hideFooter
 >
-  <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5 sm:p-6">
-    <div class="flex items-center gap-2.5 text-[var(--accent)]">
-      <PlatformIcon os={os} size={24} />
-      <h1 class="text-2xl font-extrabold text-[var(--ink-primary)]">{pageTitle}</h1>
-    </div>
-    <p class="mt-2 text-sm text-[var(--ink-secondary)]">{pageDescription}</p>
+  <div class="mx-auto flex max-w-[1336px] justify-center">
+    <!-- Left Main Column (Medium Topic Portal Anatomy) -->
+    <div class="min-w-0 flex-1 border-[#F2F2F2] px-4 pb-16 pt-6 sm:px-6 lg:border-r lg:pr-12">
+      <div class="mx-auto max-w-[728px]">
+        <!-- 1. Top Horizontal Pill Carousel (Active OS pill filled #242424) -->
+        <TopicPillCarousel activePath={`/${os}/`} categories={categories} />
 
-    <div class="mt-4 flex flex-wrap gap-2">
-      {
-        categories.map((cat) => {
-          const matchedCount = apps.filter((a) => a.categorySlug === cat.slug).length;
-          if (matchedCount === 0) return null;
-          const indexable = isOsCategoryIndexable(matchedCount);
-          return (
+        <!-- 2. Exact Medium Topic Portal Header -->
+        <header class="border-b border-[#F2F2F2] pb-8 pt-8">
+          <h1 class="editorial-h1 font-semibold">{osLabel}</h1>
+          <p class="mt-2.5 text-[18px] leading-[26px] text-[#6B6B6B]">
+            {ui.topicPortalSubtitle}
+          </p>
+
+          <!-- Action + Stats Row -->
+          <div class="mt-6 flex flex-wrap items-center gap-4">
             <a
-              href={`/${os}/${cat.slug}/`}
-              class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-[var(--surface-subtle)] px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[var(--accent)] hover:text-[var(--accent)]"
+              href="/rss.xml"
+              class="inline-flex items-center rounded-full bg-[#242424] px-4 py-2 text-[14px] font-medium text-white transition-colors hover:bg-[#191919]"
             >
-              <span>{cat.name}</span>
-              <span
-                class:list={[
-                  'rounded px-1.5 py-0.5 font-mono text-[11px]',
-                  indexable
-                    ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'
-                    : 'bg-slate-200 text-slate-600',
-                ]}
-              >
-                {matchedCount}
-              </span>
+              {ui.topicFollowBtn}
             </a>
-          );
-        })
-      }
-    </div>
-  </section>
+            <div class="flex flex-wrap items-center gap-2 text-[14px] text-[#6B6B6B]">
+              <span>{sortedOsApps.length} {ui.topicStatsAppsSuffix}</span>
+              <span>·</span>
+              <span>{sortedOsApps.length} {ui.topicStatsArticlesSuffix}</span>
+              {
+                videoCount > 0 && (
+                  <>
+                    <span>·</span>
+                    <span>{ui.topicStatsVideoTag}</span>
+                  </>
+                )
+              }
+            </div>
+          </div>
 
-  <section class="mt-6 space-y-3.5">
-    {apps.map((app) => <AppCard app={app} category={categoriesBySlug.get(app.categorySlug)} />)}
-  </section>
+          <!-- 3. Numbered Subcategories List (01 ... +, 02 ... +, separated by 1px #F2F2F2 hairlines) -->
+          {
+            subcategoriesWithCounts.length > 0 && (
+              <ol class="mt-8 divide-y divide-[#F2F2F2] border-t border-[#F2F2F2]">
+                {subcategoriesWithCounts.map(({ category, count }, idx) => (
+                  <li>
+                    <a
+                      href={`/${os}/${category.slug}/`}
+                      class="group flex items-center justify-between py-3.5 text-[15px] transition-colors"
+                    >
+                      <div class="flex items-center gap-4">
+                        <span class="font-mono text-[13px] font-medium text-[#6B6B6B]">
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        <span class="font-medium text-[#242424] group-hover:underline">
+                          {category.name}
+                        </span>
+                        <span class="text-[13px] text-[#6B6B6B]">
+                          ({count} {ui.appsCountUnit})
+                        </span>
+                      </div>
+                      <span class="text-[18px] leading-none text-[#6B6B6B] group-hover:text-[#242424]">
+                        +
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            )
+          }
+        </header>
+
+        <!-- 4. Curated Editorial Digest Section -->
+        {
+          digestApp && (
+            <section class="border-b border-[#F2F2F2] py-8">
+              <div class="mb-3 flex items-center gap-2 text-[13px] font-semibold uppercase tracking-wide text-[#6B6B6B]">
+                <SparkleIcon variant="sparkle" size={14} />
+                <span>{ui.curatedDigestHeading}</span>
+              </div>
+              <p class="editorial-digest-prose">{digestParagraph}</p>
+
+              <div class="mt-5 border-l-2 border-[#E5E5E5] pl-4">
+                <a
+                  href={`/app/${digestApp.slug}/`}
+                  class="block text-[16px] font-bold leading-[20px] text-[#242424] hover:underline"
+                >
+                  {digestApp.name}{SITE_TARGET === 'cn' ? '：' : ' — '}{digestApp.subtitle}
+                </a>
+                <div class="mt-1.5 flex flex-wrap items-center gap-2 text-[13px] text-[#6B6B6B]">
+                  <span
+                    class="inline-flex h-5 w-5 items-center justify-center rounded-[4px] text-[9px] font-bold text-white"
+                    style={`background-color: ${digestApp.accentColor};`}
+                    aria-hidden="true"
+                  >
+                    {digestApp.iconBadge}
+                  </span>
+                  <span class="text-[#242424]">{digestApp.reviewAuthor}</span>
+                  <span>·</span>
+                  <span class="font-mono">v{digestApp.version}</span>
+                  <SparkleIcon variant="sparkle" size={12} />
+                </div>
+              </div>
+            </section>
+          )
+        }
+
+        <!-- 5. Latest Reviews Stream -->
+        <section class="pt-6">
+          <h2 class="pb-2 text-[20px] font-bold text-[#242424]">
+            {ui.latestStreamHeading}
+          </h2>
+          <div>
+            {
+              sortedOsApps.map((app) => (
+                <AppCard
+                  app={app}
+                  category={categoriesBySlug.get(app.categorySlug)}
+                  contextOs={os}
+                />
+              ))
+            }
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Right Sticky Sidebar -->
+    <EditorialSidebar apps={allApps} categories={categories} topics={topics} />
+  </div>
 </BaseLayout>

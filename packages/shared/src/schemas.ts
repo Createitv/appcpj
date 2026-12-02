@@ -3,14 +3,15 @@ import { z } from 'zod';
 export const SiteTargetSchema = z.enum(['cn', 'global']);
 export type SiteTarget = z.infer<typeof SiteTargetSchema>;
 
-export const PlatformOSSchema = z.enum(['windows', 'macos', 'ios', 'android']);
+export const PlatformOSSchema = z.enum(['ios', 'windows', 'macos', 'android', 'linux']);
 export type PlatformOS = z.infer<typeof PlatformOSSchema>;
 
 export const ALL_PLATFORMS: readonly PlatformOS[] = [
+  'ios',
   'windows',
   'macos',
-  'ios',
   'android',
+  'linux',
 ] as const;
 
 export const PricingModelSchema = z.enum([
@@ -123,7 +124,9 @@ export const SoftwareAppSchema = z.object({
   changelog: z.array(VersionEntrySchema).default([]),
   alternativeSlugs: z.array(z.string()).default([]),
   featured: z.boolean().default(false),
-  accentColor: z.string().default('#16a34a'),
+  readMinutes: z.number().int().positive().default(4),
+  recommendCount: z.number().int().nonnegative().default(128),
+  accentColor: z.string().default('#242424'),
   iconBadge: z.string().min(1).max(4),
 });
 export type SoftwareApp = z.infer<typeof SoftwareAppSchema>;

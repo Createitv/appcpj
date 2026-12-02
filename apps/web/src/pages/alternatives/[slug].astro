@@ -2,8 +2,9 @@
 import type { SoftwareApp } from '@app-picks/shared';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import AppCard from '../../components/AppCard.astro';
+import EditorialSidebar from '../../components/EditorialSidebar.astro';
 import { formatOsLabel, siteConfig, ui } from '../../config/sites.js';
-import { getAlternativesForApp, getApps, getCategories } from '../../lib/cms.js';
+import { getAlternativesForApp, getApps, getDataset } from '../../lib/cms.js';
 import { buildListPageGraph } from '../../lib/jsonld.js';
 import { getRobotsContent, isAlternativesIndexable } from '../../lib/seo-gates.js';
 
@@ -20,9 +21,9 @@ interface Props {
 }
 
 const { app } = Astro.props;
-const [alternatives, categories] = await Promise.all([
+const [alternatives, { apps: allApps, categories, topics }] = await Promise.all([
   getAlternativesForApp(app),
-  getCategories(),
+  getDataset(),
 ]);
 const categoriesBySlug = new Map(categories.map((c) => [c.slug, c]));
 
@@ -58,100 +59,105 @@ const jsonLd = buildListPageGraph(
   canonicalPath={`/alternatives/${app.slug}/`}
   robots={robots}
   jsonLd={jsonLd}
+  hideFooter
 >
-  <nav aria-label="Breadcrumb" class="mb-4 text-xs text-slate-500" data-pagefind-ignore>
-    <ol class="flex flex-wrap items-center gap-1.5">
-      <li><a href="/" class="hover:text-[var(--accent)] hover:underline">{ui.breadcrumbHome}</a></li>
-      <li aria-hidden="true">/</li>
-      <li>
-        <a href={`/app/${app.slug}/`} class="hover:text-[var(--accent)] hover:underline">
-          {app.name}
-        </a>
-      </li>
-      <li aria-hidden="true">/</li>
-      <li class="font-semibold text-slate-800">{ui.alternativesPageTitleSuffix}</li>
-    </ol>
-  </nav>
+  <div class="mx-auto flex max-w-[1336px] justify-center">
+    <div class="min-w-0 flex-1 border-[#F2F2F2] px-4 pb-16 pt-8 sm:px-6 lg:border-r lg:pr-12">
+      <div class="mx-auto max-w-[728px]">
+        <nav aria-label="Breadcrumb" class="text-[13px] text-[#6B6B6B]" data-pagefind-ignore>
+          <ol class="flex flex-wrap items-center gap-1.5">
+            <li><a href="/" class="hover:text-[#242424] hover:underline">{ui.breadcrumbHome}</a></li>
+            <li aria-hidden="true">/</li>
+            <li>
+              <a href={`/app/${app.slug}/`} class="hover:text-[#242424] hover:underline">
+                {app.name}
+              </a>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li class="font-medium text-[#242424]">{ui.alternativesPageTitleSuffix}</li>
+          </ol>
+        </nav>
 
-  <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5 sm:p-6">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <h1 class="text-2xl font-extrabold text-[var(--ink-primary)]">{pageTitle}</h1>
-      <span
-        class:list={[
-          'rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold',
-          indexable
-            ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'
-            : 'bg-amber-100 text-amber-900',
-        ]}
-      >
-        {robots}
-      </span>
+        <header class="border-b border-[#F2F2F2] pb-7 pt-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="editorial-h1 font-bold">{pageTitle}</h1>
+            <span class="rounded-full bg-[#F9F9F9] px-3 py-1 font-mono text-[12px] text-[#6B6B6B] ring-1 ring-[#F2F2F2]">
+              {robots}
+            </span>
+          </div>
+          <p class="mt-2.5 text-[17px] leading-[26px] text-[#6B6B6B]">{app.tldr}</p>
+
+          {
+            !indexable && (
+              <div class="mt-5 border-l-2 border-[#242424] bg-[#F9F9F9] px-4 py-3 text-[13px] text-[#6B6B6B]">
+                <p class="font-semibold text-[#242424]">{ui.thinHubNoticeTitle}</p>
+                <p class="mt-1">{ui.thinHubNoticeBody}</p>
+              </div>
+            )
+          }
+        </header>
+
+        {
+          comparisonList.length > 1 && (
+            <section class="border-b border-[#F2F2F2] py-8">
+              <div class="overflow-x-auto">
+                <table class="fact-table">
+                  <caption>
+                    {app.name} — {ui.comparisonCaptionSuffix}
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{ui.colAppName}</th>
+                      <th scope="col">{ui.colPricing}</th>
+                      <th scope="col">{ui.colOpenSource}</th>
+                      <th scope="col">{ui.colAdFree}</th>
+                      <th scope="col">{ui.colPlatforms}</th>
+                      <th scope="col">{ui.colRating}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {comparisonList.map((peer) => {
+                      const isBaseline = peer.slug === app.slug;
+                      return (
+                        <tr class={isBaseline ? 'bg-[#F9F9F9]' : ''}>
+                          <th scope="row">
+                            <a
+                              href={`/app/${peer.slug}/`}
+                              class="text-[#242424] underline decoration-[#E5E5E5] underline-offset-4 hover:decoration-[#242424]"
+                            >
+                              {peer.name}
+                            </a>
+                            {isBaseline && (
+                              <span class="ml-1.5 rounded-full bg-[#242424] px-2 py-0.5 text-[10px] font-medium text-white">
+                                {ui.alternativesCurrentBadge}
+                              </span>
+                            )}
+                          </th>
+                          <td>{peer.pricingLabel}</td>
+                          <td>{peer.openSource ? ui.yesLabel : ui.noLabel}</td>
+                          <td>{peer.adFree ? ui.yesLabel : ui.noLabel}</td>
+                          <td>{peer.platforms.map(formatOsLabel).join(', ')}</td>
+                          <td class="font-mono">{peer.rating.toFixed(1)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )
+        }
+
+        <section class="pt-2">
+          {
+            alternatives.map((alt) => (
+              <AppCard app={alt} category={categoriesBySlug.get(alt.categorySlug)} />
+            ))
+          }
+        </section>
+      </div>
     </div>
-    <p class="mt-2 text-sm text-[var(--ink-secondary)]">{app.tldr}</p>
 
-    {
-      !indexable && (
-        <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
-          <p class="font-bold">{ui.thinHubNoticeTitle}</p>
-          <p class="mt-1">{ui.thinHubNoticeBody}</p>
-        </div>
-      )
-    }
-  </section>
-
-  {
-    comparisonList.length > 1 && (
-      <section class="mt-6 rounded-xl border border-[var(--border-subtle)] bg-white p-5">
-        <div class="overflow-x-auto">
-          <table class="fact-table">
-            <caption>
-              {app.name} — {ui.comparisonCaptionSuffix}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">{ui.colAppName}</th>
-                <th scope="col">{ui.colPricing}</th>
-                <th scope="col">{ui.colOpenSource}</th>
-                <th scope="col">{ui.colAdFree}</th>
-                <th scope="col">{ui.colPlatforms}</th>
-                <th scope="col">{ui.colRating}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {comparisonList.map((peer) => {
-                const isBaseline = peer.slug === app.slug;
-                return (
-                  <tr class={isBaseline ? 'bg-emerald-50/40 font-medium' : ''}>
-                    <th scope="row">
-                      <a href={`/app/${peer.slug}/`} class="text-[var(--accent)] hover:underline">
-                        {peer.name}
-                      </a>
-                      {isBaseline && (
-                        <span class="ml-1.5 rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--accent-ink)]">
-                          {ui.alternativesCurrentBadge}
-                        </span>
-                      )}
-                    </th>
-                    <td>{peer.pricingLabel}</td>
-                    <td>{peer.openSource ? ui.yesLabel : ui.noLabel}</td>
-                    <td>{peer.adFree ? ui.yesLabel : ui.noLabel}</td>
-                    <td>{peer.platforms.map(formatOsLabel).join(', ')}</td>
-                    <td class="font-mono">{peer.rating.toFixed(1)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    )
-  }
-
-  <section class="mt-6 space-y-3.5">
-    {
-      alternatives.map((alt) => (
-        <AppCard app={alt} category={categoriesBySlug.get(alt.categorySlug)} />
-      ))
-    }
-  </section>
+    <EditorialSidebar apps={allApps} categories={categories} topics={topics} />
+  </div>
 </BaseLayout>

@@ -2,10 +2,10 @@
 import { marked } from 'marked';
 import type { SoftwareApp } from '@app-picks/shared';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import PlatformIcon from '../../components/PlatformIcon.astro';
 import VideoFacade from '../../components/VideoFacade.astro';
 import DownloadCard from '../../components/DownloadCard.astro';
 import ArtalkComments from '../../components/ArtalkComments.astro';
+import SparkleIcon from '../../components/SparkleIcon.astro';
 import { SITE_TARGET, formatOsLabel, siteConfig, ui } from '../../config/sites.js';
 import {
   getAlternativesForApp,
@@ -49,328 +49,453 @@ const breadcrumbs = [
 
 const jsonLd = buildAppDetailGraph(app, category, breadcrumbs, siteConfig);
 const markdownTwinHref = `/app/${app.slug}.md`;
-const isGlobal = SITE_TARGET === 'global';
+const canonicalFullUrl = `${siteConfig.siteUrl}/app/${app.slug}/`;
 ---
 
 <BaseLayout
-  title={`${app.name} — ${app.subtitle}`}
+  title={`${app.name}${SITE_TARGET === 'cn' ? '：' : ' — '}${app.subtitle}`}
   description={app.tldr}
   canonicalPath={`/app/${app.slug}/`}
   markdownTwinHref={markdownTwinHref}
+  activeOs={primaryOs}
   jsonLd={jsonLd}
   ogType="article"
 >
-  <!-- Breadcrumbs -->
-  <nav aria-label="Breadcrumb" class="mb-4 text-xs text-slate-500" data-pagefind-ignore>
-    <ol class="flex flex-wrap items-center gap-1.5">
-      {
-        breadcrumbs.map((crumb, idx) => (
-          <li class="inline-flex items-center gap-1.5">
-            {idx > 0 && <span aria-hidden="true">/</span>}
-            {idx < breadcrumbs.length - 1 ? (
-              <a href={crumb.url.replace(siteConfig.siteUrl, '')} class="hover:text-[var(--accent)] hover:underline">
-                {crumb.name}
-              </a>
-            ) : (
-              <span class="font-semibold text-slate-800">{crumb.name}</span>
-            )}
-          </li>
-        ))
-      }
-    </ol>
-  </nav>
-
-  <article data-pagefind-body class="mx-auto max-w-4xl">
-    <!-- BLOCK 1: H1 + Answer-First TL;DR Definition Lead -->
-    <header class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5 sm:p-7">
-      <div class="flex flex-wrap items-start justify-between gap-4">
-        <div class="flex items-start gap-4">
+  <div class="mx-auto max-w-[1160px] px-4 pb-16 pt-8 sm:px-6">
+    <div class="relative flex justify-center xl:gap-14">
+      <!-- Desktop Left Floating Sticky App / Curator Bio Column (width: 180px) -->
+      <aside
+        class="hidden w-[180px] shrink-0 xl:block"
+        data-pagefind-ignore
+      >
+        <div class="sticky top-[88px] space-y-3.5 text-[13px]">
           <div
-            class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-lg font-extrabold text-white shadow-xs"
+            class="flex h-12 w-12 items-center justify-center rounded-[10px] text-[16px] font-bold text-white"
             style={`background-color: ${app.accentColor};`}
             aria-hidden="true"
           >
             {app.iconBadge}
           </div>
-          <div>
-            <h1 class="text-2xl font-extrabold tracking-tight text-[var(--ink-primary)] sm:text-3xl">
-              {app.name}
-              <span class="mt-1 block text-base font-medium text-[var(--ink-secondary)] sm:text-lg">
-                {app.subtitle}
-              </span>
-            </h1>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[16px] font-bold text-[#242424]">{app.name}</span>
+            <SparkleIcon variant="verified" size={14} />
+          </div>
+          <dl class="space-y-1.5 text-[12px] leading-[18px] text-[#6B6B6B]">
+            <div>
+              <dt class="inline font-medium text-[#242424]">{ui.bioVersion}: </dt>
+              <dd class="inline font-mono">v{app.version}</dd>
+            </div>
+            <div>
+              <dt class="inline font-medium text-[#242424]">{ui.bioLicense}: </dt>
+              <dd class="inline">{app.license}</dd>
+            </div>
+            <div>
+              <dt class="inline font-medium text-[#242424]">{ui.bioPlatforms}: </dt>
+              <dd class="inline">{app.platforms.map(formatOsLabel).join(', ')}</dd>
+            </div>
+          </dl>
+          <div class="pt-1">
+            <a
+              href={app.officialUrl}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              class="inline-flex items-center rounded-full border border-[#242424] bg-white px-3.5 py-1 text-[12px] font-medium text-[#242424] transition-colors hover:bg-[#242424] hover:text-white"
+            >
+              {ui.bioOfficialSite}
+            </a>
           </div>
         </div>
+      </aside>
 
-        <div class="flex flex-col items-end gap-1 text-right">
-          <span class="rounded-lg bg-[var(--accent-soft)] px-2.5 py-1 text-sm font-extrabold text-[var(--accent-ink)]">
-            {app.rating.toFixed(1)} / 5.0
-          </span>
-          <span class="text-[11px] text-slate-500">
-            {ui.verifiedLabel}: {app.verifiedDate}
-          </span>
-        </div>
-      </div>
-
-      <!-- 80-char Answer-First TL;DR Lead right below H1 -->
-      <div
-        class:list={[
-          'mt-5 rounded-xl border p-4',
-          isGlobal
-            ? 'border-teal-200 bg-teal-50/70'
-            : 'border-emerald-200 bg-emerald-50/60',
-        ]}
-      >
-        <div class="text-xs font-bold uppercase tracking-wide text-[var(--accent-ink)]">
-          {ui.quickVerdictTitle}
-        </div>
-        <p class="mt-1.5 text-base font-medium leading-relaxed text-[var(--ink-primary)]">
-          {app.tldr}
-        </p>
-      </div>
-
-      <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
-        <div class="flex flex-wrap items-center gap-2">
+      <!-- Centered 680px Reading Column (Exact Medium Article Anatomy) -->
+      <article data-pagefind-body class="w-full max-w-[680px]">
+        <!-- 1. Top Pill Tags with '+' -->
+        <div class="mb-5 flex flex-wrap items-center gap-2" data-pagefind-ignore>
           {
             app.platforms.map((os) => (
               <a
                 href={`/${os}/`}
-                class="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 font-medium text-slate-700 hover:bg-slate-200"
+                class="inline-flex items-center gap-1 rounded-full bg-[#F2F2F2] px-3 py-1 text-[13px] font-medium text-[#242424] transition-colors hover:bg-[#E5E5E5]"
               >
-                <PlatformIcon os={os} showLabel size={13} />
+                <span>{formatOsLabel(os)}</span>
+                <span class="text-[#6B6B6B]">+</span>
               </a>
             ))
           }
           {
-            app.openSource && (
-              <span class="rounded-md bg-[var(--accent-soft)] px-2 py-1 font-semibold text-[var(--accent-ink)]">
-                {ui.openSourceBadge}
-              </span>
-            )
-          }
-          {
-            app.adFree && (
-              <span class="rounded-md bg-sky-100 px-2 py-1 font-semibold text-sky-900">
-                {ui.adFreeBadge}
-              </span>
+            category && (
+              <a
+                href={`/${primaryOs}/${category.slug}/`}
+                class="inline-flex items-center gap-1 rounded-full bg-[#F2F2F2] px-3 py-1 text-[13px] font-medium text-[#242424] transition-colors hover:bg-[#E5E5E5]"
+              >
+                <span>{category.name}</span>
+                <span class="text-[#6B6B6B]">+</span>
+              </a>
             )
           }
         </div>
 
-        <div class="flex flex-wrap items-center gap-3">
-          <a href="#download" class="font-bold text-[var(--accent)] hover:underline">
-            {ui.downloadSectionTitle} ↓
-          </a>
-          <a
-            href={markdownTwinHref}
-            class="rounded border border-slate-200 px-2 py-0.5 font-mono text-[11px] text-slate-600 hover:border-[var(--accent)] hover:text-[var(--accent)]"
+        <!-- 2. 42px Bold H1 -->
+        <h1 class="editorial-h1 font-bold">
+          {app.name}{SITE_TARGET === 'cn' ? '：' : ' — '}{app.subtitle}
+        </h1>
+
+        <!-- 3. Author / Verification Row (32x32 icon + Editor + X min read · Date) -->
+        <div class="mt-5 flex items-center gap-3">
+          <span
+            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
+            style={`background-color: ${app.accentColor};`}
+            aria-hidden="true"
           >
-            {ui.markdownTwinLabel}
-          </a>
+            {app.iconBadge}
+          </span>
+          <div class="text-[14px] leading-snug">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="font-medium text-[#242424]">{app.reviewAuthor}</span>
+              <SparkleIcon variant="verified" size={14} />
+              <span class="text-[#6B6B6B]">·</span>
+              <a
+                href="#download"
+                class="font-medium text-[#1A8917] hover:underline"
+              >
+                {ui.downloadPrimaryCta}
+              </a>
+            </div>
+            <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[13px] text-[#6B6B6B]">
+              <span>{app.readMinutes ?? 4} {ui.minReadSuffix}</span>
+              <span>·</span>
+              <span>{ui.verifiedLabel} {app.verifiedDate}</span>
+            </div>
+          </div>
         </div>
-      </div>
-    </header>
 
-    <!-- BLOCK 2: Native Semantic Fact Sheet Table -->
-    <section class="mt-6 rounded-xl border border-[var(--border-subtle)] bg-white p-5">
-      <h2 class="text-lg font-bold text-[var(--ink-primary)]">{ui.factSheetTitle}</h2>
-      <div class="mt-3 overflow-x-auto">
-        <table class="fact-table">
-          <caption>
-            {app.name} — {ui.factSheetCaptionSuffix}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col" class="w-44">{ui.colAttribute}</th>
-              <th scope="col">{ui.colValue}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">{ui.rowPlatforms}</th>
-              <td>{app.platforms.map(formatOsLabel).join(' / ')}</td>
-            </tr>
-            <tr>
-              <th scope="row">{ui.rowVersion}</th>
-              <td class="font-mono">{app.version}</td>
-            </tr>
-            <tr>
-              <th scope="row">{ui.rowSize}</th>
-              <td>{app.sizeDisplay}</td>
-            </tr>
-            <tr>
-              <th scope="row">{ui.rowOsRequirements}</th>
-              <td>{app.osRequirements}</td>
-            </tr>
-            <tr>
-              <th scope="row">{ui.rowLicense}</th>
-              <td>{app.license}</td>
-            </tr>
-            <tr>
-              <th scope="row">{ui.rowPricing}</th>
-              <td>{app.pricingLabel}</td>
-            </tr>
-            <tr>
-              <th scope="row">{ui.rowAdFree}</th>
-              <td>{app.adFreeNote}</td>
-            </tr>
-            <tr>
-              <th scope="row">{ui.rowNetwork}</th>
-              <td>{app.networkRequirement}</td>
-            </tr>
-            <tr>
-              <th scope="row">{ui.rowTestedEnv}</th>
-              <td>{app.testedEnv}</td>
-            </tr>
-            <tr>
-              <th scope="row">{ui.rowVerifiedDate}</th>
-              <td class="font-mono">{app.verifiedDate} ({app.reviewAuthor})</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+        <!-- 4. Top Hairline Action Strip -->
+        <div
+          class="mt-6 flex flex-wrap items-center justify-between gap-3 border-y border-[#F2F2F2] py-2.5 text-[13px] text-[#6B6B6B]"
+          data-pagefind-ignore
+        >
+          <div class="flex items-center gap-5">
+            <span class="inline-flex items-center gap-1.5 text-[#242424]">
+              <SparkleIcon variant="sparkle" size={14} />
+              <span>{app.recommendCount ?? 128}</span>
+              <span class="text-[#6B6B6B]">{ui.actionRecommendLabel}</span>
+            </span>
+            <a href="#faq" class="hover:text-[#242424]">
+              FAQ ({app.faqs.length})
+            </a>
+            <span class="font-mono text-[12px]">v{app.version}</span>
+          </div>
 
-    <!-- BLOCK 3: Decision Boundary (Best For vs Skip If) -->
-    <section class="mt-6 rounded-xl border border-[var(--border-subtle)] bg-white p-5">
-      <h2 class="text-lg font-bold text-[var(--ink-primary)]">{ui.decisionTitle}</h2>
-      <div class="mt-4 grid gap-4 md:grid-cols-2">
-        <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
-          <h3 class="text-sm font-bold text-emerald-900">{ui.bestForTitle}</h3>
-          <ul class="mt-2.5 list-disc space-y-1.5 pl-5 text-sm text-emerald-950">
-            {app.bestFor.map((item) => <li>{item}</li>)}
-          </ul>
-        </div>
-        <div class="rounded-xl border border-rose-200 bg-rose-50/50 p-4">
-          <h3 class="text-sm font-bold text-rose-900">{ui.skipIfTitle}</h3>
-          <ul class="mt-2.5 list-disc space-y-1.5 pl-5 text-sm text-rose-950">
-            {app.skipIf.map((item) => <li>{item}</li>)}
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- Hands-On Editorial Body -->
-    <section class="mt-6 rounded-xl border border-[var(--border-subtle)] bg-white p-5 sm:p-6">
-      <h2 class="text-lg font-bold text-[var(--ink-primary)]">{ui.editorialReviewTitle}</h2>
-      <p class="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">{app.summary}</p>
-      <div class="editorial-prose mt-3" set:html={bodyHtml} />
-    </section>
-
-    <!-- BLOCK 4: Video Tutorial Facade + Clickable HowTo Chapters -->
-    {app.video && <VideoFacade video={app.video} appSlug={app.slug} />}
-
-    <!-- BLOCK 5: Horizontal Comparison Matrix Table -->
-    {
-      comparisonPeers.length > 1 && (
-        <section class="mt-8 rounded-xl border border-[var(--border-subtle)] bg-white p-5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-lg font-bold text-[var(--ink-primary)]">
-              {app.name} {ui.comparisonTitleSuffix}
-            </h2>
-            <a
-              href={`/alternatives/${app.slug}/`}
-              class="text-xs font-semibold text-[var(--accent)] hover:underline"
+          <div class="flex items-center gap-4">
+            <a href="#download" title={ui.downloadPrimaryCta} class="hover:text-[#242424]">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+              </svg>
+            </a>
+            {
+              app.video && (
+                <a
+                  href="#video-tutorial"
+                  class="inline-flex items-center gap-1 hover:text-[#242424]"
+                >
+                  <span aria-hidden="true">▶</span>
+                  <span>{ui.actionJumpVideoLabel}</span>
+                </a>
+              )
+            }
+            <button
+              type="button"
+              data-copy-page-url={canonicalFullUrl}
+              data-copy-label={ui.actionCopyLinkLabel}
+              data-copied-label={ui.actionCopiedLabel}
+              class="cursor-pointer hover:text-[#242424]"
             >
-              {ui.comparisonViewAllAlternatives}
+              {ui.actionCopyLinkLabel}
+            </button>
+            <a
+              href={markdownTwinHref}
+              class="rounded-full bg-[#F9F9F9] px-2.5 py-0.5 font-mono text-[12px] text-[#242424] ring-1 ring-[#F2F2F2] hover:bg-[#F2F2F2]"
+            >
+              {ui.markdownTwinLabel}
             </a>
           </div>
+        </div>
+
+        <!-- SEO/GEO BLOCK 1: Answer-First TL;DR Lead right below H1 -->
+        <section class="mt-8 rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] p-5">
+          <div class="text-[12px] font-semibold uppercase tracking-wide text-[#6B6B6B]">
+            {ui.quickVerdictTitle}
+          </div>
+          <p class="font-editorial-serif mt-2 text-[19px] leading-[31px] text-[#242424]">
+            {app.tldr}
+          </p>
+        </section>
+
+        <!-- SEO/GEO BLOCK 2: Native Semantic Hairline Fact Sheet Table -->
+        <section class="mt-9">
+          <h2 class="text-[22px] font-bold tracking-[-0.02em] text-[#242424]">
+            {ui.factSheetTitle}
+          </h2>
           <div class="mt-3 overflow-x-auto">
             <table class="fact-table">
               <caption>
-                {app.name} — {ui.comparisonCaptionSuffix}
+                {app.name} — {ui.factSheetCaptionSuffix}
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">{ui.colAppName}</th>
-                  <th scope="col">{ui.colPricing}</th>
-                  <th scope="col">{ui.colOpenSource}</th>
-                  <th scope="col">{ui.colAdFree}</th>
-                  <th scope="col">{ui.colPlatforms}</th>
-                  <th scope="col">{ui.colRating}</th>
+                  <th scope="col" class="w-40">{ui.colAttribute}</th>
+                  <th scope="col">{ui.colValue}</th>
                 </tr>
               </thead>
               <tbody>
-                {comparisonPeers.map((peer) => {
-                  const isCurrent = peer.slug === app.slug;
-                  return (
-                    <tr class={isCurrent ? 'bg-emerald-50/40 font-medium' : ''}>
-                      <th scope="row">
-                        {isCurrent ? (
-                          <span>
-                            {peer.name}{' '}
-                            <span class="ml-1 rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--accent-ink)]">
-                              {ui.alternativesCurrentBadge}
-                            </span>
-                          </span>
-                        ) : (
-                          <a
-                            href={`/app/${peer.slug}/`}
-                            class="text-[var(--accent)] hover:underline"
-                          >
-                            {peer.name}
-                          </a>
-                        )}
-                      </th>
-                      <td>{peer.pricingLabel}</td>
-                      <td>{peer.openSource ? ui.yesLabel : ui.noLabel}</td>
-                      <td>{peer.adFree ? ui.yesLabel : ui.noLabel}</td>
-                      <td>{peer.platforms.map(formatOsLabel).join(', ')}</td>
-                      <td class="font-mono">{peer.rating.toFixed(1)}</td>
-                    </tr>
-                  );
-                })}
+                <tr>
+                  <th scope="row">{ui.rowPlatforms}</th>
+                  <td>{app.platforms.map(formatOsLabel).join(' / ')}</td>
+                </tr>
+                <tr>
+                  <th scope="row">{ui.rowVersion}</th>
+                  <td class="font-mono">{app.version}</td>
+                </tr>
+                <tr>
+                  <th scope="row">{ui.rowSize}</th>
+                  <td>{app.sizeDisplay}</td>
+                </tr>
+                <tr>
+                  <th scope="row">{ui.rowOsRequirements}</th>
+                  <td>{app.osRequirements}</td>
+                </tr>
+                <tr>
+                  <th scope="row">{ui.rowLicense}</th>
+                  <td>{app.license}</td>
+                </tr>
+                <tr>
+                  <th scope="row">{ui.rowPricing}</th>
+                  <td>{app.pricingLabel}</td>
+                </tr>
+                <tr>
+                  <th scope="row">{ui.rowAdFree}</th>
+                  <td>{app.adFreeNote}</td>
+                </tr>
+                <tr>
+                  <th scope="row">{ui.rowNetwork}</th>
+                  <td>{app.networkRequirement}</td>
+                </tr>
+                <tr>
+                  <th scope="row">{ui.rowTestedEnv}</th>
+                  <td>{app.testedEnv}</td>
+                </tr>
+                <tr>
+                  <th scope="row">{ui.rowVerifiedDate}</th>
+                  <td class="font-mono">{app.verifiedDate} ({app.reviewAuthor})</td>
+                </tr>
               </tbody>
             </table>
           </div>
         </section>
-      )
-    }
 
-    <!-- BLOCK 6: Natural-Language FAQ + Bottom DownloadCard + Version Changelog -->
-    <section id="faq" class="mt-8 rounded-xl border border-[var(--border-subtle)] bg-white p-5">
-      <h2 class="text-lg font-bold text-[var(--ink-primary)]">{ui.faqSectionTitle}</h2>
-      <div class="mt-4 space-y-4">
-        {
-          app.faqs.map((faq) => (
-            <div class="rounded-lg border border-slate-100 bg-[var(--surface-subtle)] p-4">
-              <h3 class="text-base font-bold text-[var(--ink-primary)]">{faq.question}</h3>
-              <p class="mt-1.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                {faq.answer}
-              </p>
+        <!-- SEO/GEO BLOCK 3: Decision Boundary (#F9F9F9 + border-l-2 border-[#242424]) -->
+        <section class="mt-10">
+          <h2 class="text-[22px] font-bold tracking-[-0.02em] text-[#242424]">
+            {ui.decisionTitle}
+          </h2>
+          <div class="mt-4 space-y-4">
+            <div class="border-l-2 border-[#242424] bg-[#F9F9F9] px-5 py-4">
+              <h3 class="text-[15px] font-bold text-[#242424]">{ui.bestForTitle}</h3>
+              <ul class="mt-2 list-disc space-y-1.5 pl-5 text-[15px] leading-[24px] text-[#242424]">
+                {app.bestFor.map((item) => <li>{item}</li>)}
+              </ul>
             </div>
-          ))
-        }
-      </div>
-    </section>
-
-    <DownloadCard app={app} />
-
-    {
-      app.changelog.length > 0 && (
-        <section class="mt-8 rounded-xl border border-[var(--border-subtle)] bg-white p-5">
-          <h2 class="text-lg font-bold text-[var(--ink-primary)]">{ui.changelogTitle}</h2>
-          <ol class="mt-3 space-y-3">
-            {app.changelog.map((rel) => (
-              <li class="border-l-2 border-[var(--accent)] pl-3.5">
-                <div class="flex items-center gap-2 text-sm font-bold text-[var(--ink-primary)]">
-                  <span class="font-mono">v{rel.version}</span>
-                  <span class="text-xs font-normal text-slate-500">{rel.date}</span>
-                </div>
-                <ul class="mt-1 list-disc space-y-1 pl-4 text-xs text-[var(--ink-secondary)]">
-                  {rel.highlights.map((h) => <li>{h}</li>)}
-                </ul>
-              </li>
-            ))}
-          </ol>
+            <div class="border-l-2 border-[#E5E5E5] bg-[#F9F9F9] px-5 py-4">
+              <h3 class="text-[15px] font-bold text-[#6B6B6B]">{ui.skipIfTitle}</h3>
+              <ul class="mt-2 list-disc space-y-1.5 pl-5 text-[15px] leading-[24px] text-[#6B6B6B]">
+                {app.skipIf.map((item) => <li>{item}</li>)}
+              </ul>
+            </div>
+          </div>
         </section>
-      )
-    }
 
-    {
-      SITE_TARGET === 'cn' && (
-        <ArtalkComments pageKey={`/app/${app.slug}/`} pageTitle={app.name} />
-      )
-    }
-  </article>
+        <!-- Hands-On Editorial Review Body (19px / 32px Georgia + Noto Serif SC) -->
+        <section class="mt-10 border-t border-[#F2F2F2] pt-8">
+          <p class="editorial-article-prose">{app.summary}</p>
+          <div class="editorial-article-prose mt-4" set:html={bodyHtml} />
+        </section>
+
+        <!-- SEO/GEO BLOCK 4: Video Facade + Clickable HowTo Chapters -->
+        {app.video && <VideoFacade video={app.video} appSlug={app.slug} />}
+
+        <!-- SEO/GEO BLOCK 5: Horizontal Comparison Matrix Table -->
+        {
+          comparisonPeers.length > 1 && (
+            <section class="mt-10 border-t border-[#F2F2F2] pt-8">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 class="text-[22px] font-bold tracking-[-0.02em] text-[#242424]">
+                  {app.name} {ui.comparisonTitleSuffix}
+                </h2>
+                <a
+                  href={`/alternatives/${app.slug}/`}
+                  class="text-[13px] font-medium text-[#6B6B6B] hover:text-[#242424] hover:underline"
+                >
+                  {ui.comparisonViewAllAlternatives}
+                </a>
+              </div>
+              <div class="mt-3 overflow-x-auto">
+                <table class="fact-table">
+                  <caption>
+                    {app.name} — {ui.comparisonCaptionSuffix}
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{ui.colAppName}</th>
+                      <th scope="col">{ui.colPricing}</th>
+                      <th scope="col">{ui.colOpenSource}</th>
+                      <th scope="col">{ui.colAdFree}</th>
+                      <th scope="col">{ui.colPlatforms}</th>
+                      <th scope="col">{ui.colRating}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {comparisonPeers.map((peer) => {
+                      const isCurrent = peer.slug === app.slug;
+                      return (
+                        <tr class={isCurrent ? 'bg-[#F9F9F9]' : ''}>
+                          <th scope="row">
+                            {isCurrent ? (
+                              <span>
+                                {peer.name}{' '}
+                                <span class="ml-1 rounded-full bg-[#242424] px-2 py-0.5 text-[10px] font-medium text-white">
+                                  {ui.alternativesCurrentBadge}
+                                </span>
+                              </span>
+                            ) : (
+                              <a
+                                href={`/app/${peer.slug}/`}
+                                class="text-[#242424] underline decoration-[#E5E5E5] underline-offset-4 hover:decoration-[#242424]"
+                              >
+                                {peer.name}
+                              </a>
+                            )}
+                          </th>
+                          <td>{peer.pricingLabel}</td>
+                          <td>{peer.openSource ? ui.yesLabel : ui.noLabel}</td>
+                          <td>{peer.adFree ? ui.yesLabel : ui.noLabel}</td>
+                          <td>{peer.platforms.map(formatOsLabel).join(', ')}</td>
+                          <td class="font-mono">{peer.rating.toFixed(1)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )
+        }
+
+        <!-- SEO/GEO BLOCK 6: Natural-Language FAQ + Bottom DownloadCard + Version Changelog -->
+        <section id="faq" class="mt-10 border-t border-[#F2F2F2] pt-8">
+          <h2 class="text-[22px] font-bold tracking-[-0.02em] text-[#242424]">
+            {ui.faqSectionTitle}
+          </h2>
+          <div class="mt-5 divide-y divide-[#F2F2F2]">
+            {
+              app.faqs.map((faq) => (
+                <div class="py-5 first:pt-1">
+                  <h3 class="text-[17px] font-bold leading-[24px] text-[#242424]">
+                    {faq.question}
+                  </h3>
+                  <p class="font-editorial-serif mt-2 text-[17px] leading-[28px] text-[#6B6B6B]">
+                    {faq.answer}
+                  </p>
+                </div>
+              ))
+            }
+          </div>
+        </section>
+
+        <DownloadCard app={app} />
+
+        {
+          app.changelog.length > 0 && (
+            <section class="mt-10 border-t border-[#F2F2F2] pt-8">
+              <h2 class="text-[20px] font-bold text-[#242424]">{ui.changelogTitle}</h2>
+              <ol class="mt-4 space-y-4">
+                {app.changelog.map((rel) => (
+                  <li class="border-l-2 border-[#E5E5E5] pl-4">
+                    <div class="flex items-center gap-2 text-[14px] font-bold text-[#242424]">
+                      <span class="font-mono">v{rel.version}</span>
+                      <span class="font-normal text-[#6B6B6B]">{rel.date}</span>
+                    </div>
+                    <ul class="mt-1 list-disc space-y-1 pl-4 text-[14px] text-[#6B6B6B]">
+                      {rel.highlights.map((h) => <li>{h}</li>)}
+                    </ul>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )
+        }
+
+        <!-- Bottom Hairline Action Strip -->
+        <div
+          class="mt-10 flex flex-wrap items-center justify-between gap-3 border-y border-[#F2F2F2] py-3 text-[13px] text-[#6B6B6B]"
+          data-pagefind-ignore
+        >
+          <div class="flex items-center gap-5">
+            <span class="inline-flex items-center gap-1.5 text-[#242424]">
+              <SparkleIcon variant="sparkle" size={14} />
+              <span>{app.recommendCount ?? 128}</span>
+              <span class="text-[#6B6B6B]">{ui.actionRecommendLabel}</span>
+            </span>
+            <a href="#download" class="font-medium text-[#242424] hover:underline">
+              {ui.downloadPrimaryCta}
+            </a>
+          </div>
+
+          <div class="flex items-center gap-4">
+            <button
+              type="button"
+              data-copy-page-url={canonicalFullUrl}
+              data-copy-label={ui.actionCopyLinkLabel}
+              data-copied-label={ui.actionCopiedLabel}
+              class="cursor-pointer hover:text-[#242424]"
+            >
+              {ui.actionCopyLinkLabel}
+            </button>
+            <a
+              href={markdownTwinHref}
+              class="rounded-full bg-[#F9F9F9] px-2.5 py-0.5 font-mono text-[12px] text-[#242424] ring-1 ring-[#F2F2F2] hover:bg-[#F2F2F2]"
+            >
+              {ui.markdownTwinLabel}
+            </a>
+          </div>
+        </div>
+
+        {
+          SITE_TARGET === 'cn' && (
+            <ArtalkComments pageKey={`/app/${app.slug}/`} pageTitle={app.name} />
+          )
+        }
+      </article>
+    </div>
+  </div>
+
+  <script is:inline>
+    (() => {
+      document.querySelectorAll('[data-copy-page-url]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const url = btn.dataset.copyPageUrl;
+          if (!url) return;
+          try {
+            await navigator.clipboard.writeText(url);
+            const original = btn.dataset.copyLabel || 'Copy';
+            btn.textContent = btn.dataset.copiedLabel || 'Copied';
+            setTimeout(() => {
+              btn.textContent = original;
+            }, 1500);
+          } catch {
+            // Clipboard unavailable
+          }
+        });
+      });
+    })();
+  </script>
 </BaseLayout>

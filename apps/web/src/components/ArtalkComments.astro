@@ -13,10 +13,10 @@ const artalkSite = import.meta.env.PUBLIC_ARTALK_SITE || 'App Picks';
 
 <section
   id="comments"
-  class="mt-10 rounded-xl border border-[var(--border-subtle)] bg-white p-5"
+  class="mt-10 border-t border-[#F2F2F2] pt-8"
   data-pagefind-ignore
 >
-  <h2 class="text-lg font-bold text-[var(--ink-primary)]">{ui.commentsTitle}</h2>
+  <h2 class="text-[20px] font-bold text-[#242424]">{ui.commentsTitle}</h2>
   {
     artalkServer ? (
       <div>
@@ -58,7 +58,9 @@ const artalkSite = import.meta.env.PUBLIC_ARTALK_SITE || 'App Picks';
         </script>
       </div>
     ) : (
-      <p class="mt-2 text-xs text-[var(--ink-secondary)]">{ui.commentsStandbyNote}</p>
+      <p class="mt-2 rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] px-4 py-3 text-[13px] text-[#6B6B6B]">
+        {ui.commentsStandbyNote}
+      </p>
     )
   }
 </section>

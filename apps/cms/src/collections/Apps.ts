@@ -65,10 +65,11 @@ export const Apps: CollectionConfig = {
       hasMany: true,
       required: true,
       options: [
+        { label: 'iOS', value: 'ios' },
         { label: 'Windows', value: 'windows' },
         { label: 'macOS', value: 'macos' },
-        { label: 'iOS', value: 'ios' },
         { label: 'Android', value: 'android' },
+        { label: 'Linux', value: 'linux' },
       ],
     },
     {

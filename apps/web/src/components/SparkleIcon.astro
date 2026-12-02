@@ -1,0 +1,41 @@
+---
+interface Props {
+  variant: 'sparkle' | 'verified';
+  size?: number;
+}
+
+const { variant, size = 14 } = Astro.props;
+---
+
+{
+  variant === 'sparkle' ? (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="#FFC017"
+      class="inline-block shrink-0"
+      aria-hidden="true"
+    >
+      <path d="M8 0.5L9.9 6.1L15.5 8L9.9 9.9L8 15.5L6.1 9.9L0.5 8L6.1 6.1L8 0.5Z" />
+    </svg>
+  ) : (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      class="inline-block shrink-0"
+      aria-hidden="true"
+    >
+      <circle cx="8" cy="8" r="7" fill="#1D9BF0" />
+      <path
+        d="M5 8.2L7 10.2L11.2 5.8"
+        stroke="#FFFFFF"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  )
+}

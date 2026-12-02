@@ -3,21 +3,16 @@ import { siteConfig, ui } from '../config/sites.js';
 ---
 
 <footer
-  class="mt-14 border-t border-[var(--border-subtle)] bg-white py-8 text-sm text-[var(--ink-secondary)]"
+  class="mt-12 border-t border-[#F2F2F2] bg-white py-6 text-[12px] text-[#6B6B6B]"
   data-pagefind-ignore
 >
-  <div class="mx-auto flex max-w-6xl flex-col gap-4 px-4 sm:flex-row sm:items-center sm:justify-between">
-    <div>
-      <p class="font-semibold text-[var(--ink-primary)]">{ui.footerCopyright}</p>
-      <p class="mt-1 text-xs">{siteConfig.description}</p>
-    </div>
-    <div class="flex flex-wrap items-center gap-4 text-xs font-medium">
-      <a href="/rss.xml" class="hover:text-[var(--accent)] hover:underline">{ui.footerRss}</a>
-      <a href="/llms.txt" class="hover:text-[var(--accent)] hover:underline">{ui.footerLlms}</a>
-      <a href="/llms-full.txt" class="hover:text-[var(--accent)] hover:underline">llms-full.txt</a>
-      <a href="/sitemap-index.xml" class="hover:text-[var(--accent)] hover:underline">
-        {ui.footerSitemap}
-      </a>
+  <div class="mx-auto flex max-w-[1336px] flex-wrap items-center justify-between gap-4 px-6">
+    <span>{siteConfig.organizationName}</span>
+    <div class="flex flex-wrap items-center gap-4">
+      <a href="/rss.xml" class="hover:text-[#242424]">{ui.footerRss}</a>
+      <a href="/sitemap-index.xml" class="hover:text-[#242424]">{ui.footerSitemap}</a>
+      <a href="/llms.txt" class="hover:text-[#242424]">{ui.footerLlms}</a>
+      <a href="/llms-full.txt" class="hover:text-[#242424]">llms-full.txt</a>
     </div>
   </div>
 </footer>

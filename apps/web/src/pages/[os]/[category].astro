@@ -2,9 +2,10 @@
 import type { Category, PlatformOS, SoftwareApp } from '@app-picks/shared';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import AppCard from '../../components/AppCard.astro';
-import PlatformIcon from '../../components/PlatformIcon.astro';
+import TopicPillCarousel from '../../components/TopicPillCarousel.astro';
+import EditorialSidebar from '../../components/EditorialSidebar.astro';
 import { SITE_TARGET, formatOsLabel, siteConfig, ui } from '../../config/sites.js';
-import { getAllOsCategoryPairs } from '../../lib/cms.js';
+import { getAllOsCategoryPairs, getDataset } from '../../lib/cms.js';
 import { buildListPageGraph } from '../../lib/jsonld.js';
 import { getRobotsContent, isOsCategoryIndexable } from '../../lib/seo-gates.js';
 
@@ -23,14 +24,15 @@ interface Props {
 }
 
 const { os, category, apps } = Astro.props;
+const { apps: allApps, categories, topics } = await getDataset();
 const osLabel = formatOsLabel(os);
 const indexable = isOsCategoryIndexable(apps.length);
 const robots = getRobotsContent(indexable);
 
 const pageTitle =
   SITE_TARGET === 'cn'
-    ? `${osLabel} ${category.name}精选推荐（${apps.length} 款实测）`
-    : `Best ${osLabel} ${category.name} (${apps.length} Verified Picks)`;
+    ? `${osLabel} ${category.name}精选（${apps.length} 款实测）`
+    : `${osLabel} ${category.name} (${apps.length} Verified Picks)`;
 const pageDescription = `${osLabel} ${category.name}: ${category.seoDescription}`;
 
 const breadcrumbs = [
@@ -54,48 +56,50 @@ const jsonLd = buildListPageGraph(
   description={pageDescription}
   canonicalPath={`/${os}/${category.slug}/`}
   robots={robots}
+  activeOs={os}
   jsonLd={jsonLd}
+  hideFooter
 >
-  <nav aria-label="Breadcrumb" class="mb-4 text-xs text-slate-500" data-pagefind-ignore>
-    <ol class="flex flex-wrap items-center gap-1.5">
-      <li><a href="/" class="hover:text-[var(--accent)] hover:underline">{ui.breadcrumbHome}</a></li>
-      <li aria-hidden="true">/</li>
-      <li><a href={`/${os}/`} class="hover:text-[var(--accent)] hover:underline">{osLabel}</a></li>
-      <li aria-hidden="true">/</li>
-      <li class="font-semibold text-slate-800">{category.name}</li>
-    </ol>
-  </nav>
+  <div class="mx-auto flex max-w-[1336px] justify-center">
+    <div class="min-w-0 flex-1 border-[#F2F2F2] px-4 pb-16 pt-6 sm:px-6 lg:border-r lg:pr-12">
+      <div class="mx-auto max-w-[728px]">
+        <TopicPillCarousel activePath={`/${os}/`} categories={categories} />
 
-  <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5 sm:p-6">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2 text-[var(--accent)]">
-        <PlatformIcon os={os} size={22} />
-        <h1 class="text-2xl font-extrabold text-[var(--ink-primary)]">{pageTitle}</h1>
+        <nav aria-label="Breadcrumb" class="mt-6 text-[13px] text-[#6B6B6B]" data-pagefind-ignore>
+          <ol class="flex flex-wrap items-center gap-1.5">
+            <li><a href="/" class="hover:text-[#242424] hover:underline">{ui.breadcrumbHome}</a></li>
+            <li aria-hidden="true">/</li>
+            <li><a href={`/${os}/`} class="hover:text-[#242424] hover:underline">{osLabel}</a></li>
+            <li aria-hidden="true">/</li>
+            <li class="font-medium text-[#242424]">{category.name}</li>
+          </ol>
+        </nav>
+
+        <header class="border-b border-[#F2F2F2] pb-7 pt-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="editorial-h1 font-semibold">{osLabel} · {category.name}</h1>
+            <span class="rounded-full bg-[#F9F9F9] px-3 py-1 font-mono text-[12px] text-[#6B6B6B] ring-1 ring-[#F2F2F2]">
+              {robots}
+            </span>
+          </div>
+          <p class="mt-2.5 text-[17px] leading-[26px] text-[#6B6B6B]">{category.description}</p>
+
+          {
+            !indexable && (
+              <div class="mt-5 border-l-2 border-[#242424] bg-[#F9F9F9] px-4 py-3 text-[13px] text-[#6B6B6B]">
+                <p class="font-semibold text-[#242424]">{ui.thinHubNoticeTitle}</p>
+                <p class="mt-1">{ui.thinHubNoticeBody}</p>
+              </div>
+            )
+          }
+        </header>
+
+        <section class="pt-2">
+          {apps.map((app) => <AppCard app={app} category={category} contextOs={os} />)}
+        </section>
       </div>
-      <span
-        class:list={[
-          'rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold',
-          indexable
-            ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'
-            : 'bg-amber-100 text-amber-900',
-        ]}
-      >
-        {robots}
-      </span>
     </div>
-    <p class="mt-2 text-sm text-[var(--ink-secondary)]">{category.description}</p>
 
-    {
-      !indexable && (
-        <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
-          <p class="font-bold">{ui.thinHubNoticeTitle}</p>
-          <p class="mt-1">{ui.thinHubNoticeBody}</p>
-        </div>
-      )
-    }
-  </section>
-
-  <section class="mt-6 space-y-3.5">
-    {apps.map((app) => <AppCard app={app} category={category} />)}
-  </section>
+    <EditorialSidebar apps={allApps} categories={categories} topics={topics} />
+  </div>
 </BaseLayout>
