@@ -14,6 +14,8 @@ import { Media } from './collections/Media.js';
 import { TutorialSeries } from './collections/TutorialSeries.js';
 import { ProductSubmissions } from './collections/ProductSubmissions.js';
 import { wechatAuthEndpoints } from './endpoints/wechatAuth.js';
+import { migrations } from './migrations/index.js';
+import { seedInitialData } from './seed.js';
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -30,12 +32,35 @@ const s3Enabled = Boolean(
   process.env.S3_BUCKET && process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY,
 );
 
+const allowedOrigins = Array.from(
+  new Set(
+    [
+      'https://appcpj.com',
+      'https://www.appcpj.com',
+      'https://cms.appcpj.com',
+      'https://appcpj-web-ewryfpxj.sealosbja.site',
+      'https://appcpj-cms-ewryfpxj.sealosbja.site',
+      'http://localhost:4321',
+      'http://localhost:3001',
+      process.env.CMS_PUBLIC_URL,
+      process.env.WEB_PUBLIC_URL,
+    ].filter((origin): origin is string => Boolean(origin && origin.trim())),
+  ),
+);
+
+const shouldPushSchema = process.env.PAYLOAD_DB_PUSH !== 'false';
+
 export default buildConfig({
   serverURL: process.env.CMS_PUBLIC_URL || 'http://localhost:3001',
+  cors: allowedOrigins,
+  csrf: allowedOrigins,
   admin: {
     user: Users.slug,
+    importMap: {
+      baseDir: path.resolve(dirname),
+    },
     meta: {
-      titleSuffix: ' — App Picks CMS',
+      titleSuffix: ' — 软件测评君 CMS',
     },
   },
   collections: [Users, Apps, Categories, Topics, Tags, Media, TutorialSeries, ProductSubmissions],
@@ -46,6 +71,8 @@ export default buildConfig({
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
   db: postgresAdapter({
+    push: shouldPushSchema,
+    prodMigrations: shouldPushSchema ? migrations : undefined,
     pool: {
       connectionString:
         process.env.DATABASE_URI ||
@@ -53,6 +80,9 @@ export default buildConfig({
       max: deployEnv === 'cloudflare' ? 5 : 10,
     },
   }),
+  onInit: async (payload) => {
+    await seedInitialData(payload);
+  },
   plugins: [
     ...(s3Enabled
       ? [

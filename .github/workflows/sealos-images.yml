@@ -26,6 +26,9 @@ jobs:
             build_args: |
               SITE_TARGET=cn
               SITE_URL=https://appcpj.com
+              PUBLIC_CMS_API_URL=https://cms.appcpj.com
+              PUBLIC_ARTALK_SERVER=https://comment.appcpj.com
+              PUBLIC_ARTALK_SITE=软件测评君
           - image_name: appcpj-cms
             dockerfile: apps/cms/Dockerfile
             build_args: ""

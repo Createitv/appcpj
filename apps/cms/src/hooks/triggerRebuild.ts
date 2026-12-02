@@ -4,6 +4,9 @@ export function createRebuildWebhookHook(
   collectionName: 'apps' | 'topics' | 'tutorial-series',
 ): CollectionAfterChangeHook {
   return async ({ doc, operation, req }) => {
+    if (req.context?.skipRebuildWebhook) {
+      return doc;
+    }
     const webhookUrl = process.env.ASTRO_REBUILD_WEBHOOK_URL;
     if (!webhookUrl) {
       return doc;
