@@ -1,0 +1,343 @@
+# ==============================================================================
+# 1. appcpj-web (软件测评君 Astro 5 SSG + Pagefind + Caddy)
+# ==============================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: appcpj-web
+  namespace: ns-ewryfpxj
+  labels:
+    app: appcpj-web
+    part-of: appcpj
+    cloud.sealos.io/app-deploy-manager: appcpj-web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: appcpj-web
+  template:
+    metadata:
+      labels:
+        app: appcpj-web
+        part-of: appcpj
+        cloud.sealos.io/app-deploy-manager: appcpj-web
+    spec:
+      containers:
+        - name: web
+          image: ghcr.io/createitv/appcpj-web:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: appcpj-web
+  namespace: ns-ewryfpxj
+  labels:
+    app: appcpj-web
+    cloud.sealos.io/app-deploy-manager: appcpj-web
+spec:
+  selector:
+    app: appcpj-web
+  ports:
+    - port: 8080
+      targetPort: 8080
+      protocol: TCP
+---
+# ==============================================================================
+# 2. appcpj-cms (Payload CMS 3.x + PostgreSQL + Sealos S3)
+# ==============================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: appcpj-cms
+  namespace: ns-ewryfpxj
+  labels:
+    app: appcpj-cms
+    part-of: appcpj
+    cloud.sealos.io/app-deploy-manager: appcpj-cms
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: appcpj-cms
+  template:
+    metadata:
+      labels:
+        app: appcpj-cms
+        part-of: appcpj
+        cloud.sealos.io/app-deploy-manager: appcpj-cms
+    spec:
+      containers:
+        - name: cms
+          image: ghcr.io/createitv/appcpj-cms:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 3001
+              protocol: TCP
+          env:
+            - name: DEPLOY_ENV
+              value: "sealos"
+            - name: PORT
+              value: "3001"
+            - name: HOSTNAME
+              value: "0.0.0.0"
+            - name: CMS_PUBLIC_URL
+              value: "https://cms.appcpj.com"
+            - name: PAYLOAD_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: appcpj-secrets
+                  key: PAYLOAD_SECRET
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: dev-conn-credential
+                  key: username
+            - name: DB_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: dev-conn-credential
+                  key: password
+            - name: DB_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: dev-conn-credential
+                  key: host
+            - name: DB_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: dev-conn-credential
+                  key: port
+            - name: DATABASE_URI
+              value: "postgres://$(DB_USER):$(DB_PASS)@$(DB_HOST):$(DB_PORT)/appcpj_cms"
+            - name: S3_BUCKET
+              valueFrom:
+                secretKeyRef:
+                  name: object-storage-key-ewryfpxj-appcpj-media
+                  key: bucket
+            - name: S3_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: object-storage-key-ewryfpxj-appcpj-media
+                  key: accessKey
+            - name: S3_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: object-storage-key-ewryfpxj-appcpj-media
+                  key: secretKey
+            - name: S3_ENDPOINT
+              valueFrom:
+                secretKeyRef:
+                  name: object-storage-key-ewryfpxj-appcpj-media
+                  key: external
+            - name: S3_FORCE_PATH_STYLE
+              value: "true"
+            - name: S3_REGION
+              value: "us-east-1"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: appcpj-cms
+  namespace: ns-ewryfpxj
+  labels:
+    app: appcpj-cms
+    cloud.sealos.io/app-deploy-manager: appcpj-cms
+spec:
+  selector:
+    app: appcpj-cms
+  ports:
+    - port: 3001
+      targetPort: 3001
+      protocol: TCP
+---
+# ==============================================================================
+# 3. appcpj-comment (Artalk Go 开源评论系统)
+# ==============================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: appcpj-comment
+  namespace: ns-ewryfpxj
+  labels:
+    app: appcpj-comment
+    part-of: appcpj
+    cloud.sealos.io/app-deploy-manager: appcpj-comment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: appcpj-comment
+  template:
+    metadata:
+      labels:
+        app: appcpj-comment
+        part-of: appcpj
+        cloud.sealos.io/app-deploy-manager: appcpj-comment
+    spec:
+      containers:
+        - name: artalk
+          image: artalk/artalk-go:latest
+          ports:
+            - containerPort: 23366
+              protocol: TCP
+          env:
+            - name: TZ
+              value: "Asia/Shanghai"
+            - name: ATK_SITE_DEFAULT
+              value: "软件测评君"
+            - name: ATK_TRUSTED_DOMAINS
+              value: "https://appcpj.com https://www.appcpj.com https://appcpj-web-ewryfpxj.sealosbja.site"
+            - name: ATK_APP_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: appcpj-secrets
+                  key: APP_SECRET
+            - name: ATK_DB_TYPE
+              value: "pgsql"
+            - name: ATK_DB_NAME
+              value: "appcpj_comment"
+            - name: ATK_DB_SSL
+              value: "false"
+            - name: ATK_DB_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: dev-conn-credential
+                  key: host
+            - name: ATK_DB_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: dev-conn-credential
+                  key: port
+            - name: ATK_DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: dev-conn-credential
+                  key: username
+            - name: ATK_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: dev-conn-credential
+                  key: password
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: appcpj-comment
+  namespace: ns-ewryfpxj
+  labels:
+    app: appcpj-comment
+    cloud.sealos.io/app-deploy-manager: appcpj-comment
+spec:
+  selector:
+    app: appcpj-comment
+  ports:
+    - port: 23366
+      targetPort: 23366
+      protocol: TCP
+---
+# ==============================================================================
+# 4. appcpj-analytics (Umami 开源统计分析)
+# ==============================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: appcpj-analytics
+  namespace: ns-ewryfpxj
+  labels:
+    app: appcpj-analytics
+    part-of: appcpj
+    cloud.sealos.io/app-deploy-manager: appcpj-analytics
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: appcpj-analytics
+  template:
+    metadata:
+      labels:
+        app: appcpj-analytics
+        part-of: appcpj
+        cloud.sealos.io/app-deploy-manager: appcpj-analytics
+    spec:
+      containers:
+        - name: umami
+          image: ghcr.io/umami-software/umami:postgresql-latest
+          ports:
+            - containerPort: 3000
+              protocol: TCP
+          env:
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: dev-conn-credential
+                  key: username
+            - name: DB_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: dev-conn-credential
+                  key: password
+            - name: DB_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: dev-conn-credential
+                  key: host
+            - name: DB_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: dev-conn-credential
+                  key: port
+            - name: DATABASE_URL
+              value: "postgresql://$(DB_USER):$(DB_PASS)@$(DB_HOST):$(DB_PORT)/appcpj_analytics"
+            - name: APP_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: appcpj-secrets
+                  key: APP_SECRET
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: appcpj-analytics
+  namespace: ns-ewryfpxj
+  labels:
+    app: appcpj-analytics
+    cloud.sealos.io/app-deploy-manager: appcpj-analytics
+spec:
+  selector:
+    app: appcpj-analytics
+  ports:
+    - port: 3000
+      targetPort: 3000
+      protocol: TCP

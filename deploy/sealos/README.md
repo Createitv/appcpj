@@ -23,12 +23,26 @@ Create one public-read bucket named `app-picks-media` in Sealos Object Storage a
 
 ### Step 3: Deploy 4 Containers on Sealos App Launchpad
 
-| # | Container | Image / Build Context | Port | Database / Storage | Purpose |
-|---|---|---|---|---|---|
-| 1 | `appcpj-web` | `ghcr.io/createitv/appcpj-web:latest` (`caddy:2-alpine`, HTTP/3 + zstd/gzip) | `8080` | None (pure static SSG + Pagefind) | Public CN frontend (`https://appcpj.com`) |
-| 2 | `appcpj-cms` | `ghcr.io/createitv/appcpj-cms:latest` (Payload CMS 3.x) | `3001` | `cms_db` + `app-picks-media` (S3) | Headless CMS admin & REST API (`https://cms.appcpj.com`) |
-| 3 | `appcpj-artalk` | `artalk/artalk-go:latest` | `23366` | `artalk_db` | Self-hosted Chinese community comments (`https://comment.appcpj.com`) |
-| 4 | `appcpj-umami` | `ghcr.io/umami-software/umami:postgresql-latest` | `3000` | `umami_db` | Cookie-free privacy analytics (`https://analytics.appcpj.com`) |
+Production-verified Kubernetes manifests are maintained under [`deploy/sealos/k8s/`](./k8s/):
+- `k8s/init-dbs.sql` — idempotent PostgreSQL database initialization (`appcpj_cms`, `appcpj_comment`, `appcpj_analytics`)
+- `k8s/01-infra.yaml` — `ObjectStorageBucket` (`appcpj-media`), cert-manager `Issuer`, and TLS `Certificate` resources
+- `k8s/02-workloads.yaml` — `Deployment` and `Service` manifests for all 4 services (credentials injected via `secretKeyRef`)
+- `k8s/03-ingresses.yaml` — generated `.sealosbja.site` Ingresses (`wildcard-cert`) and split custom-domain Ingresses
+
+| # | Container | Image / Build Context | Port | Database / Storage | CNAME Target (`.sealosbja.site`) | Purpose |
+|---|---|---|---|---|---|---|
+| 1 | `appcpj-web` | `ghcr.io/createitv/appcpj-web:latest` (`caddy:2-alpine`, HTTP/3 + zstd/gzip) | `8080` | None (pure static SSG + Pagefind) | `appcpj-web-ewryfpxj.sealosbja.site` | Public CN frontend (`https://appcpj.com`, `https://www.appcpj.com`) |
+| 2 | `appcpj-cms` | `ghcr.io/createitv/appcpj-cms:latest` (Payload CMS 3.x) | `3001` | `appcpj_cms` + `appcpj-media` (S3) | `appcpj-cms-ewryfpxj.sealosbja.site` | Headless CMS admin & REST API (`https://cms.appcpj.com`) |
+| 3 | `appcpj-comment` | `artalk/artalk-go:latest` | `23366` | `appcpj_comment` | `appcpj-comment-ewryfpxj.sealosbja.site` | Self-hosted Chinese community comments (`https://comment.appcpj.com`) |
+| 4 | `appcpj-analytics` | `ghcr.io/umami-software/umami:postgresql-latest` | `3000` | `appcpj_analytics` | `appcpj-analytics-ewryfpxj.sealosbja.site` | Cookie-free privacy analytics (`https://analytics.appcpj.com`) |
+
+Apply in order after creating the `appcpj-secrets` Secret and running `k8s/init-dbs.sql`:
+
+```bash
+kubectl apply -f deploy/sealos/k8s/01-infra.yaml
+kubectl apply -f deploy/sealos/k8s/02-workloads.yaml
+kubectl apply -f deploy/sealos/k8s/03-ingresses.yaml
+```
 
 ### Step 4: Wire Rebuild Webhook & Incremental SEO Push
 

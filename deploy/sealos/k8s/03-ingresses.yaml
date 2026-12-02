@@ -1,0 +1,272 @@
+# ==============================================================================
+# Generated Sealos Default Ingresses (*.sealosbja.site, wildcard-cert)
+# ==============================================================================
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: appcpj-web-generated
+  namespace: ns-ewryfpxj
+  labels:
+    app: appcpj-web
+    cloud.sealos.io/app-deploy-manager: appcpj-web
+    cloud.sealos.io/app-deploy-manager-domain: appcpj-web-ewryfpxj.sealosbja.site
+  annotations:
+    nginx.ingress.kubernetes.io/backend-protocol: HTTP
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: appcpj-web-ewryfpxj.sealosbja.site
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: appcpj-web
+                port:
+                  number: 8080
+  tls:
+    - hosts:
+        - appcpj-web-ewryfpxj.sealosbja.site
+      secretName: wildcard-cert
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: appcpj-cms-generated
+  namespace: ns-ewryfpxj
+  labels:
+    app: appcpj-cms
+    cloud.sealos.io/app-deploy-manager: appcpj-cms
+    cloud.sealos.io/app-deploy-manager-domain: appcpj-cms-ewryfpxj.sealosbja.site
+  annotations:
+    nginx.ingress.kubernetes.io/backend-protocol: HTTP
+    nginx.ingress.kubernetes.io/proxy-body-size: 50m
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: appcpj-cms-ewryfpxj.sealosbja.site
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: appcpj-cms
+                port:
+                  number: 3001
+  tls:
+    - hosts:
+        - appcpj-cms-ewryfpxj.sealosbja.site
+      secretName: wildcard-cert
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: appcpj-comment-generated
+  namespace: ns-ewryfpxj
+  labels:
+    app: appcpj-comment
+    cloud.sealos.io/app-deploy-manager: appcpj-comment
+    cloud.sealos.io/app-deploy-manager-domain: appcpj-comment-ewryfpxj.sealosbja.site
+  annotations:
+    nginx.ingress.kubernetes.io/backend-protocol: HTTP
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: appcpj-comment-ewryfpxj.sealosbja.site
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: appcpj-comment
+                port:
+                  number: 23366
+  tls:
+    - hosts:
+        - appcpj-comment-ewryfpxj.sealosbja.site
+      secretName: wildcard-cert
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: appcpj-analytics-generated
+  namespace: ns-ewryfpxj
+  labels:
+    app: appcpj-analytics
+    cloud.sealos.io/app-deploy-manager: appcpj-analytics
+    cloud.sealos.io/app-deploy-manager-domain: appcpj-analytics-ewryfpxj.sealosbja.site
+  annotations:
+    nginx.ingress.kubernetes.io/backend-protocol: HTTP
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: appcpj-analytics-ewryfpxj.sealosbja.site
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: appcpj-analytics
+                port:
+                  number: 3000
+  tls:
+    - hosts:
+        - appcpj-analytics-ewryfpxj.sealosbja.site
+      secretName: wildcard-cert
+---
+# ==============================================================================
+# Custom Domain Ingresses (split per host for cert-manager HTTP-01 / DNS CNAME)
+# ==============================================================================
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: appcpj-apex-custom
+  namespace: ns-ewryfpxj
+  labels:
+    app: appcpj-web
+    cloud.sealos.io/app-deploy-manager: appcpj-web
+  annotations:
+    nginx.ingress.kubernetes.io/backend-protocol: HTTP
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: appcpj.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: appcpj-web
+                port:
+                  number: 8080
+  tls:
+    - hosts:
+        - appcpj.com
+      secretName: appcpj-web-tls
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: appcpj-www-custom
+  namespace: ns-ewryfpxj
+  labels:
+    app: appcpj-web
+    cloud.sealos.io/app-deploy-manager: appcpj-web
+  annotations:
+    nginx.ingress.kubernetes.io/backend-protocol: HTTP
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: www.appcpj.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: appcpj-web
+                port:
+                  number: 8080
+  tls:
+    - hosts:
+        - www.appcpj.com
+      secretName: appcpj-web-tls
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: appcpj-cms-custom
+  namespace: ns-ewryfpxj
+  labels:
+    app: appcpj-cms
+    cloud.sealos.io/app-deploy-manager: appcpj-cms
+  annotations:
+    nginx.ingress.kubernetes.io/backend-protocol: HTTP
+    nginx.ingress.kubernetes.io/proxy-body-size: 50m
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: cms.appcpj.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: appcpj-cms
+                port:
+                  number: 3001
+  tls:
+    - hosts:
+        - cms.appcpj.com
+      secretName: appcpj-cms-tls
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: appcpj-comment-custom
+  namespace: ns-ewryfpxj
+  labels:
+    app: appcpj-comment
+    cloud.sealos.io/app-deploy-manager: appcpj-comment
+  annotations:
+    nginx.ingress.kubernetes.io/backend-protocol: HTTP
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: comment.appcpj.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: appcpj-comment
+                port:
+                  number: 23366
+  tls:
+    - hosts:
+        - comment.appcpj.com
+      secretName: appcpj-comment-tls
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: appcpj-analytics-custom
+  namespace: ns-ewryfpxj
+  labels:
+    app: appcpj-analytics
+    cloud.sealos.io/app-deploy-manager: appcpj-analytics
+  annotations:
+    nginx.ingress.kubernetes.io/backend-protocol: HTTP
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: analytics.appcpj.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: appcpj-analytics
+                port:
+                  number: 3000
+  tls:
+    - hosts:
+        - analytics.appcpj.com
+      secretName: appcpj-analytics-tls

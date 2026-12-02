@@ -1,0 +1,91 @@
+apiVersion: objectstorage.sealos.io/v1
+kind: ObjectStorageBucket
+metadata:
+  name: appcpj-media
+  namespace: ns-ewryfpxj
+spec:
+  policy: publicRead
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: appcpj-issuer
+  namespace: ns-ewryfpxj
+  labels:
+    app: appcpj
+spec:
+  acme:
+    email: admin@appcpj.com
+    privateKeySecretRef:
+      name: appcpj-acme-account
+    server: https://acme-v02.api.letsencrypt.org/directory
+    solvers:
+      - http01:
+          ingress:
+            class: nginx
+            serviceType: ClusterIP
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: appcpj-web-tls
+  namespace: ns-ewryfpxj
+  labels:
+    app: appcpj-web
+spec:
+  secretName: appcpj-web-tls
+  issuerRef:
+    name: appcpj-issuer
+    kind: Issuer
+    group: cert-manager.io
+  dnsNames:
+    - appcpj.com
+    - www.appcpj.com
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: appcpj-cms-tls
+  namespace: ns-ewryfpxj
+  labels:
+    app: appcpj-cms
+spec:
+  secretName: appcpj-cms-tls
+  issuerRef:
+    name: appcpj-issuer
+    kind: Issuer
+    group: cert-manager.io
+  dnsNames:
+    - cms.appcpj.com
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: appcpj-comment-tls
+  namespace: ns-ewryfpxj
+  labels:
+    app: appcpj-comment
+spec:
+  secretName: appcpj-comment-tls
+  issuerRef:
+    name: appcpj-issuer
+    kind: Issuer
+    group: cert-manager.io
+  dnsNames:
+    - comment.appcpj.com
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: appcpj-analytics-tls
+  namespace: ns-ewryfpxj
+  labels:
+    app: appcpj-analytics
+spec:
+  secretName: appcpj-analytics-tls
+  issuerRef:
+    name: appcpj-issuer
+    kind: Issuer
+    group: cert-manager.io
+  dnsNames:
+    - analytics.appcpj.com
