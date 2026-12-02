@@ -11,6 +11,9 @@ import { Categories } from './collections/Categories.js';
 import { Topics } from './collections/Topics.js';
 import { Tags } from './collections/Tags.js';
 import { Media } from './collections/Media.js';
+import { TutorialSeries } from './collections/TutorialSeries.js';
+import { ProductSubmissions } from './collections/ProductSubmissions.js';
+import { wechatAuthEndpoints } from './endpoints/wechatAuth.js';
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -35,7 +38,8 @@ export default buildConfig({
       titleSuffix: ' — App Picks CMS',
     },
   },
-  collections: [Users, Apps, Categories, Topics, Tags, Media],
+  collections: [Users, Apps, Categories, Topics, Tags, Media, TutorialSeries, ProductSubmissions],
+  endpoints: wechatAuthEndpoints,
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || 'dev-only-insecure-secret-change-me',
   typescript: {

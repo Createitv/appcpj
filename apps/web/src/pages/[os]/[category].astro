@@ -2,8 +2,6 @@
 import type { Category, PlatformOS, SoftwareApp } from '@app-picks/shared';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import AppCard from '../../components/AppCard.astro';
-import TopicPillCarousel from '../../components/TopicPillCarousel.astro';
-import EditorialSidebar from '../../components/EditorialSidebar.astro';
 import { SITE_TARGET, formatOsLabel, siteConfig, ui } from '../../config/sites.js';
 import { getAllOsCategoryPairs, getDataset } from '../../lib/cms.js';
 import { buildListPageGraph } from '../../lib/jsonld.js';
@@ -24,7 +22,8 @@ interface Props {
 }
 
 const { os, category, apps } = Astro.props;
-const { apps: allApps, categories, topics } = await getDataset();
+const { tutorialSeries } = await getDataset();
+const appSlugsWithSeries = new Set(tutorialSeries.flatMap((s) => s.relatedAppSlugs));
 const osLabel = formatOsLabel(os);
 const indexable = isOsCategoryIndexable(apps.length);
 const robots = getRobotsContent(indexable);
@@ -58,48 +57,58 @@ const jsonLd = buildListPageGraph(
   robots={robots}
   activeOs={os}
   jsonLd={jsonLd}
-  hideFooter
 >
-  <div class="mx-auto flex max-w-[1336px] justify-center">
-    <div class="min-w-0 flex-1 border-[#F2F2F2] px-4 pb-16 pt-6 sm:px-6 lg:border-r lg:pr-12">
-      <div class="mx-auto max-w-[728px]">
-        <TopicPillCarousel activePath={`/${os}/`} categories={categories} />
+  <div class="mx-auto max-w-[1720px] px-4 pb-16 pt-6 sm:px-8 lg:px-12">
+    <nav aria-label="Breadcrumb" class="mb-5 text-[13px]" style="color: var(--text-muted);" data-pagefind-ignore>
+      <ol class="flex flex-wrap items-center gap-1.5">
+        <li><a href="/" class="no-underline hover:underline" style="color: var(--text-secondary);">{ui.breadcrumbHome}</a></li>
+        <li aria-hidden="true">/</li>
+        <li><a href={`/${os}/`} class="no-underline hover:underline" style="color: var(--text-secondary);">{osLabel}</a></li>
+        <li aria-hidden="true">/</li>
+        <li class="font-medium" style="color: var(--text-primary);">{category.name}</li>
+      </ol>
+    </nav>
 
-        <nav aria-label="Breadcrumb" class="mt-6 text-[13px] text-[#6B6B6B]" data-pagefind-ignore>
-          <ol class="flex flex-wrap items-center gap-1.5">
-            <li><a href="/" class="hover:text-[#242424] hover:underline">{ui.breadcrumbHome}</a></li>
-            <li aria-hidden="true">/</li>
-            <li><a href={`/${os}/`} class="hover:text-[#242424] hover:underline">{osLabel}</a></li>
-            <li aria-hidden="true">/</li>
-            <li class="font-medium text-[#242424]">{category.name}</li>
-          </ol>
-        </nav>
-
-        <header class="border-b border-[#F2F2F2] pb-7 pt-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <h1 class="editorial-h1 font-semibold">{osLabel} · {category.name}</h1>
-            <span class="rounded-full bg-[#F9F9F9] px-3 py-1 font-mono text-[12px] text-[#6B6B6B] ring-1 ring-[#F2F2F2]">
-              {robots}
-            </span>
-          </div>
-          <p class="mt-2.5 text-[17px] leading-[26px] text-[#6B6B6B]">{category.description}</p>
-
-          {
-            !indexable && (
-              <div class="mt-5 border-l-2 border-[#242424] bg-[#F9F9F9] px-4 py-3 text-[13px] text-[#6B6B6B]">
-                <p class="font-semibold text-[#242424]">{ui.thinHubNoticeTitle}</p>
-                <p class="mt-1">{ui.thinHubNoticeBody}</p>
-              </div>
-            )
-          }
-        </header>
-
-        <section class="pt-2">
-          {apps.map((app) => <AppCard app={app} category={category} contextOs={os} />)}
-        </section>
+    <header class="surface-stage rounded-3xl p-6 sm:p-8">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1
+          class="text-[26px] font-extrabold tracking-[-0.03em] sm:text-[36px]"
+          style="color: var(--text-primary);"
+        >
+          {osLabel} · {category.name}
+        </h1>
+        <span class="surface-pill rounded-full px-3 py-1 font-mono text-[12px]">
+          {robots}
+        </span>
       </div>
-    </div>
+      <p class="mt-2.5 max-w-3xl text-[15px] leading-relaxed" style="color: var(--text-secondary);">
+        {category.description}
+      </p>
 
-    <EditorialSidebar apps={allApps} categories={categories} topics={topics} />
+      {
+        !indexable && (
+          <div
+            class="mt-4 rounded-xl border-l-2 px-4 py-3 text-[13px]"
+            style="border-color: var(--accent-brand); background: var(--accent-brand-soft); color: var(--text-secondary);"
+          >
+            <p class="font-semibold" style="color: var(--text-primary);">{ui.thinHubNoticeTitle}</p>
+            <p class="mt-1">{ui.thinHubNoticeBody}</p>
+          </div>
+        )
+      }
+    </header>
+
+    <section class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+      {
+        apps.map((app) => (
+          <AppCard
+            app={app}
+            category={category}
+            contextOs={os}
+            hasTutorialSeries={appSlugsWithSeries.has(app.slug)}
+          />
+        ))
+      }
+    </section>
   </div>
 </BaseLayout>

@@ -1,0 +1,227 @@
+---
+import type { TutorialSeries } from '@app-picks/shared';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { SITE_TARGET, siteConfig, ui } from '../../../config/sites.js';
+import {
+  formatTotalDuration,
+  getApps,
+  getSeriesTotalDurationSeconds,
+  getTutorialSeries,
+} from '../../../lib/cms.js';
+import { buildTutorialEpisodeGraph } from '../../../lib/jsonld.js';
+
+export async function getStaticPaths() {
+  const list = await getTutorialSeries();
+  return list.map((series) => ({
+    params: { series: series.slug },
+    props: { series },
+  }));
+}
+
+interface Props {
+  series: TutorialSeries;
+}
+
+const { series } = Astro.props;
+const isCn = SITE_TARGET === 'cn';
+const allApps = await getApps();
+const appsBySlug = new Map(allApps.map((a) => [a.slug, a]));
+const relatedApps = series.relatedAppSlugs
+  .map((slug) => appsBySlug.get(slug))
+  .filter((a): a is NonNullable<typeof a> => Boolean(a));
+
+const firstEp = series.episodes[0];
+const totalDuration = formatTotalDuration(getSeriesTotalDurationSeconds(series), isCn);
+
+const breadcrumbs = [
+  { name: ui.breadcrumbHome, url: `${siteConfig.siteUrl}/` },
+  { name: isCn ? '系列教程' : 'Video Courses', url: `${siteConfig.siteUrl}/tutorials/` },
+  { name: series.title, url: `${siteConfig.siteUrl}/tutorials/${series.slug}/` },
+];
+
+const jsonLd = buildTutorialEpisodeGraph(series, firstEp, breadcrumbs, siteConfig);
+---
+
+<BaseLayout
+  title={`${series.title} (${series.episodes.length}${isCn ? '集全集' : ' Episodes'})`}
+  description={series.summary}
+  canonicalPath={`/tutorials/${series.slug}/`}
+  jsonLd={jsonLd}
+>
+  <div class="mx-auto max-w-[1440px] px-4 pb-16 pt-6 sm:px-8 lg:px-12">
+    <nav aria-label="Breadcrumb" class="mb-6 text-[13px]" style="color: var(--text-muted);" data-pagefind-ignore>
+      <ol class="flex flex-wrap items-center gap-1.5">
+        <li><a href="/" class="no-underline hover:underline" style="color: var(--text-secondary);">{ui.breadcrumbHome}</a></li>
+        <li aria-hidden="true">/</li>
+        <li><a href="/tutorials/" class="no-underline hover:underline" style="color: var(--text-secondary);">{isCn ? '系列教程' : 'Video Courses'}</a></li>
+        <li aria-hidden="true">/</li>
+        <li class="font-medium" style="color: var(--text-primary);">{series.title}</li>
+      </ol>
+    </nav>
+
+    <!-- Series Hero -->
+    <header
+      class="surface-stage overflow-hidden rounded-3xl p-6 sm:p-10"
+      style={`background: radial-gradient(circle at 86% 18%, ${series.accentColor}30 0%, transparent 56%), var(--bg-stage);`}
+    >
+      <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+        <div class="max-w-3xl">
+          <div class="flex flex-wrap items-center gap-2 text-[12px] font-semibold">
+            <span class="rounded-full px-3 py-1 text-white" style={`background:${series.accentColor};`}>
+              {isCn ? `全 ${series.episodes.length} 集连载课程` : `${series.episodes.length}-Episode Course`}
+            </span>
+            <span class="surface-pill rounded-full px-3 py-1 font-mono">⏱ {totalDuration}</span>
+            <span class="surface-pill rounded-full px-3 py-1">{series.instructor}</span>
+          </div>
+
+          <h1
+            class="mt-4 text-[28px] font-extrabold tracking-[-0.03em] sm:text-[38px]"
+            style="color: var(--text-primary);"
+          >
+            {series.title}
+          </h1>
+          <p class="mt-3 text-[15px] leading-relaxed sm:text-[17px]" style="color: var(--text-secondary);">
+            {series.summary}
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+          <a
+            href={`/tutorials/${series.slug}/${firstEp.slug}/`}
+            id="series-start-btn"
+            data-series-slug={series.slug}
+            class="btn-primary inline-flex items-center gap-2 rounded-full px-6 py-3 text-[14px] font-bold no-underline shadow-lg"
+          >
+            <span>▶</span>
+            <span>{isCn ? '从第 01 集开始播放' : 'Play Episode 01'}</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Complete Episode Syllabus -->
+    <section class="mt-10" data-pagefind-body>
+      <h2 class="text-[22px] font-bold tracking-[-0.02em]" style="color: var(--text-primary);">
+        {isCn ? `完整选集目录（共 ${series.episodes.length} 集）` : `Full Episode Syllabus (${series.episodes.length} Episodes)`}
+      </h2>
+
+      <ol class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+        {
+          series.episodes.map((ep) => (
+            <li>
+              <a
+                href={`/tutorials/${series.slug}/${ep.slug}/`}
+                data-episode-key={`${series.slug}/${ep.slug}`}
+                class="surface-stage surface-stage-interactive flex h-full flex-col justify-between rounded-2xl p-5 no-underline"
+              >
+                <div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span
+                      class="inline-flex h-7 items-center rounded-lg px-2.5 font-mono text-[12px] font-bold text-white"
+                      style={`background:${series.accentColor};`}
+                    >
+                      EP {String(ep.episodeNumber).padStart(2, '0')}
+                    </span>
+                    <div class="flex items-center gap-2">
+                      <span
+                        data-watched-pill
+                        class="hidden rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                        style="background: var(--accent-emerald-soft); color: var(--accent-emerald);"
+                      >
+                        ✓ {isCn ? '已看' : 'Watched'}
+                      </span>
+                      <span class="font-mono text-[12px]" style="color: var(--text-muted);">
+                        {ep.duration}
+                      </span>
+                    </div>
+                  </div>
+                  <h3 class="mt-3 text-[17px] font-bold leading-snug" style="color: var(--text-primary);">
+                    {ep.title}
+                  </h3>
+                  <p class="mt-2 text-[13px] leading-relaxed" style="color: var(--text-secondary);">
+                    {ep.summary}
+                  </p>
+                </div>
+
+                <div class="mt-4 flex items-center justify-between border-t pt-3 text-[12px]" style="border-color: var(--border-subtle); color: var(--text-muted);">
+                  <span>{ep.timestamps.length} {isCn ? '个章节时间点' : 'chapters'}</span>
+                  <span class="font-semibold" style="color: var(--accent-brand);">
+                    {isCn ? '进入播放与讲义 →' : 'Watch & Notes →'}
+                  </span>
+                </div>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <!-- Featured Software in Series -->
+    {
+      relatedApps.length > 0 && (
+        <section class="mt-12">
+          <h2 class="text-[20px] font-bold" style="color: var(--text-primary);">
+            {isCn ? '本套课程涉及软件直达' : 'Software Covered in This Course'}
+          </h2>
+          <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {relatedApps.map((app) => (
+              <a
+                href={`/app/${app.slug}/`}
+                class="surface-stage surface-stage-interactive flex items-center gap-3.5 rounded-2xl p-4 no-underline"
+              >
+                <span
+                  class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-[15px] font-extrabold text-white shadow"
+                  style={`background: linear-gradient(135deg, ${app.accentColor}, #111827);`}
+                >
+                  {app.iconBadge}
+                </span>
+                <div class="min-w-0 flex-1">
+                  <div class="truncate text-[15px] font-bold" style="color: var(--text-primary);">
+                    {app.name}
+                  </div>
+                  <div class="truncate text-[12px]" style="color: var(--text-secondary);">
+                    {app.subtitle}
+                  </div>
+                </div>
+                <span class="font-mono text-[12px]" style="color: var(--text-muted);">
+                  v{app.version}
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )
+    }
+  </div>
+
+  <script is:inline>
+    (() => {
+      let watched = [];
+      try {
+        watched = JSON.parse(localStorage.getItem('app_picks_watched_episodes') || '[]');
+      } catch {}
+      document.querySelectorAll('[data-episode-key]').forEach((card) => {
+        if (watched.includes(card.dataset.episodeKey)) {
+          card.querySelector('[data-watched-pill]')?.classList.remove('hidden');
+        }
+      });
+
+      const startBtn = document.getElementById('series-start-btn');
+      if (startBtn) {
+        const slug = startBtn.dataset.seriesSlug;
+        try {
+          const last = localStorage.getItem(`app_picks_last_episode_${slug}`);
+          if (last) {
+            startBtn.setAttribute('href', `/tutorials/${slug}/${last}/`);
+            const label = startBtn.querySelectorAll('span')[1];
+            if (label) {
+              label.textContent = document.documentElement.lang.startsWith('zh')
+                ? '继续上次观看进度'
+                : 'Resume Last Episode';
+            }
+          }
+        } catch {}
+      }
+    })();
+  </script>
+</BaseLayout>

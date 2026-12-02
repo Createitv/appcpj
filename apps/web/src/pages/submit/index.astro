@@ -1,0 +1,531 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE_TARGET, formatOsLabel } from '../../config/sites.js';
+import { getCategories } from '../../lib/cms.js';
+import { ALL_PLATFORMS } from '@app-picks/shared';
+
+const isCn = SITE_TARGET === 'cn';
+const categories = await getCategories();
+const cmsApiUrl = (import.meta.env.PUBLIC_CMS_API_URL || '').replace(/\/+$/, '');
+
+const pageTitle = isCn ? '推荐好软 / 开发者自荐产品' : 'Submit a Software Product';
+const pageDescription = isCn
+  ? '欢迎网友安利宝藏免费开源工具，或由独立开发者自荐新品。微信扫码登录后即可提交至编辑部真机核验队列。'
+  : 'Recommend an indie or open-source app, or submit your own product for hands-on editorial verification.';
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  canonicalPath="/submit/"
+  robots="noindex, follow"
+>
+  <div
+    class="mx-auto max-w-[1040px] px-4 pb-16 pt-8 sm:px-8"
+    data-submit-page
+    data-cms-url={cmsApiUrl}
+    data-pagefind-ignore
+  >
+    <!-- Header -->
+    <header class="text-center">
+      <span
+        class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[12px] font-bold"
+        style="background: var(--accent-emerald-soft); color: var(--accent-emerald);"
+      >
+        <span>🚀</span>
+        <span>{isCn ? '社区共建 · 微信实名防刷审核机制' : 'Community & Indie Developer Submissions'}</span>
+      </span>
+      <h1
+        class="mt-4 text-[28px] font-extrabold tracking-[-0.03em] sm:text-[38px]"
+        style="color: var(--text-primary);"
+      >
+        {isCn ? '推荐宝藏软件，或自荐你的独立作品' : 'Recommend a Great App or Submit Your Own'}
+      </h1>
+      <p class="mx-auto mt-2.5 max-w-2xl text-[15px] leading-relaxed" style="color: var(--text-secondary);">
+        {
+          isCn
+            ? '编辑部会对每一份投稿进行真机实测与无广告纯净核验，通过审核后将免费生成专属详情页、对比表与 AI 索引页。'
+            : 'Our editorial team tests every submission on real hardware for performance and ad-free hygiene before publishing.'
+        }
+      </p>
+    </header>
+
+    <!-- Gate 1: Logged-Out WeChat Login Prompt -->
+    <section
+      id="submit-auth-gate"
+      class="surface-stage mx-auto mt-8 max-w-[540px] rounded-3xl p-8 text-center"
+    >
+      <div
+        class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl text-white shadow-lg"
+        style="background: linear-gradient(135deg, #07C160, #059669);"
+      >
+        <svg class="h-7 w-7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M8.691 2.188C3.891 2.188 0 5.476 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 0 1 .213.665l-.39 1.48c-.019.07-.048.141-.048.213 0 .163.13.295.29.295a.326.326 0 0 0 .167-.054l1.903-1.114a.864.864 0 0 1 .717-.098 10.16 10.16 0 0 0 2.837.403c.276 0 .543-.027.811-.05-.857-2.578.157-4.972 1.932-6.446 1.703-1.415 3.882-1.98 5.853-1.838-.576-3.583-4.196-6.348-8.596-6.348z" />
+        </svg>
+      </div>
+      <h2 class="mt-4 text-[21px] font-bold" style="color: var(--text-primary);">
+        {isCn ? '请先微信扫码登录，解锁产品推荐表单' : 'Sign in with WeChat to Unlock Product Submission'}
+      </h2>
+      <p class="mt-2 text-[14px] leading-relaxed" style="color: var(--text-secondary);">
+        {
+          isCn
+            ? '全站浏览、看连载视频课与下载软件 100% 免登录开放；仅提交新产品推荐时需绑定微信身份，便于审核结果通知与防止垃圾广告投稿。'
+            : 'Browsing, video courses, and downloads never require login. WeChat sign-in is only required to submit products and prevent spam.'
+        }
+      </p>
+      <button
+        type="button"
+        data-open-wechat-auth
+        class="btn-wechat mt-6 inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-7 py-3 text-[15px] font-bold shadow-lg"
+      >
+        <span>{isCn ? '立即微信登录' : 'Sign in with WeChat'}</span>
+      </button>
+    </section>
+
+    <!-- Gate 2: Unlocked Submission Form (shown once WeChat signed in) -->
+    <div id="submit-unlocked-area" class="mt-8 hidden space-y-8">
+      <!-- Logged-in Submitter Bar -->
+      <div class="surface-stage flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-4">
+        <div class="flex items-center gap-3">
+          <span
+            id="submit-user-avatar"
+            class="flex h-10 w-10 items-center justify-center rounded-full text-[15px] font-bold text-white"
+            style="background: linear-gradient(135deg, #07C160, #10B981);"
+          >
+            微
+          </span>
+          <div>
+            <div class="text-[14px] font-bold" style="color: var(--text-primary);">
+              <span id="submit-user-name">极客体验官</span>
+              <span
+                class="ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                style="background: var(--accent-emerald-soft); color: var(--accent-emerald);"
+              >
+                {isCn ? '微信已授权' : 'WeChat Verified'}
+              </span>
+            </div>
+            <div id="submit-user-openid" class="font-mono text-[11px]" style="color: var(--text-muted);">
+              openid
+            </div>
+          </div>
+        </div>
+        <a
+          href="#my-submissions"
+          class="surface-pill rounded-full px-3.5 py-1.5 text-[12px] font-semibold no-underline"
+        >
+          {isCn ? '查看我的推荐记录 ↓' : 'My Submissions ↓'}
+        </a>
+      </div>
+
+      <!-- Submission Form -->
+      <form id="product-submission-form" class="surface-stage space-y-6 rounded-3xl p-6 sm:p-8">
+        <!-- Step 1: Role Switcher -->
+        <div>
+          <label class="block text-[13px] font-bold" style="color: var(--text-primary);">
+            {isCn ? '1. 选择你的投稿身份' : '1. Submission Role'}
+          </label>
+          <div class="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label
+              class="surface-card flex cursor-pointer items-start gap-3 rounded-2xl p-4 transition-colors has-[:checked]:border-indigo-500"
+            >
+              <input
+                type="radio"
+                name="submitterRole"
+                value="user_recommend"
+                checked
+                class="mt-1 h-4 w-4 accent-indigo-500"
+              />
+              <div>
+                <div class="text-[14px] font-bold" style="color: var(--text-primary);">
+                  {isCn ? '🌟 网友安利好软' : '🌟 Community Recommendation'}
+                </div>
+                <div class="mt-0.5 text-[12px]" style="color: var(--text-secondary);">
+                  {isCn ? '把你日常爱不释手的宝藏小众软件分享给大家' : 'Share a great app you use and love every day'}
+                </div>
+              </div>
+            </label>
+
+            <label
+              class="surface-card flex cursor-pointer items-start gap-3 rounded-2xl p-4 transition-colors has-[:checked]:border-indigo-500"
+            >
+              <input
+                type="radio"
+                name="submitterRole"
+                value="official_developer"
+                class="mt-1 h-4 w-4 accent-indigo-500"
+              />
+              <div>
+                <div class="text-[14px] font-bold" style="color: var(--text-primary);">
+                  {isCn ? '🛠️ 我是开发者自荐产品' : '🛠️ Official Developer Submission'}
+                </div>
+                <div class="mt-0.5 text-[12px]" style="color: var(--text-secondary);">
+                  {isCn ? '通过核验后详情页将展示「开发者官方认证」徽章' : 'Verified products earn the Official Developer badge'}
+                </div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Step 2: Core Product Info -->
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="sub-app-name" class="block text-[13px] font-semibold" style="color: var(--text-primary);">
+              {isCn ? '软件名称 *' : 'App Name *'}
+            </label>
+            <input
+              id="sub-app-name"
+              name="appName"
+              type="text"
+              required
+              placeholder={isCn ? '例如：LocalSend / Raycast' : 'e.g. LocalSend / Raycast'}
+              class="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-[14px] focus:outline-none"
+              style="background-color: var(--bg-input); border-color: var(--border-subtle); color: var(--text-primary);"
+            />
+          </div>
+
+          <div>
+            <label for="sub-official-url" class="block text-[13px] font-semibold" style="color: var(--text-primary);">
+              {isCn ? '官网或 GitHub 地址 *' : 'Official Website or GitHub URL *'}
+            </label>
+            <input
+              id="sub-official-url"
+              name="officialUrl"
+              type="url"
+              required
+              placeholder="https://github.com/..."
+              class="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-[14px] focus:outline-none"
+              style="background-color: var(--bg-input); border-color: var(--border-subtle); color: var(--text-primary);"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="sub-tagline" class="block text-[13px] font-semibold" style="color: var(--text-primary);">
+            {isCn ? '一句话介绍（副标题）*' : 'One-Line Tagline *'}
+          </label>
+          <input
+            id="sub-tagline"
+            name="tagline"
+            type="text"
+            required
+            placeholder={isCn ? '例如：跨平台局域网加密传文件，彻底替代微信传输助手' : 'e.g. Encrypted offline LAN file sharing for every OS'}
+            class="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-[14px] focus:outline-none"
+            style="background-color: var(--bg-input); border-color: var(--border-subtle); color: var(--text-primary);"
+          />
+        </div>
+
+        <!-- Step 3: Platforms, Category & Pricing -->
+        <div>
+          <span class="block text-[13px] font-semibold" style="color: var(--text-primary);">
+            {isCn ? '支持平台（可多选）*' : 'Supported Platforms *'}
+          </span>
+          <div class="mt-2 flex flex-wrap gap-2.5">
+            {
+              ALL_PLATFORMS.map((os) => (
+                <label class="surface-pill inline-flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-medium has-[:checked]:border-indigo-500">
+                  <input
+                    type="checkbox"
+                    name="platforms"
+                    value={os}
+                    checked={os === 'windows' || os === 'macos'}
+                    class="h-3.5 w-3.5 accent-indigo-500"
+                  />
+                  <span style="color: var(--text-primary);">{formatOsLabel(os)}</span>
+                </label>
+              ))
+            }
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="sub-category" class="block text-[13px] font-semibold" style="color: var(--text-primary);">
+              {isCn ? '所属分类 *' : 'Category *'}
+            </label>
+            <select
+              id="sub-category"
+              name="categorySlug"
+              required
+              class="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-[14px] focus:outline-none"
+              style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-primary);"
+            >
+              {categories.map((cat) => <option value={cat.slug}>{cat.name}</option>)}
+            </select>
+          </div>
+
+          <div>
+            <label for="sub-pricing" class="block text-[13px] font-semibold" style="color: var(--text-primary);">
+              {isCn ? '收费与授权模式 *' : 'Pricing & License *'}
+            </label>
+            <select
+              id="sub-pricing"
+              name="pricingModel"
+              required
+              class="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-[14px] focus:outline-none"
+              style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-primary);"
+            >
+              <option value="open-source">{isCn ? '开源免费 (Open Source)' : 'Open Source'}</option>
+              <option value="free">{isCn ? '闭源免费无广告 (Free)' : 'Free & Ad-Free'}</option>
+              <option value="freemium">{isCn ? '免费增值 (Freemium)' : 'Freemium'}</option>
+              <option value="paid">{isCn ? '良心买断 / 订阅 (Paid)' : 'Paid / One-Time Purchase'}</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Step 4: Screenshots, Video & Highlights -->
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="sub-screenshots" class="block text-[13px] font-semibold" style="color: var(--text-primary);">
+              {isCn ? '产品截图链接（选填，多条用逗号分隔）' : 'Screenshot URLs (optional)'}
+            </label>
+            <input
+              id="sub-screenshots"
+              name="screenshotUrls"
+              type="text"
+              placeholder="https://example.com/screen-1.png"
+              class="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-[14px] focus:outline-none"
+              style="background-color: var(--bg-input); border-color: var(--border-subtle); color: var(--text-primary);"
+            />
+          </div>
+
+          <div>
+            <label for="sub-video" class="block text-[13px] font-semibold" style="color: var(--text-primary);">
+              {isCn ? 'B 站 / YouTube 演示视频链接（选填）' : 'Demo Video URL (optional)'}
+            </label>
+            <input
+              id="sub-video"
+              name="videoUrl"
+              type="url"
+              placeholder="https://www.bilibili.com/video/BV..."
+              class="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-[14px] focus:outline-none"
+              style="background-color: var(--bg-input); border-color: var(--border-subtle); color: var(--text-primary);"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="sub-highlights" class="block text-[13px] font-semibold" style="color: var(--text-primary);">
+            {isCn ? '核心亮点与推荐理由 *' : 'Core Highlights & Why You Recommend It *'}
+          </label>
+          <textarea
+            id="sub-highlights"
+            name="highlights"
+            rows="4"
+            required
+            placeholder={isCn
+              ? '请说明这款软件解决了什么痛点、相比同类大厂软件有何优势、是否零广告弹窗...'
+              : 'Describe what makes this app special, how it compares to mainstream alternatives, and its privacy/ad-free posture...'}
+            class="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-[14px] focus:outline-none"
+            style="background-color: var(--bg-input); border-color: var(--border-subtle); color: var(--text-primary);"
+          ></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
+          <p class="text-[12px]" style="color: var(--text-muted);">
+            {
+              cmsApiUrl
+                ? isCn
+                  ? '将直接提交至 Payload CMS 后台审核队列 (pending_review)。'
+                  : 'Submitting directly to Payload CMS moderation queue (pending_review).'
+                : isCn
+                  ? '当前为静态预览模式：提交后立即生成待审核记录并保存在本地「我的推荐」。'
+                  : 'Static preview mode: saved locally to My Submissions with pending_review status.'
+            }
+          </p>
+          <button
+            type="submit"
+            class="btn-primary cursor-pointer rounded-full px-7 py-3 text-[14px] font-bold shadow-lg"
+          >
+            {isCn ? '提交至编辑部审核队列 →' : 'Submit for Editorial Review →'}
+          </button>
+        </div>
+      </form>
+
+      <!-- Instant Confirmation Banner -->
+      <div
+        id="submit-success-banner"
+        class="hidden rounded-2xl border p-5"
+        style="border-color: rgba(16, 185, 129, 0.4); background-color: var(--accent-emerald-soft);"
+      >
+        <div class="flex items-start gap-3">
+          <span class="text-[20px]">✅</span>
+          <div>
+            <h3 class="text-[16px] font-bold" style="color: var(--accent-emerald);">
+              {isCn ? '已提交至后台待审核队列 (pending_review)' : 'Submitted to Review Queue (pending_review)'}
+            </h3>
+            <p id="submit-success-detail" class="mt-1 text-[13px]" style="color: var(--text-primary);"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- My Submissions History -->
+      <section id="my-submissions" class="surface-stage rounded-3xl p-6 sm:p-8">
+        <h2 class="text-[19px] font-bold" style="color: var(--text-primary);">
+          {isCn ? '📋 我的推荐记录' : '📋 My Submissions'}
+        </h2>
+        <div id="my-submissions-list" class="mt-4 space-y-3"></div>
+      </section>
+    </div>
+  </div>
+
+  <script is:inline>
+    (() => {
+      const root = document.querySelector('[data-submit-page]');
+      const gateEl = document.getElementById('submit-auth-gate');
+      const unlockedEl = document.getElementById('submit-unlocked-area');
+      const form = document.getElementById('product-submission-form');
+      const successBanner = document.getElementById('submit-success-banner');
+      const successDetail = document.getElementById('submit-success-detail');
+      const listEl = document.getElementById('my-submissions-list');
+      if (!root || !gateEl || !unlockedEl) return;
+
+      const cmsUrl = root.dataset.cmsUrl || '';
+      const isCn = document.documentElement.lang.startsWith('zh');
+      const SUBS_KEY = 'app_picks_my_submissions';
+
+      function readUser() {
+        try {
+          const u = JSON.parse(localStorage.getItem('app_picks_wechat_user') || 'null');
+          return u && u.openId ? u : null;
+        } catch {
+          return null;
+        }
+      }
+
+      function readSubs() {
+        try {
+          return JSON.parse(localStorage.getItem(SUBS_KEY) || '[]');
+        } catch {
+          return [];
+        }
+      }
+
+      function renderSubmissions() {
+        if (!listEl) return;
+        const subs = readSubs();
+        if (subs.length === 0) {
+          listEl.innerHTML = `<p class="text-[13px]" style="color:var(--text-muted);">${isCn ? '你还没有提交过软件推荐，填写上方表单即可发起第一条投稿。' : 'No submissions yet. Use the form above to submit your first product.'}</p>`;
+          return;
+        }
+        listEl.innerHTML = subs
+          .map(
+            (item) => `
+          <div class="surface-card flex flex-col justify-between gap-2 rounded-2xl p-4 sm:flex-row sm:items-center">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[15px] font-bold" style="color:var(--text-primary);">${item.appName}</span>
+                <span class="rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold" style="background:rgba(245,158,11,0.18);color:#F59E0B;">
+                  ${item.status || 'pending_review'}
+                </span>
+                <span class="rounded-full px-2 py-0.5 text-[11px]" style="background:var(--bg-pill);color:var(--text-secondary);">
+                  ${item.submitterRole === 'official_developer' ? (isCn ? '开发者自荐' : 'Developer') : isCn ? '网友推荐' : 'Community'}
+                </span>
+              </div>
+              <p class="mt-1 text-[13px]" style="color:var(--text-secondary);">${item.tagline}</p>
+              <div class="mt-1 text-[11px] font-mono" style="color:var(--text-muted);">${item.officialUrl} · ${(item.platforms || []).join(', ')}</div>
+            </div>
+            <div class="shrink-0 text-[11px] font-mono" style="color:var(--text-muted);">${(item.createdAt || '').slice(0, 10)}</div>
+          </div>
+        `,
+          )
+          .join('');
+      }
+
+      function syncGate() {
+        const user = readUser();
+        if (user) {
+          gateEl.classList.add('hidden');
+          unlockedEl.classList.remove('hidden');
+          const nameEl = document.getElementById('submit-user-name');
+          const avatarEl = document.getElementById('submit-user-avatar');
+          const openIdEl = document.getElementById('submit-user-openid');
+          if (nameEl) nameEl.textContent = user.nickname || '微信用户';
+          if (avatarEl) avatarEl.textContent = (user.nickname || '微').slice(0, 1).toUpperCase();
+          if (openIdEl) openIdEl.textContent = `OpenID: ${user.openId}`;
+          renderSubmissions();
+        } else {
+          gateEl.classList.remove('hidden');
+          unlockedEl.classList.add('hidden');
+        }
+      }
+
+      form?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const user = readUser();
+        if (!user) {
+          window.dispatchEvent(new CustomEvent('app-picks:open-wechat-auth'));
+          return;
+        }
+
+        const fd = new FormData(form);
+        const platforms = fd.getAll('platforms').map(String);
+        if (platforms.length === 0) {
+          alert(isCn ? '请至少选择一个支持的操作系统平台' : 'Please select at least one platform');
+          return;
+        }
+
+        const screenshotRaw = String(fd.get('screenshotUrls') || '').trim();
+        const screenshotUrls = screenshotRaw
+          ? screenshotRaw
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean)
+              .map((url) => ({ url }))
+          : [];
+
+        const payload = {
+          appName: String(fd.get('appName') || '').trim(),
+          tagline: String(fd.get('tagline') || '').trim(),
+          officialUrl: String(fd.get('officialUrl') || '').trim(),
+          submitterRole: String(fd.get('submitterRole') || 'user_recommend'),
+          platforms,
+          categorySlug: String(fd.get('categorySlug') || 'utilities'),
+          pricingModel: String(fd.get('pricingModel') || 'open-source'),
+          highlights: String(fd.get('highlights') || '').trim(),
+          screenshotUrls,
+          videoUrl: String(fd.get('videoUrl') || '').trim() || undefined,
+          submitterWechatOpenId: user.openId,
+          submitterNickname: user.nickname || '微信用户',
+          status: 'pending_review',
+        };
+
+        let remoteSaved = false;
+        if (cmsUrl) {
+          try {
+            const res = await fetch(`${cmsUrl}/api/product-submissions`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+            remoteSaved = res.ok;
+          } catch {
+            remoteSaved = false;
+          }
+        }
+
+        const existing = readSubs();
+        existing.unshift({
+          ...payload,
+          createdAt: new Date().toISOString(),
+          syncedToCms: remoteSaved,
+        });
+        try {
+          localStorage.setItem(SUBS_KEY, JSON.stringify(existing));
+        } catch {}
+
+        form.reset();
+        if (successBanner && successDetail) {
+          successDetail.textContent = isCn
+            ? `《${payload.appName}》已成功进入审核队列${remoteSaved ? '（已直连 CMS 数据库）' : '（已保存至本地推荐记录预览）'}，编辑部完成真机核验后将第一时间上架。`
+            : `"${payload.appName}" has been queued for review (${remoteSaved ? 'synced with CMS' : 'saved in local preview'}).`;
+          successBanner.classList.remove('hidden');
+          successBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        renderSubmissions();
+      });
+
+      window.addEventListener('app-picks:auth-changed', syncGate);
+      syncGate();
+    })();
+  </script>
+</BaseLayout>

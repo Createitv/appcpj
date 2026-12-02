@@ -1,0 +1,297 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE_TARGET, siteConfig, ui } from '../../config/sites.js';
+import {
+  formatTotalDuration,
+  getDataset,
+  getSeriesTotalDurationSeconds,
+} from '../../lib/cms.js';
+import { buildTutorialHubGraph } from '../../lib/jsonld.js';
+
+const isCn = SITE_TARGET === 'cn';
+const { apps, tutorialSeries } = await getDataset();
+const appsBySlug = new Map(apps.map((a) => [a.slug, a]));
+const totalEpisodes = tutorialSeries.reduce((acc, s) => acc + s.episodes.length, 0);
+
+const pageTitle = isCn
+  ? '系列视频教程 · 像追剧一样掌握效率软件'
+  : 'Multi-Episode Software Video Courses';
+const pageDescription = isCn
+  ? `小众严选 ${tutorialSeries.length} 套原创多集连载视频课（共 ${totalEpisodes} 集），涵盖 Obsidian 第二大脑、Windows 11 极客自动化、macOS 纯净工作流与手机开源工具箱，100% 免费免登录畅看。`
+  : `Browse ${tutorialSeries.length} structured multi-episode video tutorial series (${totalEpisodes} episodes total) covering Obsidian, cross-platform open-source workflows, and developer utilities.`;
+
+const difficultyLabels: Record<string, string> = isCn
+  ? { beginner: '零基础入门', intermediate: '进阶实战', advanced: '深度极客' }
+  : { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
+
+const seriesCards = tutorialSeries.map((series) => ({
+  series,
+  totalDuration: formatTotalDuration(getSeriesTotalDurationSeconds(series), isCn),
+  relatedApps: series.relatedAppSlugs
+    .map((slug) => appsBySlug.get(slug))
+    .filter((a): a is NonNullable<typeof a> => Boolean(a)),
+  firstEp: series.episodes[0],
+}));
+
+const jsonLd = buildTutorialHubGraph(
+  `${siteConfig.siteUrl}/tutorials/`,
+  pageTitle,
+  pageDescription,
+  [
+    { name: ui.breadcrumbHome, url: `${siteConfig.siteUrl}/` },
+    { name: isCn ? '系列教程' : 'Video Courses', url: `${siteConfig.siteUrl}/tutorials/` },
+  ],
+  tutorialSeries,
+  siteConfig,
+);
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  canonicalPath="/tutorials/"
+  jsonLd={jsonLd}
+>
+  <div class="mx-auto max-w-[1720px] px-4 pb-16 pt-8 sm:px-8 lg:px-12">
+    <!-- Cinema Hub Header -->
+    <header
+      class="surface-stage relative overflow-hidden rounded-3xl p-6 sm:p-10"
+      style="background: radial-gradient(circle at 85% 15%, rgba(124, 58, 237, 0.25) 0%, transparent 52%), radial-gradient(circle at 12% 90%, rgba(14, 165, 233, 0.18) 0%, transparent 50%), var(--bg-stage);"
+    >
+      <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+        <div class="max-w-3xl">
+          <div class="flex flex-wrap items-center gap-2">
+            <span
+              class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold text-white"
+              style="background: linear-gradient(135deg, #7C3AED, #EC4899);"
+            >
+              <span>📺</span>
+              <span>{isCn ? '多集连载视频课 · 100% 免费畅看' : 'Episodic Video Courses · 100% Free'}</span>
+            </span>
+            <span
+              class="rounded-full px-3 py-1 font-mono text-[11px]"
+              style="background: var(--bg-pill); color: var(--text-secondary);"
+            >
+              {tutorialSeries.length} {isCn ? '套剧集' : 'Series'} · {totalEpisodes} {isCn ? '集正片' : 'Episodes'}
+            </span>
+          </div>
+
+          <h1
+            class="mt-4 text-[28px] font-extrabold tracking-[-0.03em] sm:text-[40px]"
+            style="color: var(--text-primary);"
+          >
+            {isCn ? '像追剧一样，从零精通高口碑效率软件' : 'Master Indie & Open-Source Software Like a TV Series'}
+          </h1>
+          <p class="mt-3 text-[15px] leading-relaxed sm:text-[17px]" style="color: var(--text-secondary);">
+            {
+              isCn
+                ? '每套系列教程按分集剧集编排，支持自动记忆观影进度、连播下一集、章节时间轴跳转与配套图文讲义，免登录即点即看。'
+                : 'Every course is organized into bingeable episodes with auto-next playback, local progress memory, clickable chapter timestamps, and full lecture notes.'
+            }
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <a
+            href="/videos/"
+            class="surface-pill inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold no-underline"
+            style="color: var(--text-primary);"
+          >
+            <span>🎬</span>
+            <span>{isCn ? '单品实测演示视频' : 'Single-App Walkthroughs'}</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Cinema-Style Series Poster Grid -->
+    <section class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+      {
+        seriesCards.map(({ series, totalDuration, relatedApps, firstEp }) => (
+            <article
+              data-series-card={series.slug}
+              data-total-episodes={series.episodes.length}
+              class="surface-stage surface-stage-interactive flex flex-col justify-between overflow-hidden rounded-3xl p-6"
+            >
+              <div>
+                <!-- Cinema Poster Header Banner -->
+                <div
+                  class="relative overflow-hidden rounded-2xl border border-white/10 p-5 sm:p-6"
+                  style={`background: radial-gradient(circle at 88% 14%, ${series.accentColor}66 0%, transparent 58%), linear-gradient(140deg, #0D111C 0%, #151B2E 100%);`}
+                >
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold">
+                    <div class="flex items-center gap-2">
+                      <span
+                        class="rounded-full px-2.5 py-0.5 text-white"
+                        style={`background:${series.accentColor};`}
+                      >
+                        {series.status === 'completed'
+                          ? isCn
+                            ? `全 ${series.episodes.length} 集 · 已完结`
+                            : `${series.episodes.length} Episodes · Complete`
+                          : isCn
+                            ? `连载中 · 更新至 ${series.episodes.length} 集`
+                            : `Ongoing · ${series.episodes.length} Episodes`}
+                      </span>
+                      <span class="rounded-full bg-white/10 px-2.5 py-0.5 text-white/85">
+                        {difficultyLabels[series.difficulty] ?? series.difficulty}
+                      </span>
+                    </div>
+                    <span class="font-mono text-white/75">⏱ {totalDuration}</span>
+                  </div>
+
+                  <h2 class="mt-4 text-[21px] font-extrabold leading-snug text-white sm:text-[24px]">
+                    <a href={`/tutorials/${series.slug}/`} class="text-white no-underline hover:underline">
+                      {series.title}
+                    </a>
+                  </h2>
+                  <p class="mt-2 line-clamp-2 text-[13px] leading-relaxed text-white/70">
+                    {series.subtitle}
+                  </p>
+
+                  <!-- Associated Software Icons Strip -->
+                  {relatedApps.length > 0 && (
+                    <div class="mt-4 flex flex-wrap items-center gap-2">
+                      {relatedApps.slice(0, 5).map((app) => (
+                        <a
+                          href={`/app/${app.slug}/`}
+                          class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/35 px-2.5 py-1 text-[11px] font-medium text-white/90 no-underline backdrop-blur-sm hover:bg-white/15"
+                        >
+                          <span
+                            class="flex h-4 w-4 items-center justify-center rounded text-[8px] font-bold text-white"
+                            style={`background:${app.accentColor};`}
+                          >
+                            {app.iconBadge}
+                          </span>
+                          <span>{app.name}</span>
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <!-- Watch Progress Bar (Hydrated from localStorage) -->
+                <div class="mt-4 flex items-center justify-between gap-3 text-[12px]">
+                  <span style="color: var(--text-muted);" data-series-progress-label>
+                    {isCn ? `共 ${series.episodes.length} 集 · 随时记录追更进度` : `${series.episodes.length} episodes · Progress saved locally`}
+                  </span>
+                  <div class="h-1.5 w-28 overflow-hidden rounded-full" style="background: var(--bg-pill);">
+                    <div
+                      data-series-progress-bar
+                      class="h-full w-0 rounded-full transition-all duration-300"
+                      style={`background:${series.accentColor};`}
+                    />
+                  </div>
+                </div>
+
+                <!-- First 3 Clickable Episodes Preview -->
+                <ol class="mt-4 space-y-2">
+                  {series.episodes.slice(0, 3).map((ep) => (
+                    <li>
+                      <a
+                        href={`/tutorials/${series.slug}/${ep.slug}/`}
+                        data-ep-link={`${series.slug}/${ep.slug}`}
+                        class="surface-card flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-[13px] no-underline transition-colors hover:border-indigo-400/40"
+                      >
+                        <div class="flex min-w-0 items-center gap-2.5">
+                          <span
+                            class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg font-mono text-[11px] font-bold text-white"
+                            style={`background:${series.accentColor}CC;`}
+                          >
+                            {String(ep.episodeNumber).padStart(2, '0')}
+                          </span>
+                          <span class="truncate font-medium" style="color: var(--text-primary);">
+                            {ep.title}
+                          </span>
+                        </div>
+                        <div class="flex shrink-0 items-center gap-2">
+                          <span
+                            data-ep-watched-badge
+                            class="hidden rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
+                            style="background: var(--accent-emerald-soft); color: var(--accent-emerald);"
+                          >
+                            ✓ {isCn ? '已看' : 'Watched'}
+                          </span>
+                          <span class="font-mono text-[11px]" style="color: var(--text-muted);">
+                            {ep.duration}
+                          </span>
+                        </div>
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+
+              <!-- Card Action Footer -->
+              <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-4" style="border-color: var(--border-subtle);">
+                <span class="text-[12px]" style="color: var(--text-muted);">
+                  {series.instructor}
+                </span>
+                <div class="flex items-center gap-2">
+                  <a
+                    href={`/tutorials/${series.slug}/`}
+                    class="surface-pill rounded-full px-3.5 py-2 text-[12px] font-semibold no-underline"
+                    style="color: var(--text-primary);"
+                  >
+                    {isCn ? `全部 ${series.episodes.length} 集目录` : `All ${series.episodes.length} Episodes`}
+                  </a>
+                  <a
+                    href={`/tutorials/${series.slug}/${firstEp.slug}/`}
+                    data-resume-link={series.slug}
+                    class="btn-primary rounded-full px-4 py-2 text-[12px] font-semibold no-underline"
+                  >
+                    {isCn ? '▶ 开始第 1 集' : '▶ Watch Ep 1'}
+                  </a>
+                </div>
+              </div>
+            </article>
+        ))
+      }
+    </section>
+  </div>
+
+  <script is:inline>
+    (() => {
+      let watched = [];
+      try {
+        watched = JSON.parse(localStorage.getItem('app_picks_watched_episodes') || '[]');
+      } catch {
+        watched = [];
+      }
+      const isCn = document.documentElement.lang.startsWith('zh');
+
+      document.querySelectorAll('[data-series-card]').forEach((card) => {
+        const slug = card.dataset.seriesCard;
+        const total = Number(card.dataset.totalEpisodes || '1');
+        const watchedInSeries = watched.filter((k) => String(k).startsWith(`${slug}/`));
+        const pct = Math.min(100, Math.round((watchedInSeries.length / total) * 100));
+
+        const bar = card.querySelector('[data-series-progress-bar]');
+        const label = card.querySelector('[data-series-progress-label]');
+        if (bar) bar.style.width = `${pct}%`;
+        if (label && watchedInSeries.length > 0) {
+          label.textContent = isCn
+            ? `已看 ${watchedInSeries.length} / ${total} 集 (${pct}%)`
+            : `Watched ${watchedInSeries.length} / ${total} episodes (${pct}%)`;
+        }
+
+        // Mark watched individual episode rows
+        card.querySelectorAll('[data-ep-link]').forEach((row) => {
+          if (watched.includes(row.dataset.epLink)) {
+            row.querySelector('[data-ep-watched-badge]')?.classList.remove('hidden');
+          }
+        });
+
+        // Resume last watched episode if recorded
+        try {
+          const lastEpSlug = localStorage.getItem(`app_picks_last_episode_${slug}`);
+          const resumeBtn = card.querySelector(`[data-resume-link="${slug}"]`);
+          if (lastEpSlug && resumeBtn) {
+            resumeBtn.setAttribute('href', `/tutorials/${slug}/${lastEpSlug}/`);
+            resumeBtn.textContent = isCn ? '▶ 继续追更' : '▶ Resume Course';
+          }
+        } catch {}
+      });
+    })();
+  </script>
+</BaseLayout>

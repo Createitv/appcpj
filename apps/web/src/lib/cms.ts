@@ -3,12 +3,14 @@ import {
   CategorySchema,
   SoftwareAppSchema,
   TopicCollectionSchema,
+  TutorialSeriesSchema,
   getSeedDataset,
   type Category,
   type PlatformOS,
   type SeedDataset,
   type SoftwareApp,
   type TopicCollection,
+  type TutorialSeries,
 } from '@app-picks/shared';
 import { SITE_TARGET } from '../config/sites.js';
 
@@ -98,20 +100,58 @@ function normalizePayloadApp(raw: Record<string, unknown>): SoftwareApp | null {
   return parsed.success ? parsed.data : null;
 }
 
+function normalizePayloadTutorialSeries(raw: Record<string, unknown>): TutorialSeries | null {
+  const relatedAppsRaw = Array.isArray(raw.relatedApps)
+    ? raw.relatedApps
+    : Array.isArray(raw.relatedAppSlugs)
+      ? raw.relatedAppSlugs
+      : [];
+  const relatedAppSlugs = relatedAppsRaw.map((entry) =>
+    typeof entry === 'object' && entry !== null && 'slug' in entry
+      ? String((entry as Record<string, unknown>).slug)
+      : String(entry),
+  );
+
+  const episodesRaw = Array.isArray(raw.episodes) ? raw.episodes : [];
+  const episodes = episodesRaw.map((ep) => {
+    const epObj = (ep ?? {}) as Record<string, unknown>;
+    const takeawaysRaw = Array.isArray(epObj.keyTakeaways) ? epObj.keyTakeaways : [];
+    const keyTakeaways = takeawaysRaw.map((t) =>
+      typeof t === 'object' && t !== null && 'item' in t
+        ? String((t as Record<string, unknown>).item)
+        : String(t),
+    );
+    return {
+      ...epObj,
+      keyTakeaways,
+    };
+  });
+
+  const parsed = TutorialSeriesSchema.safeParse({
+    ...raw,
+    id: String(raw.id ?? raw.slug ?? ''),
+    relatedAppSlugs,
+    episodes,
+  });
+
+  return parsed.success ? parsed.data : null;
+}
+
 async function loadDatasetFromCmsOrSeed(): Promise<SeedDataset> {
+  const seed = getSeedDataset(SITE_TARGET);
   const cmsApiUrl =
     (typeof process !== 'undefined' ? process.env.CMS_API_URL : undefined) ||
     import.meta.env.CMS_API_URL;
 
   if (!cmsApiUrl) {
-    return getSeedDataset(SITE_TARGET);
+    return seed;
   }
 
   const base = cmsApiUrl.replace(/\/+$/, '');
   const filter = `where[siteTarget][equals]=${encodeURIComponent(SITE_TARGET)}&limit=500&depth=2`;
 
   try {
-    const [appsRes, catsRes, topicsRes] = await Promise.all([
+    const [appsRes, catsRes, topicsRes, tutorialsRes] = await Promise.all([
       fetchJsonWithTimeout<PayloadListResponse<Record<string, unknown>>>(
         `${base}/api/apps?${filter}`,
       ),
@@ -121,6 +161,9 @@ async function loadDatasetFromCmsOrSeed(): Promise<SeedDataset> {
       fetchJsonWithTimeout<PayloadListResponse<Record<string, unknown>>>(
         `${base}/api/topics?${filter}`,
       ),
+      fetchJsonWithTimeout<PayloadListResponse<Record<string, unknown>>>(
+        `${base}/api/tutorial-series?${filter}`,
+      ).catch(() => ({ docs: [] })),
     ]);
 
     const apps = (appsRes.docs ?? [])
@@ -145,20 +188,28 @@ async function loadDatasetFromCmsOrSeed(): Promise<SeedDataset> {
       })
       .filter((r) => r.success)
       .map((r) => r.data);
+    const tutorialSeries = (tutorialsRes.docs ?? [])
+      .map(normalizePayloadTutorialSeries)
+      .filter((item): item is TutorialSeries => item !== null);
 
     if (apps.length === 0) {
       console.warn(
         `[cms] CMS returned 0 apps for SITE_TARGET=${SITE_TARGET}; falling back to @app-picks/shared seed dataset.`,
       );
-      return getSeedDataset(SITE_TARGET);
+      return seed;
     }
 
-    return { apps, categories, topics };
+    return {
+      apps,
+      categories,
+      topics,
+      tutorialSeries: tutorialSeries.length > 0 ? tutorialSeries : seed.tutorialSeries,
+    };
   } catch (err) {
     console.warn(
       `[cms] Could not reach CMS_API_URL (${base}): ${err instanceof Error ? err.message : String(err)}. Falling back to @app-picks/shared seed dataset.`,
     );
-    return getSeedDataset(SITE_TARGET);
+    return seed;
   }
 }
 
@@ -197,6 +248,35 @@ export async function getTopics(): Promise<TopicCollection[]> {
 export async function getTopicBySlug(slug: string): Promise<TopicCollection | undefined> {
   const topics = await getTopics();
   return topics.find((t) => t.slug === slug);
+}
+
+export async function getTutorialSeries(): Promise<TutorialSeries[]> {
+  const { tutorialSeries } = await getDataset();
+  return tutorialSeries;
+}
+
+export async function getTutorialSeriesBySlug(slug: string): Promise<TutorialSeries | undefined> {
+  const list = await getTutorialSeries();
+  return list.find((s) => s.slug === slug);
+}
+
+export async function getTutorialSeriesForApp(appSlug: string): Promise<TutorialSeries[]> {
+  const list = await getTutorialSeries();
+  return list.filter((s) => s.relatedAppSlugs.includes(appSlug));
+}
+
+export function getSeriesTotalDurationSeconds(series: TutorialSeries): number {
+  return series.episodes.reduce((acc, ep) => acc + ep.durationSeconds, 0);
+}
+
+export function formatTotalDuration(totalSeconds: number, isCn: boolean): string {
+  const mins = Math.round(totalSeconds / 60);
+  if (mins >= 60) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return isCn ? `${h} 小时 ${m} 分钟` : `${h}h ${m}m`;
+  }
+  return isCn ? `${mins} 分钟` : `${mins} min`;
 }
 
 export async function getAppsByPlatform(os: PlatformOS): Promise<SoftwareApp[]> {
@@ -246,7 +326,6 @@ export async function getAlternativesForApp(app: SoftwareApp): Promise<SoftwareA
     }
   }
 
-  // Also include same-category peers if not already listed
   for (const candidate of apps) {
     if (seen.has(candidate.slug)) continue;
     if (candidate.categorySlug === app.categorySlug) {

@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { siteConfig } from '../config/sites.js';
-import { getApps } from '../lib/cms.js';
+import { getDataset } from '../lib/cms.js';
 
 function escapeXml(value: string): string {
   return value
@@ -12,10 +12,10 @@ function escapeXml(value: string): string {
 }
 
 export const GET: APIRoute = async () => {
-  const apps = await getApps();
+  const { apps, tutorialSeries } = await getDataset();
   const videoApps = apps.filter((a) => Boolean(a.video));
 
-  const urls = videoApps.map((app) => {
+  const appUrls = videoApps.map((app) => {
     const video = app.video!;
     const thumbLoc = video.thumbnailUrl.startsWith('http')
       ? video.thumbnailUrl
@@ -33,10 +33,27 @@ export const GET: APIRoute = async () => {
   </url>`;
   });
 
+  const episodeUrls: string[] = [];
+  for (const series of tutorialSeries) {
+    for (const ep of series.episodes) {
+      episodeUrls.push(`  <url>
+    <loc>${siteConfig.siteUrl}/tutorials/${series.slug}/${ep.slug}/</loc>
+    <video:video>
+      <video:thumbnail_loc>${escapeXml(`${siteConfig.siteUrl}/favicon.svg`)}</video:thumbnail_loc>
+      <video:title>${escapeXml(`${series.title} — ${ep.title}`)}</video:title>
+      <video:description>${escapeXml(ep.summary)}</video:description>
+      <video:player_loc>${escapeXml(ep.embedUrl)}</video:player_loc>
+      <video:duration>${ep.durationSeconds}</video:duration>
+      <video:publication_date>${escapeXml(series.updatedAt)}</video:publication_date>
+    </video:video>
+  </url>`);
+    }
+  }
+
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
-${urls.join('\n')}
+${[...appUrls, ...episodeUrls].join('\n')}
 </urlset>
 `;
 

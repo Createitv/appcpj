@@ -4,6 +4,9 @@ import '../styles/global.css';
 import { siteConfig } from '../config/sites.js';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import SpotlightSearchModal from '../components/SpotlightSearchModal.astro';
+import WechatAuthModal from '../components/WechatAuthModal.astro';
+import MobileBottomBar from '../components/MobileBottomBar.astro';
 import UmamiAnalytics from '../components/UmamiAnalytics.astro';
 
 interface Props {
@@ -37,10 +40,21 @@ const canonicalUrl = `${siteConfig.siteUrl}${canonicalPath.startsWith('/') ? can
 ---
 
 <!doctype html>
-<html lang={siteConfig.lang} data-theme={siteConfig.theme}>
+<html lang={siteConfig.lang} data-theme={siteConfig.theme} data-color-mode="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Zero-FOUC Color Mode Bootstrap (Defaults to Sleek Dark Mode) -->
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem('app_picks_color_mode');
+          document.documentElement.dataset.colorMode = saved === 'light' ? 'light' : 'dark';
+        } catch {
+          document.documentElement.dataset.colorMode = 'dark';
+        }
+      })();
+    </script>
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <meta name="robots" content={robots} />
@@ -76,11 +90,14 @@ const canonicalUrl = `${siteConfig.siteUrl}${canonicalPath.startsWith('/') ? can
     }
     <UmamiAnalytics />
   </head>
-  <body class="flex min-h-screen flex-col bg-white text-[#242424]">
-    <Header activeOs={activeOs} />
-    <main class="w-full flex-1 bg-white">
+  <body class="flex min-h-screen flex-col">
+    <Header activeOs={activeOs} currentPath={canonicalPath} />
+    <main class="w-full flex-1">
       <slot />
     </main>
     {!hideFooter && <Footer />}
+    <SpotlightSearchModal />
+    <WechatAuthModal />
+    <MobileBottomBar currentPath={canonicalPath} />
   </body>
 </html>

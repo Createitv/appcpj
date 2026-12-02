@@ -1,0 +1,249 @@
+---
+import { SITE_TARGET } from '../config/sites.js';
+
+const isCn = SITE_TARGET === 'cn';
+const wechatAppId = import.meta.env.PUBLIC_WECHAT_APP_ID || '';
+const cmsApiUrl = (import.meta.env.PUBLIC_CMS_API_URL || '').replace(/\/+$/, '');
+const liveOAuthConfigured = Boolean(wechatAppId && cmsApiUrl);
+---
+
+<div
+  id="wechat-auth-modal"
+  class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+  role="dialog"
+  aria-modal="true"
+  aria-label={isCn ? '微信扫码登录' : 'WeChat QR Login'}
+  data-live-oauth={liveOAuthConfigured ? 'true' : 'false'}
+  data-cms-url={cmsApiUrl}
+  data-pagefind-ignore
+>
+  <div
+    class="surface-elevated relative w-full max-w-[420px] overflow-hidden rounded-2xl p-6"
+    style="box-shadow: var(--shadow-modal);"
+  >
+    <button
+      type="button"
+      data-close-wechat-auth
+      aria-label={isCn ? '关闭' : 'Close'}
+      class="surface-pill absolute right-4 top-4 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[15px]"
+    >
+      ×
+    </button>
+
+    <div class="flex flex-col items-center text-center">
+      <div
+        class="flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-lg"
+        style="background: linear-gradient(135deg, #07C160 0%, #059669 100%);"
+      >
+        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M8.691 2.188C3.891 2.188 0 5.476 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 0 1 .213.665l-.39 1.48c-.019.07-.048.141-.048.213 0 .163.13.295.29.295a.326.326 0 0 0 .167-.054l1.903-1.114a.864.864 0 0 1 .717-.098 10.16 10.16 0 0 0 2.837.403c.276 0 .543-.027.811-.05-.857-2.578.157-4.972 1.932-6.446 1.703-1.415 3.882-1.98 5.853-1.838-.576-3.583-4.196-6.348-8.596-6.348z" />
+        </svg>
+      </div>
+
+      <h2 class="mt-4 text-[20px] font-bold" style="color: var(--text-primary);">
+        {isCn ? '微信扫码登录小众严选' : 'Sign in with WeChat'}
+      </h2>
+      <p class="mt-1.5 text-[13px] leading-relaxed" style="color: var(--text-secondary);">
+        {
+          isCn
+            ? '全站浏览、搜索、看连载教程与下载 100% 开放免登录；微信登录仅用于推荐新产品、提交开发者自荐与云端同步收藏。'
+            : 'Browsing, video courses, and downloads are 100% open to guests. Sign in only to submit products or sync bookmarks.'
+        }
+      </p>
+
+      <!-- QR Code Frame -->
+      <div
+        class="mt-5 flex flex-col items-center rounded-2xl border p-4"
+        style="border-color: var(--border-subtle); background-color: #FFFFFF;"
+      >
+        <svg viewBox="0 0 140 140" class="h-36 w-36" aria-hidden="true">
+          <rect width="140" height="140" rx="8" fill="#FFFFFF" />
+          <!-- Finder Patterns -->
+          <rect x="10" y="10" width="34" height="34" rx="5" fill="#0F172A" />
+          <rect x="16" y="16" width="22" height="22" rx="3" fill="#FFFFFF" />
+          <rect x="21" y="21" width="12" height="12" rx="2" fill="#07C160" />
+
+          <rect x="96" y="10" width="34" height="34" rx="5" fill="#0F172A" />
+          <rect x="102" y="16" width="22" height="22" rx="3" fill="#FFFFFF" />
+          <rect x="107" y="21" width="12" height="12" rx="2" fill="#07C160" />
+
+          <rect x="10" y="96" width="34" height="34" rx="5" fill="#0F172A" />
+          <rect x="16" y="102" width="22" height="22" rx="3" fill="#FFFFFF" />
+          <rect x="21" y="107" width="12" height="12" rx="2" fill="#07C160" />
+
+          <!-- Clean Decorative Matrix Modules -->
+          <g fill="#0F172A">
+            <rect x="52" y="12" width="8" height="8" rx="1.5" />
+            <rect x="66" y="12" width="8" height="8" rx="1.5" />
+            <rect x="80" y="20" width="8" height="8" rx="1.5" />
+            <rect x="52" y="28" width="14" height="8" rx="1.5" />
+            <rect x="12" y="54" width="8" height="14" rx="1.5" />
+            <rect x="28" y="54" width="14" height="8" rx="1.5" />
+            <rect x="24" y="72" width="14" height="8" rx="1.5" />
+            <rect x="96" y="54" width="14" height="8" rx="1.5" />
+            <rect x="116" y="54" width="12" height="12" rx="1.5" />
+            <rect x="96" y="74" width="8" height="14" rx="1.5" />
+            <rect x="112" y="78" width="16" height="8" rx="1.5" />
+            <rect x="52" y="98" width="14" height="8" rx="1.5" />
+            <rect x="74" y="96" width="8" height="14" rx="1.5" />
+            <rect x="54" y="114" width="10" height="14" rx="1.5" />
+            <rect x="72" y="118" width="16" height="10" rx="1.5" />
+            <rect x="98" y="102" width="12" height="12" rx="1.5" />
+            <rect x="116" y="106" width="12" height="20" rx="1.5" />
+          </g>
+          <!-- Center WeChat Badge -->
+          <rect x="53" y="53" width="34" height="34" rx="9" fill="#07C160" />
+          <text x="70" y="75" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="800" font-family="sans-serif">
+            微
+          </text>
+        </svg>
+        <span class="mt-2 text-[11px] font-medium text-slate-600">
+          {
+            isCn
+              ? '支持接入微信开放平台网站扫码 / 服务号带参二维码'
+              : 'Ready for WeChat Open Platform QR & Official Account OAuth'
+          }
+        </span>
+      </div>
+
+      <!-- Primary Action: Live OAuth or Local Dev Simulator -->
+      <div class="mt-5 w-full space-y-2.5">
+        {
+          liveOAuthConfigured ? (
+            <button
+              type="button"
+              id="wechat-live-oauth-btn"
+              class="btn-wechat flex w-full cursor-pointer items-center justify-center gap-2 rounded-full py-2.5 text-[14px] font-semibold shadow-md"
+            >
+              <span>{isCn ? '前往微信官方扫码授权 →' : 'Continue to WeChat OAuth →'}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              id="wechat-dev-simulator-btn"
+              class="btn-wechat flex w-full cursor-pointer items-center justify-center gap-2 rounded-full py-2.5 text-[14px] font-semibold shadow-md"
+            >
+              <span>
+                {isCn
+                  ? '微信扫码授权模拟登录（开发预览）'
+                  : 'Simulate WeChat QR Login (Dev Preview)'}
+              </span>
+            </button>
+          )
+        }
+
+        <p class="text-[11px]" style="color: var(--text-muted);">
+          {
+            liveOAuthConfigured
+              ? isCn
+                ? '已检测到 PUBLIC_WECHAT_APP_ID，将直连 CMS OAuth 回调签发会话。'
+                : 'PUBLIC_WECHAT_APP_ID detected — connecting to CMS OAuth callback.'
+              : isCn
+                ? '当前未配置 PUBLIC_WECHAT_APP_ID，已自动启用本地开发模拟授权，可立即体验投稿与收藏。'
+                : 'PUBLIC_WECHAT_APP_ID not set — local dev simulator enabled for instant testing.'
+          }
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  (() => {
+    const modal = document.getElementById('wechat-auth-modal');
+    if (!modal) return;
+    let pendingRedirect = null;
+
+    function openModal(redirectTo) {
+      pendingRedirect = redirectTo || null;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.querySelectorAll('[data-open-wechat-auth]').forEach((btn) => {
+      btn.addEventListener('click', () => openModal(btn.dataset.redirectTo || null));
+    });
+    document.querySelectorAll('[data-close-wechat-auth]').forEach((btn) => {
+      btn.addEventListener('click', closeModal);
+    });
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+    window.addEventListener('app-picks:open-wechat-auth', (e) => {
+      openModal(e.detail?.redirectTo || null);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+    });
+
+    // Handle real WeChat OAuth return params if redirected back from CMS callback
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get('wechat_token');
+      const openId = params.get('openid');
+      const nickname = params.get('nickname');
+      if (token && openId) {
+        localStorage.setItem(
+          'app_picks_wechat_user',
+          JSON.stringify({
+            openId,
+            nickname: nickname || '微信用户',
+            avatarUrl: params.get('avatar') || '',
+            token,
+            provider: 'wechat_open',
+            signedInAt: new Date().toISOString(),
+          }),
+        );
+        params.delete('wechat_token');
+        params.delete('openid');
+        params.delete('nickname');
+        params.delete('avatar');
+        const cleanUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}${window.location.hash}`;
+        window.history.replaceState({}, '', cleanUrl);
+        window.dispatchEvent(new CustomEvent('app-picks:auth-changed'));
+      }
+    } catch {}
+
+    // Live OAuth redirect button
+    const liveBtn = document.getElementById('wechat-live-oauth-btn');
+    liveBtn?.addEventListener('click', async () => {
+      const cmsUrl = modal.dataset.cmsUrl;
+      if (!cmsUrl) return;
+      try {
+        const res = await fetch(
+          `${cmsUrl}/api/wechat/authorize?mode=open&returnTo=${encodeURIComponent(pendingRedirect || window.location.pathname)}`,
+        );
+        const data = await res.json();
+        if (data.authorizeUrl) {
+          window.location.href = data.authorizeUrl;
+        }
+      } catch {}
+    });
+
+    // Local Dev Simulator button
+    const simBtn = document.getElementById('wechat-dev-simulator-btn');
+    simBtn?.addEventListener('click', () => {
+      const mockUser = {
+        openId: 'wx_dev_openid_8848',
+        nickname: '极客体验官',
+        avatarUrl: '',
+        token: 'dev-preview-session-token',
+        provider: 'dev_simulator',
+        signedInAt: new Date().toISOString(),
+      };
+      try {
+        localStorage.setItem('app_picks_wechat_user', JSON.stringify(mockUser));
+      } catch {}
+      closeModal();
+      window.dispatchEvent(new CustomEvent('app-picks:auth-changed'));
+      if (pendingRedirect) {
+        window.location.href = pendingRedirect;
+      }
+    });
+  })();
+</script>

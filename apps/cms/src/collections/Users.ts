@@ -19,7 +19,26 @@ export const Users: CollectionConfig = {
       options: [
         { label: 'Admin', value: 'admin' },
         { label: 'Editor', value: 'editor' },
+        { label: 'Community Member', value: 'member' },
       ],
+    },
+    {
+      name: 'wechatOpenId',
+      type: 'text',
+      unique: true,
+      index: true,
+      admin: {
+        description: 'WeChat Open Platform / Service Account OpenID',
+      },
+    },
+    {
+      name: 'wechatUnionId',
+      type: 'text',
+      index: true,
+    },
+    {
+      name: 'wechatAvatarUrl',
+      type: 'text',
     },
   ],
 };

@@ -2,6 +2,8 @@ import type {
   Category,
   SiteTargetConfig,
   SoftwareApp,
+  TutorialEpisode,
+  TutorialSeries,
 } from '@app-picks/shared';
 import { formatOsLabel } from '../config/sites.js';
 
@@ -11,6 +13,12 @@ export interface BreadcrumbItem {
 }
 
 type JsonLdNode = Record<string, unknown>;
+
+export function secondsToIsoDuration(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `PT${mins}M${secs}S`;
+}
 
 export function buildCoreNodes(config: SiteTargetConfig): JsonLdNode[] {
   const orgId = `${config.siteUrl}/#organization`;
@@ -200,6 +208,137 @@ export function buildAppDetailGraph(
   return {
     '@context': 'https://schema.org',
     '@graph': graph,
+  };
+}
+
+export function buildTutorialEpisodeGraph(
+  series: TutorialSeries,
+  episode: TutorialEpisode,
+  breadcrumbs: BreadcrumbItem[],
+  config: SiteTargetConfig,
+): Record<string, unknown> {
+  const seriesUrl = `${config.siteUrl}/tutorials/${series.slug}/`;
+  const episodeUrl = `${config.siteUrl}/tutorials/${series.slug}/${episode.slug}/`;
+  const orgId = `${config.siteUrl}/#organization`;
+  const courseId = `${seriesUrl}#course`;
+  const videoId = `${episodeUrl}#video`;
+  const learningId = `${episodeUrl}#learning-resource`;
+
+  const courseNode: JsonLdNode = {
+    '@type': 'Course',
+    '@id': courseId,
+    name: series.title,
+    description: series.summary,
+    url: seriesUrl,
+    inLanguage: config.lang,
+    educationalLevel: series.difficulty,
+    isAccessibleForFree: true,
+    provider: { '@id': orgId },
+    instructor: {
+      '@type': 'Person',
+      name: series.instructor,
+    },
+    numberOfCredits: series.episodes.length,
+    hasPart: series.episodes.map((ep) => ({
+      '@type': 'LearningResource',
+      name: ep.title,
+      position: ep.episodeNumber,
+      url: `${config.siteUrl}/tutorials/${series.slug}/${ep.slug}/`,
+    })),
+  };
+
+  const videoNode: JsonLdNode = {
+    '@type': 'VideoObject',
+    '@id': videoId,
+    name: `${series.title} — ${episode.title}`,
+    description: episode.summary,
+    thumbnailUrl: [`${config.siteUrl}/favicon.svg`],
+    uploadDate: series.updatedAt,
+    duration: secondsToIsoDuration(episode.durationSeconds),
+    embedUrl: episode.embedUrl,
+    contentUrl: episode.watchUrl ?? episodeUrl,
+    isPartOf: { '@id': courseId },
+    publisher: { '@id': orgId },
+    ...(episode.timestamps.length > 0
+      ? {
+          hasPart: episode.timestamps.map((ts) => ({
+            '@type': 'Clip',
+            name: ts.label,
+            startOffset: ts.seconds,
+            url: `${episodeUrl}#t=${ts.seconds}`,
+          })),
+        }
+      : {}),
+  };
+
+  const learningResourceNode: JsonLdNode = {
+    '@type': 'LearningResource',
+    '@id': learningId,
+    name: episode.title,
+    description: episode.summary,
+    url: episodeUrl,
+    inLanguage: config.lang,
+    educationalLevel: series.difficulty,
+    learningResourceType: 'Video Tutorial Episode',
+    isAccessibleForFree: episode.freePreview,
+    isPartOf: { '@id': courseId },
+    teaches: episode.keyTakeaways,
+    timeRequired: secondsToIsoDuration(episode.durationSeconds),
+    video: { '@id': videoId },
+    author: {
+      '@type': 'Person',
+      name: series.instructor,
+      worksFor: { '@id': orgId },
+    },
+  };
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      ...buildCoreNodes(config),
+      buildBreadcrumbNode(breadcrumbs, episodeUrl),
+      courseNode,
+      videoNode,
+      learningResourceNode,
+    ],
+  };
+}
+
+export function buildTutorialHubGraph(
+  pageUrl: string,
+  pageTitle: string,
+  pageDescription: string,
+  breadcrumbs: BreadcrumbItem[],
+  seriesList: TutorialSeries[],
+  config: SiteTargetConfig,
+): Record<string, unknown> {
+  const orgId = `${config.siteUrl}/#organization`;
+  const itemListNode: JsonLdNode = {
+    '@type': 'ItemList',
+    '@id': `${pageUrl}#courses`,
+    name: pageTitle,
+    description: pageDescription,
+    numberOfItems: seriesList.length,
+    itemListElement: seriesList.map((series, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      item: {
+        '@type': 'Course',
+        name: series.title,
+        description: series.summary,
+        url: `${config.siteUrl}/tutorials/${series.slug}/`,
+        provider: { '@id': orgId },
+      },
+    })),
+  };
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      ...buildCoreNodes(config),
+      buildBreadcrumbNode(breadcrumbs, pageUrl),
+      itemListNode,
+    ],
   };
 }
 

@@ -4,6 +4,8 @@ import type {
   SeedDataset,
   SiteTargetConfig,
   SoftwareApp,
+  TutorialEpisode,
+  TutorialSeries,
 } from '@app-picks/shared';
 import { formatOsLabel, formatSeconds } from '../config/sites.js';
 import { isAlternativesIndexable, isOsCategoryIndexable } from './seo-gates.js';
@@ -29,7 +31,6 @@ export function renderAppMarkdownTwin(
   lines.push(`- Editorial Rating: ${app.rating}/5`);
   lines.push('');
 
-  // Fact Sheet Table
   lines.push(isCn ? '## 核心参数与实测事实表' : '## Technical Fact Sheet');
   lines.push('');
   lines.push(isCn ? '| 规格项 | 实测详情 |' : '| Specification | Verified Details |');
@@ -51,7 +52,6 @@ export function renderAppMarkdownTwin(
   }
   lines.push('');
 
-  // Decision Boundary
   lines.push(isCn ? '## 推荐谁安装 vs 不适合谁' : '## Best For vs. Skip If');
   lines.push('');
   lines.push(isCn ? '### 推荐谁安装 (Best For)' : '### Best For');
@@ -65,7 +65,6 @@ export function renderAppMarkdownTwin(
   }
   lines.push('');
 
-  // Body
   lines.push(isCn ? '## 编辑部深度实测' : '## Hands-On Review');
   lines.push('');
   lines.push(app.summary);
@@ -73,7 +72,6 @@ export function renderAppMarkdownTwin(
   lines.push(app.bodyMarkdown);
   lines.push('');
 
-  // Video Chapters
   if (app.video) {
     lines.push(isCn ? '## 视频教程与操作时间轴' : '## Video Walkthrough & Chapters');
     lines.push('');
@@ -87,7 +85,6 @@ export function renderAppMarkdownTwin(
     lines.push('');
   }
 
-  // Comparison Matrix
   if (alternatives.length > 0) {
     const peers = [app, ...alternatives.slice(0, 3)];
     lines.push(
@@ -110,7 +107,6 @@ export function renderAppMarkdownTwin(
     lines.push('');
   }
 
-  // FAQs
   lines.push(isCn ? '## 常见问题解答 (FAQ)' : '## Frequently Asked Questions');
   lines.push('');
   for (const faq of app.faqs) {
@@ -120,7 +116,6 @@ export function renderAppMarkdownTwin(
     lines.push('');
   }
 
-  // Download Channels
   lines.push(isCn ? '## 下载渠道' : '## Verified Download Channels');
   lines.push('');
   for (const ch of app.downloadChannels) {
@@ -132,12 +127,65 @@ export function renderAppMarkdownTwin(
   }
   lines.push('');
 
-  // Changelog
   if (app.changelog.length > 0) {
     lines.push(isCn ? '## 版本更新历史' : '## Version Changelog');
     lines.push('');
     for (const rel of app.changelog) {
       lines.push(`- **v${rel.version}** (${rel.date}): ${rel.highlights.join('; ')}`);
+    }
+    lines.push('');
+  }
+
+  return lines.join('\n');
+}
+
+export function renderTutorialEpisodeMarkdownTwin(
+  series: TutorialSeries,
+  episode: TutorialEpisode,
+  relatedApps: SoftwareApp[],
+  config: SiteTargetConfig,
+): string {
+  const isCn = config.target === 'cn';
+  const canonicalUrl = `${config.siteUrl}/tutorials/${series.slug}/${episode.slug}/`;
+  const lines: string[] = [];
+
+  lines.push(`# ${episode.title}`);
+  lines.push('');
+  lines.push(`> ${episode.summary}`);
+  lines.push('');
+  lines.push(`- ${isCn ? '所属连载系列' : 'Series'}: ${series.title} (${config.siteUrl}/tutorials/${series.slug}/)`);
+  lines.push(`- ${isCn ? '集数' : 'Episode'}: #${episode.episodeNumber} / ${series.episodes.length}`);
+  lines.push(`- ${isCn ? '时长' : 'Duration'}: ${episode.duration}`);
+  lines.push(`- ${isCn ? '讲师' : 'Instructor'}: ${series.instructor}`);
+  lines.push(`- Canonical HTML: ${canonicalUrl}`);
+  lines.push('');
+
+  lines.push(isCn ? '## 本集核心要点' : '## Key Takeaways');
+  lines.push('');
+  for (const item of episode.keyTakeaways) {
+    lines.push(`- ${item}`);
+  }
+  lines.push('');
+
+  if (episode.timestamps.length > 0) {
+    lines.push(isCn ? '## 章节时间轴' : '## Chapter Timestamps');
+    lines.push('');
+    for (const ts of episode.timestamps) {
+      lines.push(`- [${ts.time}] ${ts.label}`);
+    }
+    lines.push('');
+  }
+
+  lines.push(isCn ? '## 图文讲义与命令速查' : '## Lecture Notes & Cheatsheet');
+  lines.push('');
+  lines.push(episode.notesMarkdown);
+  lines.push('');
+
+  if (relatedApps.length > 0) {
+    lines.push(isCn ? '## 本集涉及软件直达' : '## Featured Software in This Episode');
+    lines.push('');
+    for (const app of relatedApps) {
+      lines.push(`- [${app.name}](${config.siteUrl}/app/${app.slug}/) — ${app.subtitle}`);
     }
     lines.push('');
   }
@@ -173,6 +221,26 @@ export function renderLlmsTxt(
     );
   }
   lines.push('');
+
+  if (dataset.tutorialSeries.length > 0) {
+    lines.push(
+      isCn
+        ? '## 多集连载视频教程与讲义孪生页'
+        : '## Multi-Episode Video Tutorial Courses (Markdown Twins)',
+    );
+    lines.push('');
+    for (const series of dataset.tutorialSeries) {
+      lines.push(
+        `### [${series.title}](${config.siteUrl}/tutorials/${series.slug}/) (${series.episodes.length} ${isCn ? '集' : 'episodes'})`,
+      );
+      for (const ep of series.episodes) {
+        lines.push(
+          `- [${ep.title}](${config.siteUrl}/tutorials/${series.slug}/${ep.slug}.md) (${ep.duration}) — ${ep.summary}`,
+        );
+      }
+      lines.push('');
+    }
+  }
 
   lines.push(isCn ? '## 精选合集' : '## Curated Collections');
   lines.push('');
@@ -220,10 +288,13 @@ export function renderLlmsFullTxt(
   config: SiteTargetConfig,
 ): string {
   const categoriesBySlug = new Map(dataset.categories.map((c) => [c.slug, c]));
+  const appsBySlug = new Map(dataset.apps.map((a) => [a.slug, a]));
+  const totalEpisodes = dataset.tutorialSeries.reduce((acc, s) => acc + s.episodes.length, 0);
+
   const sections: string[] = [
-    `# ${config.siteName} — Full Structured Software Fact Corpus`,
+    `# ${config.siteName} — Full Structured Software & Tutorial Fact Corpus`,
     '',
-    `> Site: ${config.siteUrl} | Target: ${config.target} | Language: ${config.lang} | Apps: ${dataset.apps.length}`,
+    `> Site: ${config.siteUrl} | Target: ${config.target} | Language: ${config.lang} | Apps: ${dataset.apps.length} | Tutorial Series: ${dataset.tutorialSeries.length} (${totalEpisodes} episodes)`,
     '',
     '---',
     '',
@@ -235,6 +306,17 @@ export function renderLlmsFullTxt(
     sections.push(renderAppMarkdownTwin(app, category, alts, config));
     sections.push('---');
     sections.push('');
+  }
+
+  for (const series of dataset.tutorialSeries) {
+    const relatedApps = series.relatedAppSlugs
+      .map((slug) => appsBySlug.get(slug))
+      .filter((a): a is SoftwareApp => Boolean(a));
+    for (const ep of series.episodes) {
+      sections.push(renderTutorialEpisodeMarkdownTwin(series, ep, relatedApps, config));
+      sections.push('---');
+      sections.push('');
+    }
   }
 
   return sections.join('\n');

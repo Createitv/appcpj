@@ -178,8 +178,69 @@ export const SiteTargetConfigSchema = z.object({
 });
 export type SiteTargetConfig = z.infer<typeof SiteTargetConfigSchema>;
 
+export const TutorialTimestampSchema = z.object({
+  time: z.string().min(4),
+  seconds: z.number().int().nonnegative(),
+  label: z.string().min(1),
+});
+export type TutorialTimestamp = z.infer<typeof TutorialTimestampSchema>;
+
+export const TutorialEpisodeSchema = z.object({
+  episodeNumber: z.number().int().positive(),
+  slug: z.string().regex(/^[a-z0-9-]+$/),
+  title: z.string().min(1),
+  duration: z.string().min(4),
+  durationSeconds: z.number().int().positive(),
+  summary: z.string().min(10),
+  videoProvider: z.enum(['bilibili', 'youtube', 'direct-hls']),
+  videoId: z.string().min(1),
+  embedUrl: z.string().url(),
+  watchUrl: z.string().url().optional(),
+  keyTakeaways: z.array(z.string().min(1)).min(1),
+  notesMarkdown: z.string().min(20),
+  timestamps: z.array(TutorialTimestampSchema).default([]),
+  freePreview: z.boolean().default(true),
+});
+export type TutorialEpisode = z.infer<typeof TutorialEpisodeSchema>;
+
+export const TutorialSeriesSchema = z.object({
+  id: z.string().min(1),
+  slug: z.string().regex(/^[a-z0-9-]+$/),
+  siteTarget: SiteTargetSchema,
+  title: z.string().min(1),
+  subtitle: z.string().min(1),
+  summary: z.string().min(20),
+  coverTheme: z.string().min(1),
+  accentColor: z.string().min(4),
+  difficulty: z.enum(['beginner', 'intermediate', 'advanced']),
+  status: z.enum(['ongoing', 'completed']),
+  relatedAppSlugs: z.array(z.string().min(1)).min(1),
+  instructor: z.string().min(1),
+  updatedAt: z.string().min(8),
+  episodes: z.array(TutorialEpisodeSchema).min(1),
+});
+export type TutorialSeries = z.infer<typeof TutorialSeriesSchema>;
+
+export const ProductSubmissionSchema = z.object({
+  appName: z.string().min(1),
+  tagline: z.string().min(2),
+  officialUrl: z.string().url(),
+  submitterRole: z.enum(['user_recommend', 'official_developer']),
+  platforms: z.array(PlatformOSSchema).min(1),
+  categorySlug: z.string().min(1),
+  pricingModel: PricingModelSchema,
+  highlights: z.string().min(10),
+  screenshotUrls: z.array(z.string().url()).default([]),
+  videoUrl: z.string().url().optional(),
+  submitterWechatOpenId: z.string().min(1),
+  submitterNickname: z.string().min(1),
+  status: z.enum(['pending_review', 'approved', 'rejected']).default('pending_review'),
+});
+export type ProductSubmission = z.infer<typeof ProductSubmissionSchema>;
+
 export interface SeedDataset {
   apps: SoftwareApp[];
   categories: Category[];
   topics: TopicCollection[];
+  tutorialSeries: TutorialSeries[];
 }

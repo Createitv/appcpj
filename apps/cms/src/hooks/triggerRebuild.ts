@@ -1,6 +1,8 @@
 import type { CollectionAfterChangeHook } from 'payload';
 
-export function createRebuildWebhookHook(collectionName: 'apps' | 'topics'): CollectionAfterChangeHook {
+export function createRebuildWebhookHook(
+  collectionName: 'apps' | 'topics' | 'tutorial-series',
+): CollectionAfterChangeHook {
   return async ({ doc, operation, req }) => {
     const webhookUrl = process.env.ASTRO_REBUILD_WEBHOOK_URL;
     if (!webhookUrl) {

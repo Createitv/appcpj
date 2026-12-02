@@ -1,12 +1,14 @@
 ---
 import type { SoftwareApp } from '@app-picks/shared';
-import { ui } from '../config/sites.js';
+import { SITE_TARGET, ui } from '../config/sites.js';
 
 interface Props {
   app: SoftwareApp;
+  compact?: boolean;
 }
 
-const { app } = Astro.props;
+const { app, compact = false } = Astro.props;
+const isCn = SITE_TARGET === 'cn';
 
 const CHANNEL_BADGES: Record<string, string> = {
   official: 'OFFICIAL',
@@ -24,73 +26,103 @@ const CHANNEL_BADGES: Record<string, string> = {
 
 <section
   id="download"
-  class="mt-10 rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] p-6"
+  class:list={['surface-stage rounded-2xl', compact ? 'p-5' : 'mt-8 p-6']}
 >
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <h2 class="text-[20px] font-bold tracking-[-0.015em] text-[#242424]">
+    <h2 class="text-[18px] font-bold tracking-[-0.015em]" style="color: var(--text-primary);">
       {ui.downloadSectionTitle}
     </h2>
-    <div class="flex flex-wrap items-center gap-2 text-[12px]">
-      <span class="rounded-full bg-white px-2.5 py-0.5 font-mono font-medium text-[#242424] ring-1 ring-[#E5E5E5]">
-        v{app.version}
-      </span>
-      <span class="rounded-full bg-[#F2F2F2] px-2.5 py-0.5 text-[#6B6B6B]">{app.license}</span>
-    </div>
+    <span
+      class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+      style="background: var(--accent-emerald-soft); color: var(--accent-emerald);"
+    >
+      <span aria-hidden="true">🛡️</span>
+      <span>{isCn ? '纯净签名核验' : 'Pure Verified'}</span>
+    </span>
   </div>
 
-  <p class="mt-2 text-[13px] leading-[20px] text-[#6B6B6B]">
-    {app.sizeDisplay} · {ui.downloadSafetyNote}
+  <div class="mt-2 flex flex-wrap items-center gap-2 text-[12px]" style="color: var(--text-muted);">
+    <span class="rounded-md px-2 py-0.5 font-mono" style="background: var(--bg-pill); color: var(--text-primary);">
+      v{app.version}
+    </span>
+    <span>{app.sizeDisplay}</span>
+    <span>·</span>
+    <span>{app.license}</span>
+  </div>
+
+  <p class="mt-2 text-[12px] leading-relaxed" style="color: var(--text-secondary);">
+    {ui.downloadSafetyNote}
   </p>
 
-  <div class="mt-5 divide-y divide-[#E5E5E5] border-t border-[#E5E5E5]">
+  <div class="mt-4 space-y-3">
     {
       app.downloadChannels.map((ch, idx) => (
-        <div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
-          <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-[15px] font-bold text-[#242424]">{ch.label}</span>
-              <span class="rounded-full bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-[#6B6B6B] ring-1 ring-[#E5E5E5]">
-                {CHANNEL_BADGES[ch.channelType] ?? 'LINK'}
-              </span>
-            </div>
-            {ch.note && <p class="mt-1 text-[13px] text-[#6B6B6B]">{ch.note}</p>}
-            {ch.extractCode && (
-              <p class="mt-1 text-[13px] font-medium text-[#242424]">
-                {ui.extractCodeLabel}:{' '}
-                <code class="rounded bg-white px-1.5 py-0.5 font-mono text-[12px] ring-1 ring-[#E5E5E5]">
-                  {ch.extractCode}
-                </code>
-              </p>
-            )}
-            {ch.installCommand && (
-              <div class="mt-2 inline-flex max-w-full items-center gap-2 rounded bg-white px-3 py-1.5 font-mono text-[12px] text-[#242424] ring-1 ring-[#E5E5E5]">
-                <code class="overflow-x-auto whitespace-nowrap">{ch.installCommand}</code>
-                <button
-                  type="button"
-                  data-copy-cmd={ch.installCommand}
-                  data-copy-label={ui.copyCommandLabel}
-                  data-copied-label={ui.copiedLabel}
-                  class="shrink-0 cursor-pointer rounded-full border border-[#242424] bg-white px-2.5 py-0.5 font-sans text-[11px] font-medium text-[#242424] hover:bg-[#242424] hover:text-white"
+        <div
+          class="surface-card rounded-xl p-3.5 transition-colors"
+          style={idx === 0 ? 'border-color: var(--border-strong);' : ''}
+        >
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[14px] font-bold" style="color: var(--text-primary);">
+                  {ch.label}
+                </span>
+                <span
+                  class="rounded-md px-1.5 py-0.5 font-mono text-[10px] font-semibold"
+                  style="background: var(--bg-pill); color: var(--text-muted);"
                 >
-                  {ui.copyCommandLabel}
-                </button>
+                  {CHANNEL_BADGES[ch.channelType] ?? 'LINK'}
+                </span>
               </div>
-            )}
+              {ch.note && (
+                <p class="mt-1 text-[12px]" style="color: var(--text-secondary);">
+                  {ch.note}
+                </p>
+              )}
+            </div>
+
+            <a
+              href={ch.url}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              class:list={[
+                'inline-flex shrink-0 items-center justify-center rounded-full px-3.5 py-1.5 text-[12px] font-semibold no-underline transition-colors',
+                idx === 0 ? 'btn-primary' : 'surface-pill',
+              ]}
+            >
+              {idx === 0 ? ui.downloadPrimaryCta : isCn ? '前往获取' : 'Open'} ↗
+            </a>
           </div>
 
-          <a
-            href={ch.url}
-            target="_blank"
-            rel="noopener noreferrer nofollow"
-            class:list={[
-              'inline-flex shrink-0 items-center justify-center rounded-full px-4 py-2 text-[14px] font-medium transition-colors',
-              idx === 0
-                ? 'bg-[#242424] text-white hover:bg-[#191919]'
-                : 'border border-[#242424] bg-white text-[#242424] hover:bg-[#242424] hover:text-white',
-            ]}
-          >
-            {idx === 0 ? ui.downloadPrimaryCta : ch.label} ↗
-          </a>
+          {ch.extractCode && (
+            <p class="mt-2 text-[12px]" style="color: var(--text-secondary);">
+              {ui.extractCodeLabel}:{' '}
+              <code
+                class="rounded px-1.5 py-0.5 font-mono text-[12px] font-semibold"
+                style="background: var(--bg-code); color: var(--text-primary);"
+              >
+                {ch.extractCode}
+              </code>
+            </p>
+          )}
+
+          {ch.installCommand && (
+            <div
+              class="mt-2.5 flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 font-mono text-[11px]"
+              style="border-color: var(--border-subtle); background: var(--bg-code); color: var(--text-primary);"
+            >
+              <code class="overflow-x-auto whitespace-nowrap">{ch.installCommand}</code>
+              <button
+                type="button"
+                data-copy-cmd={ch.installCommand}
+                data-copy-label={ui.copyCommandLabel}
+                data-copied-label={ui.copiedLabel}
+                class="surface-pill shrink-0 cursor-pointer rounded-md px-2 py-0.5 font-sans text-[11px] font-medium"
+              >
+                {ui.copyCommandLabel}
+              </button>
+            </div>
+          )}
         </div>
       ))
     }
@@ -100,6 +132,8 @@ const CHANNEL_BADGES: Record<string, string> = {
 <script is:inline>
   (() => {
     document.querySelectorAll('[data-copy-cmd]').forEach((btn) => {
+      if (btn.dataset.copyBound === '1') return;
+      btn.dataset.copyBound = '1';
       btn.addEventListener('click', async () => {
         const cmd = btn.dataset.copyCmd;
         if (!cmd) return;
@@ -110,9 +144,7 @@ const CHANNEL_BADGES: Record<string, string> = {
           setTimeout(() => {
             btn.textContent = original;
           }, 1500);
-        } catch {
-          // Clipboard unavailable
-        }
+        } catch {}
       });
     });
   })();

@@ -12,7 +12,7 @@ import {
 } from '../lib/seo-gates.js';
 
 export const GET: APIRoute = async () => {
-  const [{ apps, topics }, osCategoryPairs] = await Promise.all([
+  const [{ apps, topics, tutorialSeries }, osCategoryPairs] = await Promise.all([
     getDataset(),
     getAllOsCategoryPairs(),
   ]);
@@ -22,9 +22,18 @@ export const GET: APIRoute = async () => {
 
   const entries: Array<{ loc: string; lastmod: string; priority: string }> = [
     { loc: `${siteConfig.siteUrl}/`, lastmod: latestMod, priority: '1.0' },
+    { loc: `${siteConfig.siteUrl}/tutorials/`, lastmod: latestMod, priority: '0.9' },
     { loc: `${siteConfig.siteUrl}/open-source/`, lastmod: latestMod, priority: '0.8' },
     { loc: `${siteConfig.siteUrl}/videos/`, lastmod: latestMod, priority: '0.8' },
   ];
+
+  for (const series of tutorialSeries) {
+    entries.push({
+      loc: `${siteConfig.siteUrl}/tutorials/${series.slug}/`,
+      lastmod: series.updatedAt,
+      priority: '0.85',
+    });
+  }
 
   for (const os of ALL_PLATFORMS) {
     entries.push({

@@ -1,0 +1,262 @@
+---
+import { SITE_TARGET } from '../config/sites.js';
+
+const isCn = SITE_TARGET === 'cn';
+const quickLinks = isCn
+  ? [
+      { label: '全部系列视频教程', href: '/tutorials/', tag: '连载课程' },
+      { label: 'Obsidian 第二大脑 6 集实战课', href: '/tutorials/obsidian-second-brain/ep-01-vault-setup/', tag: '热门剧集' },
+      { label: 'LocalSend 跨端局域网快传', href: '/app/localsend/', tag: '开源必装' },
+      { label: 'Windows 装机精选软件', href: '/windows/', tag: '平台专区' },
+      { label: 'macOS 原生纯净工具', href: '/macos/', tag: '平台专区' },
+      { label: '推荐一款宝藏产品', href: '/submit/', tag: '社区投稿' },
+    ]
+  : [
+      { label: 'All Multi-Episode Video Courses', href: '/tutorials/', tag: 'Series' },
+      { label: 'Obsidian Zero-to-Second-Brain Course', href: '/tutorials/obsidian-second-brain/ep-01-local-vault-foundations/', tag: 'Course' },
+      { label: 'LocalSend Cross-Platform LAN Transfer', href: '/app/localsend/', tag: 'Open Source' },
+      { label: 'Windows Verified Software', href: '/windows/', tag: 'Platform' },
+      { label: 'macOS Native Utilities', href: '/macos/', tag: 'Platform' },
+      { label: 'Submit a Product', href: '/submit/', tag: 'Community' },
+    ];
+---
+
+<div
+  id="spotlight-search-modal"
+  class="fixed inset-0 z-50 hidden items-start justify-center bg-black/75 px-4 pt-[10vh] backdrop-blur-md"
+  role="dialog"
+  aria-modal="true"
+  aria-label={isCn ? '全局搜索' : 'Spotlight Search'}
+  data-pagefind-ignore
+>
+  <div
+    class="surface-elevated w-full max-w-[640px] overflow-hidden rounded-2xl"
+    style="box-shadow: var(--shadow-modal);"
+  >
+    <!-- Search Input Bar -->
+    <div
+      class="flex items-center gap-3 border-b px-4 py-3.5"
+      style="border-color: var(--border-subtle);"
+    >
+      <svg
+        class="h-5 w-5 shrink-0"
+        style="color: var(--accent-brand);"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <circle cx="11" cy="11" r="7.5" />
+        <path d="m20 20-3.8-3.8" stroke-linecap="round" />
+      </svg>
+      <input
+        id="spotlight-search-input"
+        type="search"
+        autocomplete="off"
+        placeholder={isCn
+          ? '输入软件名、教程剧集、系统平台或功能关键词...'
+          : 'Type app name, tutorial episode, OS, or feature...'}
+        data-no-results={isCn ? '未找到匹配结果，试试换个关键词。' : 'No results found. Try another query.'}
+        data-dev-hint={isCn
+          ? '提示：静态索引在生产构建 (pnpm build) 后自动启用，以下提供快捷入口。'
+          : 'Note: Static Pagefind index activates after production build; quick links shown below.'}
+        class="w-full bg-transparent text-[15px] focus:outline-none"
+        style="color: var(--text-primary);"
+      />
+      <button
+        type="button"
+        data-close-spotlight
+        class="surface-pill shrink-0 cursor-pointer rounded-md px-2 py-0.5 font-mono text-[11px]"
+      >
+        ESC
+      </button>
+    </div>
+
+    <!-- Results Container -->
+    <div id="spotlight-results" class="max-h-[60vh] overflow-y-auto p-2">
+      <div id="spotlight-quick-links">
+        <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider" style="color: var(--text-muted);">
+          {isCn ? '快速直达' : 'Quick Jump'}
+        </div>
+        <div class="space-y-0.5">
+          {
+            quickLinks.map((item) => (
+              <a
+                href={item.href}
+                data-spotlight-item
+                class="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-[14px] no-underline transition-colors hover:bg-white/10"
+                style="color: var(--text-primary);"
+              >
+                <span class="truncate font-medium">{item.label}</span>
+                <span
+                  class="shrink-0 rounded-full px-2 py-0.5 text-[11px]"
+                  style="background: var(--bg-pill); color: var(--text-secondary);"
+                >
+                  {item.tag}
+                </span>
+              </a>
+            ))
+          }
+        </div>
+      </div>
+      <div id="spotlight-dynamic-results" class="hidden space-y-1"></div>
+    </div>
+
+    <!-- Footer Keyboard Legend -->
+    <div
+      class="flex items-center justify-between border-t px-4 py-2.5 text-[11px]"
+      style="border-color: var(--border-subtle); color: var(--text-muted);"
+    >
+      <div class="flex items-center gap-3">
+        <span>↑↓ {isCn ? '选择' : 'Navigate'}</span>
+        <span>↵ {isCn ? '打开' : 'Open'}</span>
+        <span>ESC {isCn ? '关闭' : 'Close'}</span>
+      </div>
+      <span>Pagefind Full-Text Index</span>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  (() => {
+    const modal = document.getElementById('spotlight-search-modal');
+    const input = document.getElementById('spotlight-search-input');
+    const quickLinks = document.getElementById('spotlight-quick-links');
+    const dynamicEl = document.getElementById('spotlight-dynamic-results');
+    if (!modal || !input || !quickLinks || !dynamicEl) return;
+
+    let pagefindPromise = null;
+    let activeIdx = 0;
+
+    async function loadPagefind() {
+      if (!pagefindPromise) {
+        pagefindPromise = import('/pagefind/pagefind.js')
+          .then(async (pf) => {
+            if (typeof pf.init === 'function') await pf.init();
+            return pf;
+          })
+          .catch(() => null);
+      }
+      return pagefindPromise;
+    }
+
+    function getVisibleItems() {
+      return Array.from(modal.querySelectorAll('[data-spotlight-item]')).filter(
+        (el) => el.offsetParent !== null,
+      );
+    }
+
+    function highlightActive() {
+      const items = getVisibleItems();
+      items.forEach((el, idx) => {
+        el.style.backgroundColor = idx === activeIdx ? 'var(--bg-pill-hover)' : '';
+      });
+    }
+
+    function openModal() {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      activeIdx = 0;
+      setTimeout(() => {
+        input.focus();
+        highlightActive();
+      }, 20);
+      loadPagefind();
+    }
+
+    function closeModal() {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      input.value = '';
+      dynamicEl.classList.add('hidden');
+      dynamicEl.innerHTML = '';
+      quickLinks.classList.remove('hidden');
+    }
+
+    document.querySelectorAll('[data-open-spotlight]').forEach((btn) => {
+      btn.addEventListener('click', openModal);
+    });
+    document.querySelectorAll('[data-close-spotlight]').forEach((btn) => {
+      btn.addEventListener('click', closeModal);
+    });
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (modal.classList.contains('hidden')) openModal();
+        else closeModal();
+        return;
+      }
+      if (modal.classList.contains('hidden')) return;
+      if (e.key === 'Escape') {
+        closeModal();
+        return;
+      }
+      const items = getVisibleItems();
+      if (e.key === 'ArrowDown' && items.length > 0) {
+        e.preventDefault();
+        activeIdx = (activeIdx + 1) % items.length;
+        highlightActive();
+      } else if (e.key === 'ArrowUp' && items.length > 0) {
+        e.preventDefault();
+        activeIdx = (activeIdx - 1 + items.length) % items.length;
+        highlightActive();
+      } else if (e.key === 'Enter' && items[activeIdx]) {
+        e.preventDefault();
+        items[activeIdx].click();
+      }
+    });
+
+    let timer = null;
+    input.addEventListener('input', () => {
+      const q = input.value.trim();
+      clearTimeout(timer);
+      if (!q) {
+        dynamicEl.classList.add('hidden');
+        dynamicEl.innerHTML = '';
+        quickLinks.classList.remove('hidden');
+        activeIdx = 0;
+        highlightActive();
+        return;
+      }
+      timer = setTimeout(async () => {
+        const pf = await loadPagefind();
+        quickLinks.classList.add('hidden');
+        dynamicEl.classList.remove('hidden');
+
+        if (!pf) {
+          dynamicEl.innerHTML = `<p class="p-4 text-[13px]" style="color:var(--text-secondary);">${input.dataset.devHint || ''}</p>`;
+          quickLinks.classList.remove('hidden');
+          return;
+        }
+
+        const search = await pf.search(q);
+        const top = await Promise.all(search.results.slice(0, 10).map((r) => r.data()));
+        if (top.length === 0) {
+          dynamicEl.innerHTML = `<p class="p-4 text-[13px]" style="color:var(--text-secondary);">${input.dataset.noResults || ''}</p>`;
+          return;
+        }
+        dynamicEl.innerHTML = top
+          .map((item) => {
+            const isTutorial = String(item.url || '').includes('/tutorials/');
+            const badge = isTutorial ? '📺 教程' : '⚡ 软件';
+            return `
+              <a href="${item.url}" data-spotlight-item class="block rounded-xl px-3 py-2.5 no-underline transition-colors">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="truncate text-[14px] font-semibold" style="color:var(--text-primary);">${item.meta?.title || item.url}</span>
+                  <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px]" style="background:var(--bg-pill);color:var(--text-secondary);">${badge}</span>
+                </div>
+                <div class="mt-1 line-clamp-2 text-[12px]" style="color:var(--text-secondary);">${item.excerpt || ''}</div>
+              </a>
+            `;
+          })
+          .join('');
+        activeIdx = 0;
+        highlightActive();
+      }, 120);
+    });
+  })();
+</script>

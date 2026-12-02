@@ -1,197 +1,320 @@
 ---
 import type { PlatformOS } from '@app-picks/shared';
-import { SITE_TARGET, formatOsLabel, ui } from '../config/sites.js';
+import { SITE_TARGET, siteConfig } from '../config/sites.js';
 
 interface Props {
   activeOs?: PlatformOS;
+  currentPath?: string;
 }
 
-const { activeOs } = Astro.props;
-const collectionsHref =
-  SITE_TARGET === 'global'
-    ? '/collections/indie-essentials/'
-    : '/collections/zhuangji-bibei/';
+const { currentPath = Astro.url.pathname } = Astro.props;
+const isCn = SITE_TARGET === 'cn';
 ---
 
 <header
-  class="sticky top-0 z-40 h-[57px] border-b border-[#F2F2F2] bg-white px-4 sm:px-6"
+  class="sticky top-0 z-40 h-16 border-b backdrop-blur-xl transition-colors"
+  style="background-color: var(--bg-header); border-color: var(--border-subtle);"
   data-pagefind-ignore
 >
-  <div class="mx-auto flex h-full max-w-[1336px] items-center justify-between gap-4">
-    <!-- Left: Editorial Serif Wordmark + Immediately Adjacent Pill Search Bar -->
-    <div class="flex min-w-0 items-center gap-4">
-      <a
-        href="/"
-        class="font-editorial-wordmark shrink-0 no-underline transition-opacity hover:opacity-80"
-      >
-        {ui.wordmark}
+  <div class="mx-auto flex h-full max-w-[1720px] items-center justify-between gap-3 px-4 sm:px-8 lg:px-12">
+    <!-- Left: Vibrant Squircle Brand Mark + Primary Nav -->
+    <div class="flex min-w-0 items-center gap-6">
+      <a href="/" class="flex shrink-0 items-center gap-2.5 no-underline group">
+        <span
+          class="flex h-9 w-9 items-center justify-center rounded-xl text-[14px] font-black text-white shadow-lg transition-transform duration-200 group-hover:scale-105"
+          style="background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 55%, #0EA5E9 100%); box-shadow: 0 6px 18px -4px rgba(99, 102, 241, 0.55);"
+          aria-hidden="true"
+        >
+          AP
+        </span>
+        <span
+          class="text-[17px] font-extrabold tracking-[-0.03em]"
+          style="color: var(--text-primary);"
+        >
+          {siteConfig.siteName}
+        </span>
       </a>
 
-      <div class="relative hidden sm:block">
-        <div
-          class="flex h-[40px] w-[260px] items-center gap-2 rounded-full bg-[#F9F9F9] px-3.5 transition-colors focus-within:bg-[#F2F2F2]"
-        >
-          <svg
-            class="h-4 w-4 shrink-0 text-[#6B6B6B]"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            aria-hidden="true"
-          >
-            <circle cx="11" cy="11" r="7.5" />
-            <path d="m20 20-3.8-3.8" stroke-linecap="round" />
-          </svg>
-
-          {
-            activeOs && (
+      <nav aria-label="Primary Navigation" class="hidden xl:flex items-center gap-1">
+        {
+          siteConfig.navLinks.map((link) => {
+            const isActive =
+              link.href === '/'
+                ? currentPath === '/'
+                : currentPath.startsWith(link.href.replace(/\/$/, ''));
+            return (
               <a
-                href="/"
-                title={ui.breadcrumbHome}
-                class="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[12px] font-medium text-[#242424] ring-1 ring-[#E5E5E5] hover:bg-[#F2F2F2]"
+                href={link.href}
+                class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[14px] font-medium transition-colors no-underline"
+                style={
+                  isActive
+                    ? 'background-color: var(--bg-pill-hover); color: var(--text-primary);'
+                    : 'color: var(--text-secondary);'
+                }
               >
-                <span>
-                  {ui.searchInPrefix} {formatOsLabel(activeOs)}
-                </span>
-                <span aria-hidden="true" class="text-[#6B6B6B]">
-                  ×
-                </span>
+                <span>{link.label}</span>
+                {link.badge && (
+                  <span
+                    class="rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none text-white"
+                    style="background: linear-gradient(135deg, #6366F1, #EC4899);"
+                  >
+                    {link.badge}
+                  </span>
+                )}
               </a>
-            )
-          }
+            );
+          })
+        }
+      </nav>
+    </div>
 
-          <label for="medium-header-search" class="sr-only">{ui.searchPlaceholder}</label>
-          <input
-            id="medium-header-search"
-            type="search"
-            autocomplete="off"
-            placeholder={activeOs ? '' : ui.searchPlaceholder}
-            data-no-results={ui.searchNoResults}
-            data-hint={ui.searchHint}
-            class="w-full min-w-0 bg-transparent text-[14px] text-[#242424] placeholder:text-[#6B6B6B] focus:outline-none"
-          />
-        </div>
+    <!-- Center: Generous Rounded Pill Search Trigger (420px-480px on desktop) -->
+    <div class="hidden md:flex flex-1 justify-center px-2">
+      <button
+        type="button"
+        data-open-spotlight
+        class="flex h-10 w-full max-w-[460px] cursor-pointer items-center gap-2.5 rounded-full border px-4 text-left text-[13px] transition-colors"
+        style="background-color: var(--bg-input); border-color: var(--border-subtle); color: var(--text-muted);"
+      >
+        <svg
+          class="h-4 w-4 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="7.5" />
+          <path d="m20 20-3.8-3.8" stroke-linecap="round" />
+        </svg>
+        <span class="min-w-0 flex-1 truncate">
+          {
+            isCn
+              ? '搜索软件、教程剧集、功能场景或平替...'
+              : 'Search apps, video courses, categories or alternatives...'
+          }
+        </span>
+        <kbd
+          class="hidden lg:inline-flex shrink-0 items-center rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-medium"
+          style="border-color: var(--border-strong); background-color: var(--bg-surface); color: var(--text-secondary);"
+        >
+          Ctrl K
+        </kbd>
+      </button>
+    </div>
+
+    <!-- Right: Theme Toggle + Submit CTA + WeChat Auth Pill -->
+    <div class="flex shrink-0 items-center gap-2 sm:gap-2.5">
+      <!-- Mobile Search Icon -->
+      <button
+        type="button"
+        data-open-spotlight
+        aria-label={isCn ? '打开全局搜索' : 'Open search'}
+        class="surface-pill flex h-9 w-9 cursor-pointer items-center justify-center rounded-full md:hidden"
+      >
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7.5" />
+          <path d="m20 20-3.8-3.8" stroke-linecap="round" />
+        </svg>
+      </button>
+
+      <!-- Dark / Light Theme Toggle -->
+      <button
+        type="button"
+        data-theme-toggle
+        aria-label={isCn ? '切换深色/浅色主题' : 'Toggle dark and light theme'}
+        title={isCn ? '切换深色 / 浅色模式' : 'Toggle Dark / Light Mode'}
+        class="surface-pill flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors"
+      >
+        <!-- Sun shown in Dark Mode (click to switch to Light) -->
+        <svg
+          class="theme-icon-sun h-4 w-4 text-amber-400"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+        <!-- Moon shown in Light Mode (click to switch to Dark) -->
+        <svg
+          class="theme-icon-moon h-4 w-4 text-indigo-600"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+      </button>
+
+      <!-- + 推荐产品 CTA Pill -->
+      <a
+        href="/submit/"
+        data-header-submit-cta
+        class="surface-pill hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold no-underline transition-colors"
+        style="color: var(--text-primary);"
+      >
+        <span aria-hidden="true">+</span>
+        <span>{isCn ? '推荐产品' : 'Submit App'}</span>
+      </a>
+
+      <!-- Logged-out WeChat Login Pill -->
+      <button
+        type="button"
+        id="header-wechat-login-btn"
+        data-open-wechat-auth
+        class="btn-wechat inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold shadow-sm"
+      >
+        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M8.691 2.188C3.891 2.188 0 5.476 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 0 1 .213.665l-.39 1.48c-.019.07-.048.141-.048.213 0 .163.13.295.29.295a.326.326 0 0 0 .167-.054l1.903-1.114a.864.864 0 0 1 .717-.098 10.16 10.16 0 0 0 2.837.403c.276 0 .543-.027.811-.05-.857-2.578.157-4.972 1.932-6.446 1.703-1.415 3.882-1.98 5.853-1.838-.576-3.583-4.196-6.348-8.596-6.348zM5.785 5.991c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178A1.17 1.17 0 0 1 4.623 7.17c0-.651.52-1.18 1.162-1.18zm5.813 0c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178 1.17 1.17 0 0 1-1.162-1.178c0-.651.52-1.18 1.162-1.18zm5.34 2.867c-1.797-.052-3.746.512-5.28 1.786-1.72 1.428-2.687 3.72-1.78 6.22.942 2.453 3.666 4.229 6.884 4.229.826 0 1.622-.12 2.361-.336a.722.722 0 0 1 .598.082l1.584.926a.272.272 0 0 0 .14.047c.134 0 .24-.111.24-.247 0-.06-.023-.12-.038-.177l-.327-1.233a.582.582 0 0 1-.023-.156.49.49 0 0 1 .201-.398C23.024 18.48 24 16.82 24 14.98c0-3.21-2.931-5.837-6.656-6.088V8.89c-.135-.01-.269-.027-.407-.03zm-2.53 3.274c.535 0 .969.44.969.982a.976.976 0 0 1-.969.983.976.976 0 0 1-.969-.983c0-.542.434-.982.97-.982zm4.844 0c.535 0 .969.44.969.982a.976.976 0 0 1-.969.983.976.976 0 0 1-.969-.983c0-.542.434-.982.969-.982z" />
+        </svg>
+        <span class="hidden sm:inline">{isCn ? '微信登录' : 'WeChat Login'}</span>
+      </button>
+
+      <!-- Logged-in User Dropdown Menu (hidden until authenticated) -->
+      <div id="header-user-menu-wrap" class="relative hidden">
+        <button
+          type="button"
+          id="header-user-menu-btn"
+          class="surface-pill flex h-9 cursor-pointer items-center gap-2 rounded-full pl-1.5 pr-3 text-[13px] font-medium"
+          style="color: var(--text-primary);"
+        >
+          <span
+            id="header-user-avatar"
+            class="flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold text-white"
+            style="background: linear-gradient(135deg, #07C160, #10B981);"
+          >
+            微
+          </span>
+          <span id="header-user-nickname" class="hidden sm:inline max-w-[96px] truncate">微信用户</span>
+          <svg class="h-3.5 w-3.5 opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06z" clip-rule="evenodd" />
+          </svg>
+        </button>
 
         <div
-          id="medium-search-dropdown"
-          class="hidden absolute left-0 top-[46px] z-50 w-[360px] max-h-[420px] overflow-y-auto rounded-xl border border-[#F2F2F2] bg-white p-2 shadow-sm"
-          role="listbox"
+          id="header-user-dropdown"
+          class="surface-elevated hidden absolute right-0 top-11 z-50 w-48 overflow-hidden rounded-xl p-1.5 shadow-2xl"
         >
+          <a
+            href="/submit/#my-submissions"
+            class="flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] no-underline transition-colors hover:bg-white/10"
+            style="color: var(--text-primary);"
+          >
+            <span>🚀</span>
+            <span>{isCn ? '我的推荐' : 'My Submissions'}</span>
+          </a>
+          <a
+            href="/tutorials/"
+            class="flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] no-underline transition-colors hover:bg-white/10"
+            style="color: var(--text-primary);"
+          >
+            <span>📺</span>
+            <span>{isCn ? '追更记录' : 'Watch History'}</span>
+          </a>
+          <div class="my-1 border-t" style="border-color: var(--border-subtle);"></div>
+          <button
+            type="button"
+            id="header-logout-btn"
+            class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] text-rose-400 transition-colors hover:bg-rose-500/10"
+          >
+            <span>↩</span>
+            <span>{isCn ? '退出登录' : 'Sign Out'}</span>
+          </button>
         </div>
       </div>
     </div>
-
-    <!-- Right: Minimalist Medium-style Nav Actions -->
-    <nav aria-label="Header Actions" class="flex shrink-0 items-center gap-3 sm:gap-5">
-      <a
-        href={collectionsHref}
-        class="inline-flex items-center gap-1.5 rounded-full bg-[#242424] px-3.5 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-[#191919]"
-      >
-        <svg class="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-          <rect x="2" y="2" width="5" height="5" rx="1" />
-          <rect x="9" y="2" width="5" height="5" rx="1" />
-          <rect x="2" y="9" width="5" height="5" rx="1" />
-          <rect x="9" y="9" width="5" height="5" rx="1" />
-        </svg>
-        <span>{ui.headerCollectionsBtn}</span>
-      </a>
-
-      <a
-        href="/videos/"
-        class="hidden md:inline-flex items-center gap-1.5 text-[14px] text-[#6B6B6B] transition-colors hover:text-[#242424]"
-      >
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" />
-          <polygon points="10 8.5 16 12 10 15.5" fill="currentColor" stroke="none" />
-        </svg>
-        <span>{ui.headerVideosBtn}</span>
-      </a>
-
-      <a
-        href="/rss.xml"
-        class="hidden sm:inline-flex items-center rounded-full bg-[#242424] px-4 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-[#191919]"
-      >
-        {ui.headerSubscribeBtn}
-      </a>
-
-      <a
-        href="/llms.txt"
-        class="hidden lg:inline-block text-[13px] text-[#6B6B6B] transition-colors hover:text-[#242424]"
-      >
-        {ui.headerAiIndexBtn}
-      </a>
-
-      <a
-        href="/open-source/"
-        title={ui.openSourcePageTitle}
-        class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#F2F2F2] bg-[#F9F9F9] text-[12px] font-semibold text-[#242424] transition-colors hover:border-[#242424]"
-      >
-        AP
-      </a>
-    </nav>
   </div>
 </header>
 
 <script is:inline>
   (() => {
-    const input = document.getElementById('medium-header-search');
-    const dropdown = document.getElementById('medium-search-dropdown');
-    if (!input || !dropdown) return;
+    // 1. Theme Toggle
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const current = document.documentElement.dataset.colorMode === 'light' ? 'light' : 'dark';
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.colorMode = next;
+        try {
+          localStorage.setItem('app_picks_color_mode', next);
+        } catch {}
+      });
+    });
 
-    let pagefindPromise = null;
-    async function loadPagefind() {
-      if (!pagefindPromise) {
-        pagefindPromise = import('/pagefind/pagefind.js')
-          .then(async (pf) => {
-            if (typeof pf.init === 'function') await pf.init();
-            return pf;
-          })
-          .catch(() => null);
+    // 2. Sync WeChat Auth State in Header
+    const loginBtn = document.getElementById('header-wechat-login-btn');
+    const menuWrap = document.getElementById('header-user-menu-wrap');
+    const menuBtn = document.getElementById('header-user-menu-btn');
+    const dropdown = document.getElementById('header-user-dropdown');
+    const avatarEl = document.getElementById('header-user-avatar');
+    const nickEl = document.getElementById('header-user-nickname');
+    const logoutBtn = document.getElementById('header-logout-btn');
+
+    function readUser() {
+      try {
+        const raw = localStorage.getItem('app_picks_wechat_user');
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
       }
-      return pagefindPromise;
     }
 
-    let timer = null;
-    input.addEventListener('input', () => {
-      const q = input.value.trim();
-      clearTimeout(timer);
-      if (!q) {
-        dropdown.classList.add('hidden');
-        dropdown.innerHTML = '';
-        return;
+    function syncAuthUi() {
+      const user = readUser();
+      if (user && user.openId) {
+        loginBtn?.classList.add('hidden');
+        menuWrap?.classList.remove('hidden');
+        if (nickEl) nickEl.textContent = user.nickname || '微信用户';
+        if (avatarEl) {
+          avatarEl.textContent = (user.nickname || '微').slice(0, 1).toUpperCase();
+        }
+      } else {
+        loginBtn?.classList.remove('hidden');
+        menuWrap?.classList.add('hidden');
+        dropdown?.classList.add('hidden');
       }
-      timer = setTimeout(async () => {
-        const pf = await loadPagefind();
-        if (!pf) {
-          dropdown.innerHTML = `<p class="p-3 text-[13px] text-[#6B6B6B]">${input.dataset.hint || ''}</p>`;
-          dropdown.classList.remove('hidden');
-          return;
+    }
+
+    // Intercept "+ 推荐产品" CTA if logged out -> open WeChat modal with redirect=/submit/
+    document.querySelectorAll('[data-header-submit-cta]').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        const user = readUser();
+        if (!user && window.location.pathname !== '/submit/' && window.location.pathname !== '/submit') {
+          e.preventDefault();
+          window.dispatchEvent(
+            new CustomEvent('app-picks:open-wechat-auth', { detail: { redirectTo: '/submit/' } }),
+          );
         }
-        const search = await pf.search(q);
-        const top = await Promise.all(search.results.slice(0, 7).map((r) => r.data()));
-        if (top.length === 0) {
-          dropdown.innerHTML = `<p class="p-3 text-[13px] text-[#6B6B6B]">${input.dataset.noResults || ''}</p>`;
-          dropdown.classList.remove('hidden');
-          return;
-        }
-        dropdown.innerHTML = top
-          .map(
-            (item) => `
-            <a href="${item.url}" class="block border-b border-[#F2F2F2] px-3 py-2.5 last:border-b-0 hover:bg-[#F9F9F9]">
-              <div class="text-[14px] font-bold text-[#242424]">${item.meta?.title || item.url}</div>
-              <div class="mt-0.5 text-[12px] text-[#6B6B6B] line-clamp-2">${item.excerpt || ''}</div>
-            </a>
-          `,
-          )
-          .join('');
-        dropdown.classList.remove('hidden');
-      }, 140);
+      });
     });
 
-    document.addEventListener('click', (event) => {
-      if (!dropdown.contains(event.target) && event.target !== input) {
+    menuBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      dropdown?.classList.toggle('hidden');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (dropdown && menuWrap && !menuWrap.contains(e.target)) {
         dropdown.classList.add('hidden');
       }
     });
+
+    logoutBtn?.addEventListener('click', () => {
+      try {
+        localStorage.removeItem('app_picks_wechat_user');
+      } catch {}
+      window.dispatchEvent(new CustomEvent('app-picks:auth-changed'));
+    });
+
+    window.addEventListener('app-picks:auth-changed', syncAuthUi);
+    syncAuthUi();
   })();
 </script>
