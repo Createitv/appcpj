@@ -3,7 +3,7 @@ import tailwindcss from '@tailwindcss/vite';
 
 const siteTarget = process.env.SITE_TARGET === 'global' ? 'global' : 'cn';
 const defaultSiteUrl =
-  siteTarget === 'global' ? 'https://app-picks.dev' : 'https://app-picks.cn';
+  siteTarget === 'global' ? 'https://app-picks.dev' : 'https://appcpj.com';
 const siteUrl = process.env.SITE_URL || defaultSiteUrl;
 
 export default defineConfig({

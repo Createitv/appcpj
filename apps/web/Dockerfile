@@ -1,7 +1,7 @@
 # ==============================================================================
-# App Picks Web (Astro 5 SSG + Pagefind + Caddy HTTP/3) — Sealos Dockerfile
+# 软件测评君 Web (Astro 5 SSG + Pagefind + Caddy HTTP/3) — Sealos Dockerfile
 # ==============================================================================
-FROM node:22-alpine AS builder
+FROM node:22-bookworm-slim AS builder
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable && corepack prepare pnpm@10.26.0 --activate
@@ -16,16 +16,20 @@ COPY packages/shared ./packages/shared
 COPY apps/web ./apps/web
 
 ARG SITE_TARGET=cn
-ARG SITE_URL=https://app-picks.cn
+ARG SITE_URL=https://appcpj.com
 ARG CMS_API_URL=""
+ARG PUBLIC_CMS_API_URL=""
+ARG PUBLIC_WECHAT_APP_ID=""
 ARG PUBLIC_ARTALK_SERVER=""
-ARG PUBLIC_ARTALK_SITE="App Picks"
+ARG PUBLIC_ARTALK_SITE="软件测评君"
 ARG PUBLIC_UMAMI_SCRIPT_URL=""
 ARG PUBLIC_UMAMI_WEBSITE_ID=""
 
 ENV SITE_TARGET=${SITE_TARGET}
 ENV SITE_URL=${SITE_URL}
 ENV CMS_API_URL=${CMS_API_URL}
+ENV PUBLIC_CMS_API_URL=${PUBLIC_CMS_API_URL}
+ENV PUBLIC_WECHAT_APP_ID=${PUBLIC_WECHAT_APP_ID}
 ENV PUBLIC_ARTALK_SERVER=${PUBLIC_ARTALK_SERVER}
 ENV PUBLIC_ARTALK_SITE=${PUBLIC_ARTALK_SITE}
 ENV PUBLIC_UMAMI_SCRIPT_URL=${PUBLIC_UMAMI_SCRIPT_URL}

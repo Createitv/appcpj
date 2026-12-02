@@ -19,14 +19,14 @@ export const SITE_CONFIGS: Record<SiteTarget, SiteTargetConfig> = {
     target: 'cn',
     siteName: '软件测评君',
     siteTagline: '跨平台纯净开源软件与实测评测',
-    siteUrl: (SITE_URL_OVERRIDE || 'https://app-picks.cn').replace(/\/+$/, ''),
+    siteUrl: (SITE_URL_OVERRIDE || 'https://appcpj.com').replace(/\/+$/, ''),
     locale: 'zh_CN',
     lang: 'zh-CN',
     theme: 'cn',
     description:
       '软件测评君（App Picks）专注实测推荐 iOS、Windows、macOS、Android 与 Linux 免费开源软件与上手视频教程，拒绝全家桶与广告弹窗。',
     organizationName: '软件测评君编辑部',
-    organizationUrl: (SITE_URL_OVERRIDE || 'https://app-picks.cn').replace(/\/+$/, ''),
+    organizationUrl: (SITE_URL_OVERRIDE || 'https://appcpj.com').replace(/\/+$/, ''),
     authorName: '林澈 · 软件测评君编辑部',
     pagefindLang: 'zh',
     robotsAllowedBots: [

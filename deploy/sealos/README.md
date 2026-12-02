@@ -25,21 +25,21 @@ Create one public-read bucket named `app-picks-media` in Sealos Object Storage a
 
 | # | Container | Image / Build Context | Port | Database / Storage | Purpose |
 |---|---|---|---|---|---|
-| 1 | `app-picks-web` | `apps/web/Dockerfile` (`caddy:2-alpine`, HTTP/3 + zstd/gzip) | `8080` | None (pure static SSG + Pagefind) | Public CN frontend (`SITE_TARGET=cn`) |
-| 2 | `app-picks-cms` | `apps/cms/Dockerfile` (Payload CMS 3.x) | `3001` | `cms_db` + `app-picks-media` (S3) | Headless CMS admin & REST API + rebuild webhook |
-| 3 | `app-picks-artalk` | `artalk/artalk-go:latest` | `23366` | `artalk_db` | Self-hosted Chinese community comments |
-| 4 | `app-picks-umami` | `ghcr.io/umami-software/umami:postgresql-latest` | `3000` | `umami_db` | Cookie-free privacy analytics |
+| 1 | `appcpj-web` | `ghcr.io/createitv/appcpj-web:latest` (`caddy:2-alpine`, HTTP/3 + zstd/gzip) | `8080` | None (pure static SSG + Pagefind) | Public CN frontend (`https://appcpj.com`) |
+| 2 | `appcpj-cms` | `ghcr.io/createitv/appcpj-cms:latest` (Payload CMS 3.x) | `3001` | `cms_db` + `app-picks-media` (S3) | Headless CMS admin & REST API (`https://cms.appcpj.com`) |
+| 3 | `appcpj-artalk` | `artalk/artalk-go:latest` | `23366` | `artalk_db` | Self-hosted Chinese community comments (`https://comment.appcpj.com`) |
+| 4 | `appcpj-umami` | `ghcr.io/umami-software/umami:postgresql-latest` | `3000` | `umami_db` | Cookie-free privacy analytics (`https://analytics.appcpj.com`) |
 
 ### Step 4: Wire Rebuild Webhook & Incremental SEO Push
 
-1. Set `ASTRO_REBUILD_WEBHOOK_URL` and `ASTRO_REBUILD_WEBHOOK_SECRET` in `app-picks-cms` so publishing/updating any `Apps` or `Topics` entry triggers your CI/CD rebuild of `app-picks-web`.
+1. Set `ASTRO_REBUILD_WEBHOOK_URL` and `ASTRO_REBUILD_WEBHOOK_SECRET` in `appcpj-cms` so publishing/updating any `Apps` or `Topics` entry triggers your CI/CD rebuild of `appcpj-web`.
 2. In your post-build CI job, run the incremental indexing push script:
 
 ```bash
 SITE_TARGET=cn \
-BAIDU_PUSH_SITE=https://app-picks.cn \
+BAIDU_PUSH_SITE=https://appcpj.com \
 BAIDU_PUSH_TOKEN=your-baidu-token \
-INDEXNOW_HOST=app-picks.cn \
+INDEXNOW_HOST=appcpj.com \
 INDEXNOW_KEY=your-indexnow-key \
 pnpm seo:push
 ```

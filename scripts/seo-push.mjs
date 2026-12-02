@@ -6,7 +6,7 @@
  *
  * Usage:
  *   node scripts/seo-push.mjs --dry-run
- *   SITE_TARGET=cn BAIDU_PUSH_SITE=https://app-picks.cn BAIDU_PUSH_TOKEN=xxx node scripts/seo-push.mjs
+ *   SITE_TARGET=cn BAIDU_PUSH_SITE=https://appcpj.com BAIDU_PUSH_TOKEN=xxx node scripts/seo-push.mjs
  *   SITE_TARGET=global INDEXNOW_HOST=app-picks.dev INDEXNOW_KEY=xxx node scripts/seo-push.mjs
  */
 

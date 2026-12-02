@@ -1,0 +1,11 @@
+.git
+.github
+node_modules
+**/node_modules
+apps/web/dist
+apps/web/.astro
+apps/cms/.next
+**/*.tsbuildinfo
+.env
+.env.local
+*.log

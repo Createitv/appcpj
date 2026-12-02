@@ -5,10 +5,28 @@
     "incremental": true,
     "baseUrl": ".",
     "paths": {
-      "@payload-config": ["./src/payload.config.ts"],
-      "@/*": ["./src/*"]
-    }
+      "@payload-config": [
+        "./src/payload.config.ts"
+      ],
+      "@/*": [
+        "./src/*"
+      ]
+    },
+    "allowJs": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ]
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "next.config.mjs"],
-  "exclude": ["node_modules", ".next"]
+  "include": [
+    "next.config.mjs",
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    ".next/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    ".next"
+  ]
 }

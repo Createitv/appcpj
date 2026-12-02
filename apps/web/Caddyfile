@@ -11,10 +11,16 @@
 	@markdown path *.md
 	header @markdown Content-Type "text/markdown; charset=utf-8"
 
+	@wasm path *.wasm
+	header @wasm Content-Type "application/wasm"
+
+	@manifest path /site.webmanifest
+	header @manifest Content-Type "application/manifest+json; charset=utf-8"
+
 	@llms path /llms.txt /llms-full.txt
 	header @llms Content-Type "text/plain; charset=utf-8"
 
-	@immutable path /_astro/* /pagefind/* /images/*
+	@immutable path /_astro/* /pagefind/* /images/* /icons/*
 	header @immutable Cache-Control "public, max-age=31536000, immutable"
 
 	header {
