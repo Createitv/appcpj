@@ -5,7 +5,8 @@ import { siteConfig } from '../config/sites.js';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import WechatAuthModal from '../components/WechatAuthModal.astro';
-import UmamiAnalytics from '../components/UmamiAnalytics.astro';
+import AnalyticsSuite from '../components/AnalyticsSuite.astro';
+import EngagementBatchHydrator from '../components/EngagementBatchHydrator.astro';
 
 interface Props {
   title: string;
@@ -81,7 +82,7 @@ const canonicalUrl = `${siteConfig.siteUrl}${canonicalPath.startsWith('/') ? can
         <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
       )
     }
-    <UmamiAnalytics />
+    <AnalyticsSuite />
   </head>
   <body class="flex min-h-screen flex-col bg-white text-[#242424]">
     <Header activeOs={activeOs} currentPath={canonicalPath} />
@@ -90,5 +91,6 @@ const canonicalUrl = `${siteConfig.siteUrl}${canonicalPath.startsWith('/') ? can
     </main>
     {!hideFooter && <Footer />}
     <WechatAuthModal />
+    <EngagementBatchHydrator />
   </body>
 </html>

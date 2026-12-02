@@ -7,6 +7,7 @@ import DownloadCard from '../../components/DownloadCard.astro';
 import ArtalkComments from '../../components/ArtalkComments.astro';
 import AppIcon from '../../components/AppIcon.astro';
 import SparkleIcon from '../../components/SparkleIcon.astro';
+import EngagementBar from '../../components/EngagementBar.astro';
 import { SITE_TARGET, formatOsLabel, siteConfig, ui } from '../../config/sites.js';
 import {
   getAlternativesForApp,
@@ -178,12 +179,8 @@ const canonicalFullUrl = `${siteConfig.siteUrl}/app/${app.slug}/`;
           class="mt-6 flex flex-wrap items-center justify-between gap-3 border-y border-[#F2F2F2] py-2.5 text-[13px] text-[#6B6B6B]"
           data-pagefind-ignore
         >
-          <div class="flex items-center gap-5">
-            <span class="inline-flex items-center gap-1.5 text-[#242424]">
-              <SparkleIcon variant="sparkle" size={14} />
-              <span>{app.recommendCount ?? 128}</span>
-              <span class="text-[#6B6B6B]">{ui.actionRecommendLabel}</span>
-            </span>
+          <div class="flex flex-wrap items-center gap-4">
+            <EngagementBar targetKey={`app:${app.slug}`} />
             <a href="#faq" class="hover:text-[#242424]">
               FAQ ({app.faqs.length})
             </a>
@@ -482,12 +479,8 @@ const canonicalFullUrl = `${siteConfig.siteUrl}/app/${app.slug}/`;
           class="mt-10 flex flex-wrap items-center justify-between gap-3 border-y border-[#F2F2F2] py-3 text-[13px] text-[#6B6B6B]"
           data-pagefind-ignore
         >
-          <div class="flex items-center gap-5">
-            <span class="inline-flex items-center gap-1.5 text-[#242424]">
-              <SparkleIcon variant="sparkle" size={14} />
-              <span>{app.recommendCount ?? 128}</span>
-              <span class="text-[#6B6B6B]">{ui.actionRecommendLabel}</span>
-            </span>
+          <div class="flex flex-wrap items-center gap-4">
+            <EngagementBar targetKey={`app:${app.slug}`} />
             <a href="#download" class="font-medium text-[#242424] hover:underline">
               {ui.downloadPrimaryCta}
             </a>

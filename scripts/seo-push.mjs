@@ -81,8 +81,13 @@ async function pushBaidu(urls) {
 }
 
 async function pushIndexNow(urls) {
-  const host = process.env.INDEXNOW_HOST;
-  const key = process.env.INDEXNOW_KEY;
+  const host =
+    process.env.INDEXNOW_HOST ||
+    (target === 'cn' ? 'appcpj.com' : 'app-picks.dev');
+  const key =
+    process.env.INDEXNOW_KEY ||
+    process.env.PUBLIC_INDEXNOW_KEY ||
+    (target === 'cn' ? 'appcpj8f4e2b91c7d34a60b5e192837465abcd' : '');
   if (!host || !key) {
     console.log('[seo-push] IndexNow skipped (INDEXNOW_HOST or INDEXNOW_KEY not set).');
     return false;

@@ -261,7 +261,7 @@ spec:
       protocol: TCP
 ---
 # ==============================================================================
-# 4. appcpj-analytics (Umami 开源统计分析)
+# 4. appcpj-analytics (Umami 开源统计分析 — Scaled to 0; using central https://umami.lingxiaoyao.cn)
 # ==============================================================================
 apiVersion: apps/v1
 kind: Deployment
@@ -273,7 +273,8 @@ metadata:
     part-of: appcpj
     cloud.sealos.io/app-deploy-manager: appcpj-analytics
 spec:
-  replicas: 1
+  # Central self-hosted Umami (https://umami.lingxiaoyao.cn) is used in production
+  replicas: 0
   selector:
     matchLabels:
       app: appcpj-analytics

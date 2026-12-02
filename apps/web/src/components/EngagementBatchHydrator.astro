@@ -1,0 +1,73 @@
+---
+const apiBase = (
+  (import.meta.env as Record<string, string | undefined>).PUBLIC_ENGAGEMENT_API_BASE ||
+  (typeof process !== 'undefined' ? process.env.PUBLIC_ENGAGEMENT_API_BASE : '') ||
+  ''
+)
+  .trim()
+  .replace(/\/+$/, '');
+---
+
+<script is:inline define:vars={{ apiBase }}>
+  (() => {
+    if (window.__apBatchHydratorRan) return;
+    window.__apBatchHydratorRan = true;
+    if (typeof navigator !== 'undefined' && navigator.webdriver) return;
+
+    const viewNodes = Array.from(document.querySelectorAll('[data-stat-views]'));
+    const likeNodes = Array.from(document.querySelectorAll('[data-stat-likes]'));
+    if (viewNodes.length === 0 && likeNodes.length === 0) return;
+
+    const keySet = new Set();
+    for (const el of viewNodes) {
+      const k = el.getAttribute('data-stat-views');
+      if (k) keySet.add(k);
+    }
+    for (const el of likeNodes) {
+      const k = el.getAttribute('data-stat-likes');
+      if (k) keySet.add(k);
+    }
+
+    const allKeys = Array.from(keySet);
+    if (allKeys.length === 0) return;
+
+    const chunks = [];
+    for (let i = 0; i < allKeys.length; i += 50) {
+      chunks.push(allKeys.slice(i, i + 50));
+    }
+
+    Promise.all(
+      chunks.map(async (chunk) => {
+        try {
+          const res = await fetch(
+            `${apiBase}/api/engagement/batch?keys=${encodeURIComponent(chunk.join(','))}`,
+            { credentials: 'same-origin' },
+          );
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data || !data.ok || !data.stats) return;
+
+          for (const key of chunk) {
+            const stat = data.stats[key];
+            if (!stat) continue;
+            const viewsStr = String(Number(stat.views || 0));
+            const likesStr = String(Number(stat.likes || 0));
+
+            document
+              .querySelectorAll(`[data-stat-views="${CSS.escape(key)}"]`)
+              .forEach((node) => {
+                node.textContent = viewsStr;
+              });
+            document
+              .querySelectorAll(`[data-stat-likes="${CSS.escape(key)}"]`)
+              .forEach((node) => {
+                node.textContent = likesStr;
+              });
+          }
+        } catch {
+          // Offline / CMS unavailable — preserve honest 0 baseline
+        }
+      }),
+    );
+  })();
+</script>

@@ -1,0 +1,103 @@
+---
+import { SITE_TARGET } from '../config/sites.js';
+
+function readEnv(key: string): string {
+  const fromMeta = (import.meta.env as Record<string, string | undefined>)[key];
+  const fromProc = typeof process !== 'undefined' ? process.env[key] : undefined;
+  return (fromMeta || fromProc || '').trim();
+}
+
+const siteRegion = readEnv('SITE_REGION');
+const isCnDefault = SITE_TARGET === 'cn' && siteRegion !== 'global';
+
+const umamiScriptUrl =
+  readEnv('PUBLIC_UMAMI_SCRIPT_URL') ||
+  (isCnDefault ? 'https://umami.lingxiaoyao.cn/script.js' : '');
+const umamiWebsiteId =
+  readEnv('PUBLIC_UMAMI_WEBSITE_ID') ||
+  (isCnDefault ? '36a1cc73-1f17-4529-aa38-5a8fbde09a61' : '');
+const umamiDomains =
+  readEnv('PUBLIC_UMAMI_DOMAINS') ||
+  (isCnDefault ? 'appcpj.com,www.appcpj.com,appcpj-web-ewryfpxj.sealosbja.site' : '');
+
+const gaMeasurementId =
+  readEnv('PUBLIC_GA_MEASUREMENT_ID') || (isCnDefault ? 'G-M2M2CKQSX4' : '');
+const gscVerification =
+  readEnv('PUBLIC_GSC_VERIFICATION') ||
+  (isCnDefault ? 'tWmneJeBzAHPHYuToMcWD5H6KxvHBMyHr9nuLePbgu8' : '');
+
+const clarityId = readEnv('PUBLIC_CLARITY_ID');
+const baiduTongjiId = readEnv('PUBLIC_BAIDU_TONGJI_ID');
+const baiduVerification = readEnv('PUBLIC_BAIDU_VERIFICATION');
+const bingVerification = readEnv('PUBLIC_BING_VERIFICATION');
+---
+
+{gscVerification && <meta name="google-site-verification" content={gscVerification} />}
+{baiduVerification && <meta name="baidu-site-verification" content={baiduVerification} />}
+{bingVerification && <meta name="msvalidate.01" content={bingVerification} />}
+
+{
+  umamiScriptUrl && umamiWebsiteId && (
+    <script
+      defer
+      src={umamiScriptUrl}
+      data-website-id={umamiWebsiteId}
+      data-domains={umamiDomains || undefined}
+    />
+  )
+}
+
+{
+  gaMeasurementId && (
+    <>
+      <script async src={`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`} />
+      <script
+        is:inline
+        define:vars={{ gaMeasurementId }}
+      >
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){window.dataLayer.push(arguments);}
+        window.gtag = gtag;
+        gtag('js', new Date());
+        gtag('config', gaMeasurementId, { anonymize_ip: true });
+      </script>
+    </>
+  )
+}
+
+{
+  clarityId && (
+    <script is:inline define:vars={{ clarityId }}>
+      (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+      t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+      y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+      })(window,document,"clarity","script",clarityId);
+    </script>
+  )
+}
+
+{
+  baiduTongjiId && (
+    <script is:inline define:vars={{ baiduTongjiId }}>
+      window._hmt = window._hmt || [];
+      (function(){
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://hm.baidu.com/hm.js?' + encodeURIComponent(baiduTongjiId);
+        var x = document.getElementsByTagName('script')[0];
+        x.parentNode.insertBefore(s, x);
+      })();
+    </script>
+  )
+}
+
+<script is:inline>
+(function(){
+function t(n,d){try{window.umami&&window.umami.track(n,d)}catch{}try{window.gtag&&window.gtag('event',n,d)}catch{}}
+window.__appPicksTrack=t;
+try{if(!sessionStorage.getItem('ap_ai_ref_sent')){var e=[['chatgpt.com','chatgpt'],['perplexity.ai','perplexity'],['claude.ai','claude'],['gemini.google.com','gemini'],['deepseek.com','deepseek'],['kimi.moonshot.cn','kimi'],['kimi.com','kimi'],['doubao.com','doubao'],['yuanbao.tencent.com','yuanbao'],['copilot.microsoft.com','copilot'],['metaso.cn','metaso'],['you.com','you']],r=(document.referrer||'').toLowerCase(),u=(new URLSearchParams(location.search).get('utm_source')||'').toLowerCase(),m='';for(var i=0;i<e.length;i++){if(r.indexOf(e[i][0])!==-1||u===e[i][1]||u.indexOf(e[i][0])!==-1){m=e[i][1];break}}if(m){sessionStorage.setItem('ap_ai_ref_sent',m);t('ai_referral',{engine:m,landing_path:location.pathname})}}}catch{}
+document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[data-download-channel],#download a[target="_blank"]'):null;if(!a)return;var x=location.pathname.match(/^\/app\/([^/]+)/),s=a.getAttribute('data-app-slug')||(x?x[1]:'');if(s)t('download_click',{app_slug:s,channel:a.getAttribute('data-download-channel')||'external'})},{passive:true});
+if(/^\/(app\/[^/]+|tutorials\/[^/]+\/[^/]+)\/?$/.test(location.pathname)){var sec=0,dep=0,rs=0,cd=function(){var h=document.documentElement.scrollHeight;if(h>0){var d=(window.scrollY+window.innerHeight)/h;if(d>dep)dep=d}};window.addEventListener('scroll',cd,{passive:true});var iv=setInterval(function(){if(document.visibilityState!=='visible')return;sec++;cd();if(!rs&&sec>=20&&dep>=0.75){rs=1;clearInterval(iv);t('read_complete',{path:location.pathname,active_sec:sec})}},1000)}
+if(typeof PerformanceObserver==='function'){var v={},cs=0,inp=0,sent=0;try{new PerformanceObserver(function(l){var es=l.getEntries();if(es.length)v.LCP=Math.round(es[es.length-1].startTime)}).observe({type:'largest-contentful-paint',buffered:true})}catch{}try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){if(!e.hadRecentInput)cs+=e.value});v.CLS=Math.round(cs*1000)}).observe({type:'layout-shift',buffered:true})}catch{}try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){if(e.interactionId&&e.duration>inp)inp=e.duration});if(inp>0)v.INP=Math.round(inp)}).observe({type:'event',durationThreshold:40,buffered:true})}catch{}document.addEventListener('visibilitychange',function(){if(sent||document.visibilityState!=='hidden')return;sent=1;['LCP','CLS','INP'].forEach(function(k){if(typeof v[k]==='number'){var n=v[k],rt=k==='LCP'?(n<=2500?'good':n<=4000?'needs-improvement':'poor'):k==='CLS'?(n<=100?'good':n<=250?'needs-improvement':'poor'):(n<=200?'good':n<=500?'needs-improvement':'poor');t('cwv_vital',{metric_name:k,value_ms:n,rating:rt})}})})}
+})();
+</script>

@@ -82,6 +82,8 @@ const CHANNEL_BADGES: Record<string, string> = {
             href={ch.url}
             target="_blank"
             rel="noopener noreferrer nofollow"
+            data-download-channel={ch.channelType}
+            data-app-slug={app.slug}
             class:list={[
               'inline-flex shrink-0 items-center justify-center rounded-full px-4 py-2 text-[14px] font-medium transition-colors',
               idx === 0

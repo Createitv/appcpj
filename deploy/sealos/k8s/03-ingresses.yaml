@@ -19,6 +19,13 @@ spec:
     - host: appcpj-web-ewryfpxj.sealosbja.site
       http:
         paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: appcpj-cms
+                port:
+                  number: 3001
           - path: /
             pathType: Prefix
             backend:
@@ -142,6 +149,13 @@ spec:
     - host: appcpj.com
       http:
         paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: appcpj-cms
+                port:
+                  number: 3001
           - path: /
             pathType: Prefix
             backend:
@@ -171,6 +185,13 @@ spec:
     - host: www.appcpj.com
       http:
         paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: appcpj-cms
+                port:
+                  number: 3001
           - path: /
             pathType: Prefix
             backend:

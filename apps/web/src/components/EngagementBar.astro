@@ -1,0 +1,392 @@
+---
+import { SITE_TARGET } from '../config/sites.js';
+
+interface Props {
+  targetKey: string;
+  compact?: boolean;
+}
+
+const { targetKey, compact = false } = Astro.props;
+const isCn = SITE_TARGET === 'cn';
+const apiBase = (
+  (import.meta.env as Record<string, string | undefined>).PUBLIC_ENGAGEMENT_API_BASE ||
+  (typeof process !== 'undefined' ? process.env.PUBLIC_ENGAGEMENT_API_BASE : '') ||
+  ''
+)
+  .trim()
+  .replace(/\/+$/, '');
+
+const viewsTitle = isCn ? '真实阅读量' : 'Verified views';
+const likeLabel = isCn ? '点赞' : 'Like';
+const likedLabel = isCn ? '已赞' : 'Liked';
+const busyLabel = isCn ? '验证中…' : 'Verifying…';
+const fallbackErr = isCn ? '点赞暂不可用，请稍后重试' : 'Unable to update like right now';
+---
+
+<div
+  class:list={[
+    'inline-flex flex-wrap items-center text-[13px] text-[#6B6B6B]',
+    compact ? 'gap-3' : 'gap-4',
+  ]}
+  data-engagement-root
+  data-target-key={targetKey}
+  data-api-base={apiBase}
+  data-like-label={likeLabel}
+  data-liked-label={likedLabel}
+  data-busy-label={busyLabel}
+  data-fallback-err={fallbackErr}
+  data-pagefind-ignore
+>
+  <!-- Verified Views Counter -->
+  <span
+    class="inline-flex items-center gap-1.5 text-[#6B6B6B]"
+    title={viewsTitle}
+    aria-label={viewsTitle}
+  >
+    <svg
+      class="h-4 w-4 shrink-0"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.6"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+    <span data-eng-views class="font-medium tabular-nums text-[#242424]">0</span>
+    {!compact && <span class="text-[#6B6B6B]">{isCn ? '阅读' : 'views'}</span>}
+  </span>
+
+  <!-- Verified Like / Appreciation Button -->
+  <button
+    type="button"
+    data-eng-like
+    aria-pressed="false"
+    class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#F2F2F2] bg-white px-2.5 py-1 text-[13px] text-[#6B6B6B] transition-colors hover:border-[#E5E5E5] hover:text-[#242424] disabled:cursor-wait disabled:opacity-70"
+  >
+    <svg
+      data-eng-like-icon
+      class="h-4 w-4 shrink-0"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.6"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M7 10v12" />
+      <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" />
+    </svg>
+    <span data-eng-likes class="font-medium tabular-nums text-[#242424]">0</span>
+    <span data-eng-like-text>{likeLabel}</span>
+  </button>
+
+  <span
+    data-eng-hint
+    class="hidden text-[12px] text-[#6B6B6B]"
+    role="status"
+    aria-live="polite"
+  ></span>
+</div>
+
+<script is:inline>
+  (() => {
+    if (window.__apEngagementMounted) return;
+    window.__apEngagementMounted = true;
+    if (typeof navigator !== 'undefined' && navigator.webdriver) return;
+
+    const encoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
+
+    function hasZeroBits(bytes, bits) {
+      const full = bits >> 3;
+      const rem = bits & 7;
+      for (let i = 0; i < full; i++) {
+        if (bytes[i] !== 0) return false;
+      }
+      if (rem > 0 && bytes[full] >> (8 - rem) !== 0) return false;
+      return true;
+    }
+
+    async function solvePowAsync(token, action, bits) {
+      if (!encoder || !window.crypto || !window.crypto.subtle) {
+        throw new Error('WebCrypto unavailable');
+      }
+      const prefix = `${token}:${action}:`;
+      let nonce = 0;
+      const chunkSize = 180;
+      while (nonce < 2000000) {
+        const end = nonce + chunkSize;
+        for (; nonce < end; nonce++) {
+          const candidate = nonce.toString(36);
+          const digest = await window.crypto.subtle.digest(
+            'SHA-256',
+            encoder.encode(prefix + candidate),
+          );
+          if (hasZeroBits(new Uint8Array(digest), bits)) {
+            return candidate;
+          }
+        }
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+      throw new Error('PoW exceeded limit');
+    }
+
+    function trackLike(key, liked) {
+      try {
+        if (typeof window.__appPicksTrack === 'function') {
+          window.__appPicksTrack('article_like', { key, liked });
+          return;
+        }
+      } catch {}
+      try {
+        if (window.umami && typeof window.umami.track === 'function') {
+          window.umami.track('article_like', { key, liked });
+        }
+      } catch {}
+      try {
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', 'article_like', { key, liked });
+        }
+      } catch {}
+    }
+
+    const roots = Array.from(document.querySelectorAll('[data-engagement-root]'));
+    if (roots.length === 0) return;
+
+    const groups = new Map();
+    for (const el of roots) {
+      const key = el.getAttribute('data-target-key') || '';
+      if (!key) continue;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(el);
+    }
+
+    groups.forEach((els, key) => {
+      const primary = els[0];
+      const apiBase = (primary.getAttribute('data-api-base') || '').replace(/\/+$/, '');
+      const likeLabel = primary.getAttribute('data-like-label') || 'Like';
+      const likedLabel = primary.getAttribute('data-liked-label') || 'Liked';
+      const busyLabel = primary.getAttribute('data-busy-label') || 'Verifying…';
+      const fallbackErr = primary.getAttribute('data-fallback-err') || 'Error';
+
+      let state = {
+        views: 0,
+        likes: 0,
+        liked: false,
+        challenge: '',
+        likeToken: '',
+        powBitsView: 14,
+        powBitsLike: 15,
+        challengeIssuedAt: 0,
+        likeTokenIssuedAt: 0,
+        viewSubmitted: false,
+        likeBusy: false,
+      };
+
+      let hintTimer = null;
+
+      function showHint(message) {
+        for (const el of els) {
+          const hint = el.querySelector('[data-eng-hint]');
+          if (!hint) continue;
+          hint.textContent = message;
+          hint.classList.remove('hidden');
+        }
+        if (hintTimer) clearTimeout(hintTimer);
+        hintTimer = setTimeout(() => {
+          for (const el of els) {
+            const hint = el.querySelector('[data-eng-hint]');
+            if (!hint) continue;
+            hint.textContent = '';
+            hint.classList.add('hidden');
+          }
+        }, 4500);
+      }
+
+      function render() {
+        for (const el of els) {
+          const viewsNode = el.querySelector('[data-eng-views]');
+          const likesNode = el.querySelector('[data-eng-likes]');
+          const btn = el.querySelector('[data-eng-like]');
+          const txt = el.querySelector('[data-eng-like-text]');
+          const icon = el.querySelector('[data-eng-like-icon]');
+
+          if (viewsNode) viewsNode.textContent = String(state.views);
+          if (likesNode) likesNode.textContent = String(state.likes);
+          if (btn) {
+            btn.setAttribute('aria-pressed', state.liked ? 'true' : 'false');
+            btn.disabled = state.likeBusy;
+            btn.classList.toggle('border-[#1A8917]', state.liked);
+            btn.classList.toggle('text-[#1A8917]', state.liked);
+            btn.classList.toggle('bg-[#F9F9F9]', state.liked);
+            btn.classList.toggle('border-[#F2F2F2]', !state.liked);
+            btn.classList.toggle('text-[#6B6B6B]', !state.liked);
+            btn.classList.toggle('bg-white', !state.liked);
+          }
+          if (likesNode) {
+            likesNode.classList.toggle('text-[#1A8917]', state.liked);
+            likesNode.classList.toggle('text-[#242424]', !state.liked);
+          }
+          if (icon) {
+            icon.setAttribute('fill', state.liked ? 'currentColor' : 'none');
+          }
+          if (txt) {
+            txt.textContent = state.likeBusy
+              ? busyLabel
+              : state.liked
+                ? likedLabel
+                : likeLabel;
+          }
+        }
+      }
+
+      async function fetchChallenge() {
+        try {
+          const res = await fetch(
+            `${apiBase}/api/engagement/challenge?key=${encodeURIComponent(key)}`,
+            { credentials: 'same-origin' },
+          );
+          if (!res.ok) return false;
+          const data = await res.json();
+          if (!data || !data.ok) return false;
+
+          const now = Date.now();
+          state.views = Number(data.views || 0);
+          state.likes = Number(data.likes || 0);
+          state.liked = Boolean(data.liked);
+          state.challenge = String(data.challenge || '');
+          state.likeToken = state.challenge;
+          state.powBitsView = Number(data.powBitsView || 14);
+          state.powBitsLike = Number(data.powBitsLike || 15);
+          state.challengeIssuedAt = now;
+          state.likeTokenIssuedAt = now;
+          render();
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      function startActiveViewTracker() {
+        let hasEngaged = false;
+        let activeMs = 0;
+
+        const markEngaged = () => {
+          hasEngaged = true;
+        };
+        ['scroll', 'pointermove', 'touchstart', 'keydown'].forEach((evt) => {
+          window.addEventListener(evt, markEngaged, { passive: true, once: true });
+        });
+
+        const tickMs = 250;
+        const timer = setInterval(async () => {
+          if (state.viewSubmitted) {
+            clearInterval(timer);
+            return;
+          }
+          if (!state.challenge || !hasEngaged || document.visibilityState !== 'visible') {
+            return;
+          }
+          activeMs += tickMs;
+          const serverElapsed = Date.now() - state.challengeIssuedAt;
+          if (activeMs >= 5000 && serverElapsed >= 5000) {
+            state.viewSubmitted = true;
+            clearInterval(timer);
+            try {
+              const pow = await solvePowAsync(state.challenge, 'view', state.powBitsView);
+              const res = await fetch(`${apiBase}/api/engagement/view`, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  key,
+                  challenge: state.challenge,
+                  pow,
+                  activeMs,
+                }),
+              });
+              if (!res.ok) return;
+              const data = await res.json();
+              if (data && data.ok) {
+                state.views = Number(data.views ?? state.views);
+                state.likes = Number(data.likes ?? state.likes);
+                state.liked = Boolean(data.liked ?? state.liked);
+                render();
+              }
+            } catch {
+              // Silent fail when offline or WebCrypto unavailable
+            }
+          }
+        }, tickMs);
+      }
+
+      async function handleLikeClick() {
+        if (state.likeBusy) return;
+        state.likeBusy = true;
+        render();
+
+        try {
+          if (!state.likeToken) {
+            const loaded = await fetchChallenge();
+            if (!loaded || !state.likeToken) {
+              showHint(fallbackErr);
+              return;
+            }
+          }
+
+          const waitMs = 1100 - (Date.now() - state.likeTokenIssuedAt);
+          if (waitMs > 0) {
+            await new Promise((resolve) => setTimeout(resolve, waitMs));
+          }
+
+          const pow = await solvePowAsync(state.likeToken, 'like', state.powBitsLike);
+          const res = await fetch(`${apiBase}/api/engagement/like`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              key,
+              token: state.likeToken,
+              pow,
+            }),
+          });
+
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data || !data.ok) {
+            showHint((data && data.error) || fallbackErr);
+            if (res.status === 409 || res.status === 422 || res.status === 403) {
+              await fetchChallenge();
+            }
+            return;
+          }
+
+          state.views = Number(data.views ?? state.views);
+          state.likes = Number(data.likes ?? state.likes);
+          state.liked = Boolean(data.liked);
+          if (data.nextLikeToken) {
+            state.likeToken = String(data.nextLikeToken);
+            state.likeTokenIssuedAt = Date.now();
+          }
+          trackLike(key, state.liked);
+        } catch {
+          showHint(fallbackErr);
+        } finally {
+          state.likeBusy = false;
+          render();
+        }
+      }
+
+      for (const el of els) {
+        el.querySelector('[data-eng-like]')?.addEventListener('click', handleLikeClick);
+      }
+
+      fetchChallenge().then((ok) => {
+        if (ok) startActiveViewTracker();
+      });
+    });
+  })();
+</script>

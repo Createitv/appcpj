@@ -13,5 +13,10 @@ export default defineConfig({
   compressHTML: true,
   vite: {
     plugins: [tailwindcss()],
+    server: {
+      proxy: {
+        '/api': 'http://localhost:3001',
+      },
+    },
   },
 });
