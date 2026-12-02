@@ -1,0 +1,102 @@
+---
+import { ui } from '../config/sites.js';
+---
+
+<div class="relative w-full" data-pagefind-ignore>
+  <label for="site-search-input" class="sr-only">{ui.searchButtonLabel}</label>
+  <div class="relative flex items-center">
+    <svg
+      class="pointer-events-none absolute left-3 h-4 w-4 text-slate-400"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="8" />
+      <path d="m21 21-4.3-4.3" />
+    </svg>
+    <input
+      id="site-search-input"
+      type="search"
+      autocomplete="off"
+      placeholder={ui.searchPlaceholder}
+      data-no-results={ui.searchNoResults}
+      data-hint={ui.searchHint}
+      class="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]"
+    />
+  </div>
+  <div
+    id="site-search-results"
+    class="hidden absolute left-0 right-0 top-full z-40 mt-2 max-h-96 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2 shadow-lg"
+    role="listbox"
+  >
+  </div>
+</div>
+
+<script is:inline>
+  (() => {
+    const input = document.getElementById('site-search-input');
+    const panel = document.getElementById('site-search-results');
+    if (!input || !panel) return;
+
+    let pagefindPromise = null;
+
+    async function loadPagefind() {
+      if (!pagefindPromise) {
+        pagefindPromise = import('/pagefind/pagefind.js')
+          .then(async (pf) => {
+            if (typeof pf.init === 'function') await pf.init();
+            return pf;
+          })
+          .catch(() => null);
+      }
+      return pagefindPromise;
+    }
+
+    let debounceTimer = null;
+
+    input.addEventListener('input', () => {
+      const q = input.value.trim();
+      clearTimeout(debounceTimer);
+      if (!q) {
+        panel.classList.add('hidden');
+        panel.innerHTML = '';
+        return;
+      }
+
+      debounceTimer = setTimeout(async () => {
+        const pf = await loadPagefind();
+        if (!pf) {
+          panel.innerHTML = `<p class="p-3 text-xs text-slate-500">${input.dataset.hint || ''}</p>`;
+          panel.classList.remove('hidden');
+          return;
+        }
+        const search = await pf.search(q);
+        const topResults = await Promise.all(search.results.slice(0, 8).map((r) => r.data()));
+        if (topResults.length === 0) {
+          panel.innerHTML = `<p class="p-3 text-xs text-slate-500">${input.dataset.noResults || ''}</p>`;
+          panel.classList.remove('hidden');
+          return;
+        }
+        panel.innerHTML = topResults
+          .map(
+            (item) => `
+            <a href="${item.url}" class="block rounded-md p-2.5 hover:bg-slate-50 transition-colors">
+              <div class="text-sm font-semibold text-slate-900">${item.meta?.title || item.url}</div>
+              <div class="mt-0.5 text-xs text-slate-600 line-clamp-2">${item.excerpt || ''}</div>
+            </a>
+          `,
+          )
+          .join('');
+        panel.classList.remove('hidden');
+      }, 150);
+    });
+
+    document.addEventListener('click', (event) => {
+      if (!panel.contains(event.target) && event.target !== input) {
+        panel.classList.add('hidden');
+      }
+    });
+  })();
+</script>

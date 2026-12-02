@@ -1,0 +1,101 @@
+---
+import type { Category, PlatformOS, SoftwareApp } from '@app-picks/shared';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AppCard from '../../components/AppCard.astro';
+import PlatformIcon from '../../components/PlatformIcon.astro';
+import { SITE_TARGET, formatOsLabel, siteConfig, ui } from '../../config/sites.js';
+import { getAllOsCategoryPairs } from '../../lib/cms.js';
+import { buildListPageGraph } from '../../lib/jsonld.js';
+import { getRobotsContent, isOsCategoryIndexable } from '../../lib/seo-gates.js';
+
+export async function getStaticPaths() {
+  const pairs = await getAllOsCategoryPairs();
+  return pairs.map(({ os, category, apps }) => ({
+    params: { os, category: category.slug },
+    props: { os, category, apps },
+  }));
+}
+
+interface Props {
+  os: PlatformOS;
+  category: Category;
+  apps: SoftwareApp[];
+}
+
+const { os, category, apps } = Astro.props;
+const osLabel = formatOsLabel(os);
+const indexable = isOsCategoryIndexable(apps.length);
+const robots = getRobotsContent(indexable);
+
+const pageTitle =
+  SITE_TARGET === 'cn'
+    ? `${osLabel} ${category.name}精选推荐（${apps.length} 款实测）`
+    : `Best ${osLabel} ${category.name} (${apps.length} Verified Picks)`;
+const pageDescription = `${osLabel} ${category.name}: ${category.seoDescription}`;
+
+const breadcrumbs = [
+  { name: ui.breadcrumbHome, url: `${siteConfig.siteUrl}/` },
+  { name: osLabel, url: `${siteConfig.siteUrl}/${os}/` },
+  { name: category.name, url: `${siteConfig.siteUrl}/${os}/${category.slug}/` },
+];
+
+const jsonLd = buildListPageGraph(
+  `${siteConfig.siteUrl}/${os}/${category.slug}/`,
+  pageTitle,
+  pageDescription,
+  breadcrumbs,
+  apps,
+  siteConfig,
+);
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  canonicalPath={`/${os}/${category.slug}/`}
+  robots={robots}
+  jsonLd={jsonLd}
+>
+  <nav aria-label="Breadcrumb" class="mb-4 text-xs text-slate-500" data-pagefind-ignore>
+    <ol class="flex flex-wrap items-center gap-1.5">
+      <li><a href="/" class="hover:text-[var(--accent)] hover:underline">{ui.breadcrumbHome}</a></li>
+      <li aria-hidden="true">/</li>
+      <li><a href={`/${os}/`} class="hover:text-[var(--accent)] hover:underline">{osLabel}</a></li>
+      <li aria-hidden="true">/</li>
+      <li class="font-semibold text-slate-800">{category.name}</li>
+    </ol>
+  </nav>
+
+  <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5 sm:p-6">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 text-[var(--accent)]">
+        <PlatformIcon os={os} size={22} />
+        <h1 class="text-2xl font-extrabold text-[var(--ink-primary)]">{pageTitle}</h1>
+      </div>
+      <span
+        class:list={[
+          'rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold',
+          indexable
+            ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'
+            : 'bg-amber-100 text-amber-900',
+        ]}
+      >
+        {robots}
+      </span>
+    </div>
+    <p class="mt-2 text-sm text-[var(--ink-secondary)]">{category.description}</p>
+
+    {
+      !indexable && (
+        <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
+          <p class="font-bold">{ui.thinHubNoticeTitle}</p>
+          <p class="mt-1">{ui.thinHubNoticeBody}</p>
+        </div>
+      )
+    }
+  </section>
+
+  <section class="mt-6 space-y-3.5">
+    {apps.map((app) => <AppCard app={app} category={category} />)}
+  </section>
+</BaseLayout>

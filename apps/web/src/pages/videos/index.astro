@@ -1,0 +1,43 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AppCard from '../../components/AppCard.astro';
+import { siteConfig, ui } from '../../config/sites.js';
+import { getApps, getCategories } from '../../lib/cms.js';
+import { buildListPageGraph } from '../../lib/jsonld.js';
+
+const [apps, categories] = await Promise.all([getApps(), getCategories()]);
+const videoApps = apps.filter((a) => Boolean(a.video));
+const categoriesBySlug = new Map(categories.map((c) => [c.slug, c]));
+
+const jsonLd = buildListPageGraph(
+  `${siteConfig.siteUrl}/videos/`,
+  ui.videosPageTitle,
+  ui.videosPageSubtitle,
+  [
+    { name: ui.breadcrumbHome, url: `${siteConfig.siteUrl}/` },
+    { name: ui.videosPageTitle, url: `${siteConfig.siteUrl}/videos/` },
+  ],
+  videoApps,
+  siteConfig,
+);
+---
+
+<BaseLayout
+  title={ui.videosPageTitle}
+  description={ui.videosPageSubtitle}
+  canonicalPath="/videos/"
+  jsonLd={jsonLd}
+>
+  <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5 sm:p-6">
+    <h1 class="text-2xl font-extrabold text-[var(--ink-primary)]">{ui.videosPageTitle}</h1>
+    <p class="mt-2 text-sm text-[var(--ink-secondary)]">{ui.videosPageSubtitle}</p>
+  </section>
+
+  <section class="mt-6 space-y-3.5">
+    {
+      videoApps.map((app) => (
+        <AppCard app={app} category={categoriesBySlug.get(app.categorySlug)} />
+      ))
+    }
+  </section>
+</BaseLayout>

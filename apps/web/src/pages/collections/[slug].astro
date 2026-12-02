@@ -1,0 +1,83 @@
+---
+import type { TopicCollection } from '@app-picks/shared';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AppCard from '../../components/AppCard.astro';
+import { siteConfig, ui } from '../../config/sites.js';
+import { getApps, getCategories, getTopics } from '../../lib/cms.js';
+import { buildListPageGraph } from '../../lib/jsonld.js';
+
+export async function getStaticPaths() {
+  const topics = await getTopics();
+  return topics.map((topic) => ({
+    params: { slug: topic.slug },
+    props: { topic },
+  }));
+}
+
+interface Props {
+  topic: TopicCollection;
+}
+
+const { topic } = Astro.props;
+const [allApps, categories] = await Promise.all([getApps(), getCategories()]);
+const appsBySlug = new Map(allApps.map((a) => [a.slug, a]));
+const categoriesBySlug = new Map(categories.map((c) => [c.slug, c]));
+
+const topicApps = topic.appSlugs
+  .map((slug) => appsBySlug.get(slug))
+  .filter((a): a is NonNullable<typeof a> => Boolean(a));
+
+const breadcrumbs = [
+  { name: ui.breadcrumbHome, url: `${siteConfig.siteUrl}/` },
+  { name: topic.badge, url: `${siteConfig.siteUrl}/collections/${topic.slug}/` },
+];
+
+const jsonLd = buildListPageGraph(
+  `${siteConfig.siteUrl}/collections/${topic.slug}/`,
+  topic.title,
+  topic.tldr,
+  breadcrumbs,
+  topicApps,
+  siteConfig,
+);
+---
+
+<BaseLayout
+  title={topic.title}
+  description={topic.tldr}
+  canonicalPath={`/collections/${topic.slug}/`}
+  jsonLd={jsonLd}
+>
+  <article data-pagefind-body>
+    <header class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5 sm:p-7">
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="rounded bg-[var(--accent-soft)] px-2.5 py-0.5 font-bold text-[var(--accent-ink)]">
+          {topic.badge}
+        </span>
+        <span class="font-mono text-slate-500">
+          {ui.verifiedLabel}: {topic.updatedAt}
+        </span>
+        <span class="text-slate-500">
+          {topicApps.length} {ui.collectionCountSuffix}
+        </span>
+      </div>
+
+      <h1 class="mt-2.5 text-2xl font-extrabold text-[var(--ink-primary)] sm:text-3xl">
+        {topic.title}
+      </h1>
+      <p class="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 text-sm font-medium text-[var(--ink-primary)]">
+        {topic.tldr}
+      </p>
+      <p class="mt-3 text-sm text-[var(--ink-secondary)]">{topic.description}</p>
+      <p class="mt-2 text-xs text-slate-500">{topic.editorNote}</p>
+    </header>
+
+    <section class="mt-6 space-y-3.5">
+      {
+        topicApps.map((app) => (
+          <AppCard app={app} category={categoriesBySlug.get(app.categorySlug)} />
+        ))
+      }
+    </section>
+  </article>
+</BaseLayout>

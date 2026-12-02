@@ -1,0 +1,376 @@
+---
+import { marked } from 'marked';
+import type { SoftwareApp } from '@app-picks/shared';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PlatformIcon from '../../components/PlatformIcon.astro';
+import VideoFacade from '../../components/VideoFacade.astro';
+import DownloadCard from '../../components/DownloadCard.astro';
+import ArtalkComments from '../../components/ArtalkComments.astro';
+import { SITE_TARGET, formatOsLabel, siteConfig, ui } from '../../config/sites.js';
+import {
+  getAlternativesForApp,
+  getApps,
+  getCategoryBySlug,
+} from '../../lib/cms.js';
+import { buildAppDetailGraph } from '../../lib/jsonld.js';
+
+export async function getStaticPaths() {
+  const apps = await getApps();
+  return apps.map((app) => ({
+    params: { slug: app.slug },
+    props: { app },
+  }));
+}
+
+interface Props {
+  app: SoftwareApp;
+}
+
+const { app } = Astro.props;
+const category = await getCategoryBySlug(app.categorySlug);
+const alternatives = await getAlternativesForApp(app);
+const comparisonPeers = [app, ...alternatives.slice(0, 3)];
+const bodyHtml = await marked.parse(app.bodyMarkdown);
+
+const primaryOs = app.platforms[0];
+const breadcrumbs = [
+  { name: ui.breadcrumbHome, url: `${siteConfig.siteUrl}/` },
+  { name: formatOsLabel(primaryOs), url: `${siteConfig.siteUrl}/${primaryOs}/` },
+  ...(category
+    ? [
+        {
+          name: category.name,
+          url: `${siteConfig.siteUrl}/${primaryOs}/${category.slug}/`,
+        },
+      ]
+    : []),
+  { name: app.name, url: `${siteConfig.siteUrl}/app/${app.slug}/` },
+];
+
+const jsonLd = buildAppDetailGraph(app, category, breadcrumbs, siteConfig);
+const markdownTwinHref = `/app/${app.slug}.md`;
+const isGlobal = SITE_TARGET === 'global';
+---
+
+<BaseLayout
+  title={`${app.name} — ${app.subtitle}`}
+  description={app.tldr}
+  canonicalPath={`/app/${app.slug}/`}
+  markdownTwinHref={markdownTwinHref}
+  jsonLd={jsonLd}
+  ogType="article"
+>
+  <!-- Breadcrumbs -->
+  <nav aria-label="Breadcrumb" class="mb-4 text-xs text-slate-500" data-pagefind-ignore>
+    <ol class="flex flex-wrap items-center gap-1.5">
+      {
+        breadcrumbs.map((crumb, idx) => (
+          <li class="inline-flex items-center gap-1.5">
+            {idx > 0 && <span aria-hidden="true">/</span>}
+            {idx < breadcrumbs.length - 1 ? (
+              <a href={crumb.url.replace(siteConfig.siteUrl, '')} class="hover:text-[var(--accent)] hover:underline">
+                {crumb.name}
+              </a>
+            ) : (
+              <span class="font-semibold text-slate-800">{crumb.name}</span>
+            )}
+          </li>
+        ))
+      }
+    </ol>
+  </nav>
+
+  <article data-pagefind-body class="mx-auto max-w-4xl">
+    <!-- BLOCK 1: H1 + Answer-First TL;DR Definition Lead -->
+    <header class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5 sm:p-7">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div class="flex items-start gap-4">
+          <div
+            class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-lg font-extrabold text-white shadow-xs"
+            style={`background-color: ${app.accentColor};`}
+            aria-hidden="true"
+          >
+            {app.iconBadge}
+          </div>
+          <div>
+            <h1 class="text-2xl font-extrabold tracking-tight text-[var(--ink-primary)] sm:text-3xl">
+              {app.name}
+              <span class="mt-1 block text-base font-medium text-[var(--ink-secondary)] sm:text-lg">
+                {app.subtitle}
+              </span>
+            </h1>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-end gap-1 text-right">
+          <span class="rounded-lg bg-[var(--accent-soft)] px-2.5 py-1 text-sm font-extrabold text-[var(--accent-ink)]">
+            {app.rating.toFixed(1)} / 5.0
+          </span>
+          <span class="text-[11px] text-slate-500">
+            {ui.verifiedLabel}: {app.verifiedDate}
+          </span>
+        </div>
+      </div>
+
+      <!-- 80-char Answer-First TL;DR Lead right below H1 -->
+      <div
+        class:list={[
+          'mt-5 rounded-xl border p-4',
+          isGlobal
+            ? 'border-teal-200 bg-teal-50/70'
+            : 'border-emerald-200 bg-emerald-50/60',
+        ]}
+      >
+        <div class="text-xs font-bold uppercase tracking-wide text-[var(--accent-ink)]">
+          {ui.quickVerdictTitle}
+        </div>
+        <p class="mt-1.5 text-base font-medium leading-relaxed text-[var(--ink-primary)]">
+          {app.tldr}
+        </p>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+        <div class="flex flex-wrap items-center gap-2">
+          {
+            app.platforms.map((os) => (
+              <a
+                href={`/${os}/`}
+                class="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 font-medium text-slate-700 hover:bg-slate-200"
+              >
+                <PlatformIcon os={os} showLabel size={13} />
+              </a>
+            ))
+          }
+          {
+            app.openSource && (
+              <span class="rounded-md bg-[var(--accent-soft)] px-2 py-1 font-semibold text-[var(--accent-ink)]">
+                {ui.openSourceBadge}
+              </span>
+            )
+          }
+          {
+            app.adFree && (
+              <span class="rounded-md bg-sky-100 px-2 py-1 font-semibold text-sky-900">
+                {ui.adFreeBadge}
+              </span>
+            )
+          }
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <a href="#download" class="font-bold text-[var(--accent)] hover:underline">
+            {ui.downloadSectionTitle} ↓
+          </a>
+          <a
+            href={markdownTwinHref}
+            class="rounded border border-slate-200 px-2 py-0.5 font-mono text-[11px] text-slate-600 hover:border-[var(--accent)] hover:text-[var(--accent)]"
+          >
+            {ui.markdownTwinLabel}
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- BLOCK 2: Native Semantic Fact Sheet Table -->
+    <section class="mt-6 rounded-xl border border-[var(--border-subtle)] bg-white p-5">
+      <h2 class="text-lg font-bold text-[var(--ink-primary)]">{ui.factSheetTitle}</h2>
+      <div class="mt-3 overflow-x-auto">
+        <table class="fact-table">
+          <caption>
+            {app.name} — {ui.factSheetCaptionSuffix}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" class="w-44">{ui.colAttribute}</th>
+              <th scope="col">{ui.colValue}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">{ui.rowPlatforms}</th>
+              <td>{app.platforms.map(formatOsLabel).join(' / ')}</td>
+            </tr>
+            <tr>
+              <th scope="row">{ui.rowVersion}</th>
+              <td class="font-mono">{app.version}</td>
+            </tr>
+            <tr>
+              <th scope="row">{ui.rowSize}</th>
+              <td>{app.sizeDisplay}</td>
+            </tr>
+            <tr>
+              <th scope="row">{ui.rowOsRequirements}</th>
+              <td>{app.osRequirements}</td>
+            </tr>
+            <tr>
+              <th scope="row">{ui.rowLicense}</th>
+              <td>{app.license}</td>
+            </tr>
+            <tr>
+              <th scope="row">{ui.rowPricing}</th>
+              <td>{app.pricingLabel}</td>
+            </tr>
+            <tr>
+              <th scope="row">{ui.rowAdFree}</th>
+              <td>{app.adFreeNote}</td>
+            </tr>
+            <tr>
+              <th scope="row">{ui.rowNetwork}</th>
+              <td>{app.networkRequirement}</td>
+            </tr>
+            <tr>
+              <th scope="row">{ui.rowTestedEnv}</th>
+              <td>{app.testedEnv}</td>
+            </tr>
+            <tr>
+              <th scope="row">{ui.rowVerifiedDate}</th>
+              <td class="font-mono">{app.verifiedDate} ({app.reviewAuthor})</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- BLOCK 3: Decision Boundary (Best For vs Skip If) -->
+    <section class="mt-6 rounded-xl border border-[var(--border-subtle)] bg-white p-5">
+      <h2 class="text-lg font-bold text-[var(--ink-primary)]">{ui.decisionTitle}</h2>
+      <div class="mt-4 grid gap-4 md:grid-cols-2">
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+          <h3 class="text-sm font-bold text-emerald-900">{ui.bestForTitle}</h3>
+          <ul class="mt-2.5 list-disc space-y-1.5 pl-5 text-sm text-emerald-950">
+            {app.bestFor.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+        <div class="rounded-xl border border-rose-200 bg-rose-50/50 p-4">
+          <h3 class="text-sm font-bold text-rose-900">{ui.skipIfTitle}</h3>
+          <ul class="mt-2.5 list-disc space-y-1.5 pl-5 text-sm text-rose-950">
+            {app.skipIf.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hands-On Editorial Body -->
+    <section class="mt-6 rounded-xl border border-[var(--border-subtle)] bg-white p-5 sm:p-6">
+      <h2 class="text-lg font-bold text-[var(--ink-primary)]">{ui.editorialReviewTitle}</h2>
+      <p class="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">{app.summary}</p>
+      <div class="editorial-prose mt-3" set:html={bodyHtml} />
+    </section>
+
+    <!-- BLOCK 4: Video Tutorial Facade + Clickable HowTo Chapters -->
+    {app.video && <VideoFacade video={app.video} appSlug={app.slug} />}
+
+    <!-- BLOCK 5: Horizontal Comparison Matrix Table -->
+    {
+      comparisonPeers.length > 1 && (
+        <section class="mt-8 rounded-xl border border-[var(--border-subtle)] bg-white p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-lg font-bold text-[var(--ink-primary)]">
+              {app.name} {ui.comparisonTitleSuffix}
+            </h2>
+            <a
+              href={`/alternatives/${app.slug}/`}
+              class="text-xs font-semibold text-[var(--accent)] hover:underline"
+            >
+              {ui.comparisonViewAllAlternatives}
+            </a>
+          </div>
+          <div class="mt-3 overflow-x-auto">
+            <table class="fact-table">
+              <caption>
+                {app.name} — {ui.comparisonCaptionSuffix}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{ui.colAppName}</th>
+                  <th scope="col">{ui.colPricing}</th>
+                  <th scope="col">{ui.colOpenSource}</th>
+                  <th scope="col">{ui.colAdFree}</th>
+                  <th scope="col">{ui.colPlatforms}</th>
+                  <th scope="col">{ui.colRating}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {comparisonPeers.map((peer) => {
+                  const isCurrent = peer.slug === app.slug;
+                  return (
+                    <tr class={isCurrent ? 'bg-emerald-50/40 font-medium' : ''}>
+                      <th scope="row">
+                        {isCurrent ? (
+                          <span>
+                            {peer.name}{' '}
+                            <span class="ml-1 rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--accent-ink)]">
+                              {ui.alternativesCurrentBadge}
+                            </span>
+                          </span>
+                        ) : (
+                          <a
+                            href={`/app/${peer.slug}/`}
+                            class="text-[var(--accent)] hover:underline"
+                          >
+                            {peer.name}
+                          </a>
+                        )}
+                      </th>
+                      <td>{peer.pricingLabel}</td>
+                      <td>{peer.openSource ? ui.yesLabel : ui.noLabel}</td>
+                      <td>{peer.adFree ? ui.yesLabel : ui.noLabel}</td>
+                      <td>{peer.platforms.map(formatOsLabel).join(', ')}</td>
+                      <td class="font-mono">{peer.rating.toFixed(1)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )
+    }
+
+    <!-- BLOCK 6: Natural-Language FAQ + Bottom DownloadCard + Version Changelog -->
+    <section id="faq" class="mt-8 rounded-xl border border-[var(--border-subtle)] bg-white p-5">
+      <h2 class="text-lg font-bold text-[var(--ink-primary)]">{ui.faqSectionTitle}</h2>
+      <div class="mt-4 space-y-4">
+        {
+          app.faqs.map((faq) => (
+            <div class="rounded-lg border border-slate-100 bg-[var(--surface-subtle)] p-4">
+              <h3 class="text-base font-bold text-[var(--ink-primary)]">{faq.question}</h3>
+              <p class="mt-1.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
+                {faq.answer}
+              </p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <DownloadCard app={app} />
+
+    {
+      app.changelog.length > 0 && (
+        <section class="mt-8 rounded-xl border border-[var(--border-subtle)] bg-white p-5">
+          <h2 class="text-lg font-bold text-[var(--ink-primary)]">{ui.changelogTitle}</h2>
+          <ol class="mt-3 space-y-3">
+            {app.changelog.map((rel) => (
+              <li class="border-l-2 border-[var(--accent)] pl-3.5">
+                <div class="flex items-center gap-2 text-sm font-bold text-[var(--ink-primary)]">
+                  <span class="font-mono">v{rel.version}</span>
+                  <span class="text-xs font-normal text-slate-500">{rel.date}</span>
+                </div>
+                <ul class="mt-1 list-disc space-y-1 pl-4 text-xs text-[var(--ink-secondary)]">
+                  {rel.highlights.map((h) => <li>{h}</li>)}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )
+    }
+
+    {
+      SITE_TARGET === 'cn' && (
+        <ArtalkComments pageKey={`/app/${app.slug}/`} pageTitle={app.name} />
+      )
+    }
+  </article>
+</BaseLayout>

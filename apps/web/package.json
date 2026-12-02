@@ -1,0 +1,30 @@
+{
+  "name": "@app-picks/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/run-astro.mjs dev",
+    "dev:cn": "node scripts/run-astro.mjs cn dev",
+    "dev:global": "node scripts/run-astro.mjs global dev",
+    "build": "node scripts/run-astro.mjs build",
+    "build:cn": "node scripts/run-astro.mjs cn build",
+    "build:global": "node scripts/run-astro.mjs global build",
+    "preview": "astro preview",
+    "typecheck": "astro check"
+  },
+  "dependencies": {
+    "@app-picks/shared": "workspace:*",
+    "@astrojs/rss": "^4.0.12",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^5.18.2",
+    "marked": "^15.0.7",
+    "pagefind": "^1.6.0",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^22.13.0",
+    "typescript": "^5.8.3"
+  }
+}

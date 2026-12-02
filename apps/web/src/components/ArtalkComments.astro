@@ -1,0 +1,64 @@
+---
+import { ui } from '../config/sites.js';
+
+interface Props {
+  pageKey: string;
+  pageTitle: string;
+}
+
+const { pageKey, pageTitle } = Astro.props;
+const artalkServer = import.meta.env.PUBLIC_ARTALK_SERVER;
+const artalkSite = import.meta.env.PUBLIC_ARTALK_SITE || 'App Picks';
+---
+
+<section
+  id="comments"
+  class="mt-10 rounded-xl border border-[var(--border-subtle)] bg-white p-5"
+  data-pagefind-ignore
+>
+  <h2 class="text-lg font-bold text-[var(--ink-primary)]">{ui.commentsTitle}</h2>
+  {
+    artalkServer ? (
+      <div>
+        <div
+          id="artalk-comments-mount"
+          class="mt-4"
+          data-server={artalkServer}
+          data-site={artalkSite}
+          data-page-key={pageKey}
+          data-page-title={pageTitle}
+        />
+        <script is:inline>
+          (() => {
+            const mount = document.getElementById('artalk-comments-mount');
+            if (!mount) return;
+            const server = mount.dataset.server;
+            if (!server) return;
+            const css = document.createElement('link');
+            css.rel = 'stylesheet';
+            css.href = `${server.replace(/\/+$/, '')}/dist/Artalk.css`;
+            document.head.appendChild(css);
+
+            const script = document.createElement('script');
+            script.src = `${server.replace(/\/+$/, '')}/dist/Artalk.js`;
+            script.async = true;
+            script.onload = () => {
+              if (window.Artalk) {
+                window.Artalk.init({
+                  el: '#artalk-comments-mount',
+                  pageKey: mount.dataset.pageKey,
+                  pageTitle: mount.dataset.pageTitle,
+                  server,
+                  site: mount.dataset.site,
+                });
+              }
+            };
+            document.body.appendChild(script);
+          })();
+        </script>
+      </div>
+    ) : (
+      <p class="mt-2 text-xs text-[var(--ink-secondary)]">{ui.commentsStandbyNote}</p>
+    )
+  }
+</section>

@@ -1,0 +1,10 @@
+---
+const umamiScriptUrl = import.meta.env.PUBLIC_UMAMI_SCRIPT_URL;
+const umamiWebsiteId = import.meta.env.PUBLIC_UMAMI_WEBSITE_ID;
+---
+
+{
+  umamiScriptUrl && umamiWebsiteId && (
+    <script defer src={umamiScriptUrl} data-website-id={umamiWebsiteId}></script>
+  )
+}

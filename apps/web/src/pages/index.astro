@@ -1,0 +1,189 @@
+---
+import { ALL_PLATFORMS } from '@app-picks/shared';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AppCard from '../components/AppCard.astro';
+import PagefindSearch from '../components/PagefindSearch.astro';
+import PlatformIcon from '../components/PlatformIcon.astro';
+import { SITE_TARGET, formatOsLabel, siteConfig, ui } from '../config/sites.js';
+import { getAllOsCategoryPairs, getDataset } from '../lib/cms.js';
+import { buildListPageGraph } from '../lib/jsonld.js';
+import { isOsCategoryIndexable } from '../lib/seo-gates.js';
+
+const { apps, categories, topics } = await getDataset();
+const categoriesBySlug = new Map(categories.map((c) => [c.slug, c]));
+const osCategoryPairs = await getAllOsCategoryPairs();
+
+const sortedApps = [...apps].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+const featuredApp = sortedApps.find((a) => a.featured) ?? sortedApps[0];
+const isGlobal = SITE_TARGET === 'global';
+
+const jsonLd = buildListPageGraph(
+  `${siteConfig.siteUrl}/`,
+  siteConfig.siteName,
+  siteConfig.description,
+  [{ name: ui.breadcrumbHome, url: `${siteConfig.siteUrl}/` }],
+  sortedApps,
+  siteConfig,
+);
+---
+
+<BaseLayout
+  title={siteConfig.siteName}
+  description={siteConfig.description}
+  canonicalPath="/"
+  jsonLd={jsonLd}
+>
+  <!-- Hero & Static Search -->
+  <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5 sm:p-6">
+    <h1 class="text-2xl font-extrabold tracking-tight text-[var(--ink-primary)] sm:text-3xl">
+      {ui.homeHeroTitle}
+    </h1>
+    <p class="mt-2 max-w-3xl text-sm text-[var(--ink-secondary)]">
+      {ui.homeHeroSubtitle}
+    </p>
+    <div class="mt-4 max-w-2xl">
+      <PagefindSearch />
+    </div>
+  </section>
+
+  {
+    isGlobal && featuredApp && (
+      <section class="mt-6 rounded-2xl border border-teal-200 bg-teal-50/70 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="rounded-full bg-[var(--accent)] px-2.5 py-0.5 text-xs font-bold text-white">
+            {ui.quickVerdictTitle} · {featuredApp.name}
+          </span>
+          <span class="text-xs font-mono text-teal-900">
+            {ui.verifiedLabel}: {featuredApp.verifiedDate}
+          </span>
+        </div>
+        <p class="mt-2 text-sm font-medium text-slate-800">{featuredApp.tldr}</p>
+        <div class="mt-3 flex flex-wrap items-center gap-3 text-xs">
+          <a
+            href={`/app/${featuredApp.slug}/`}
+            class="font-bold text-[var(--accent-ink)] hover:underline"
+          >
+            {ui.readReviewCta}
+          </a>
+          <a
+            href={`/app/${featuredApp.slug}.md`}
+            class="font-mono text-slate-600 hover:text-[var(--accent)] hover:underline"
+          >
+            {ui.markdownTwinLabel}
+          </a>
+        </div>
+      </section>
+    )
+  }
+
+  <!-- Main Two-Column Editorial Layout (Appinn-style on CN / Indie Editorial on Global) -->
+  <div class="mt-6 grid gap-6 lg:grid-cols-12">
+    <section class="lg:col-span-8">
+      <div class="mb-3 flex items-center justify-between">
+        <h2 class="text-lg font-bold text-[var(--ink-primary)]">{ui.latestReviewsTitle}</h2>
+        <span class="text-xs text-slate-500">
+          {sortedApps.length} {ui.appsCountUnit}
+        </span>
+      </div>
+
+      <div class="space-y-3.5">
+        {
+          sortedApps.map((app) => (
+            <AppCard app={app} category={categoriesBySlug.get(app.categorySlug)} />
+          ))
+        }
+      </div>
+    </section>
+
+    <aside class="space-y-5 lg:col-span-4" data-pagefind-ignore>
+      <!-- Curated Collections -->
+      <section class="rounded-xl border border-[var(--border-subtle)] bg-white p-4">
+        <h2 class="text-sm font-bold uppercase tracking-wide text-[var(--ink-primary)]">
+          {ui.featuredCollectionsTitle}
+        </h2>
+        <div class="mt-3 space-y-3">
+          {
+            topics.map((topic) => (
+              <a
+                href={`/collections/${topic.slug}/`}
+                class="block rounded-lg border border-slate-100 bg-[var(--surface-subtle)] p-3 transition-colors hover:border-[var(--accent)]"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--accent-ink)]">
+                    {topic.badge}
+                  </span>
+                  <span class="text-[11px] text-slate-500">
+                    {topic.appSlugs.length} {ui.collectionCountSuffix}
+                  </span>
+                </div>
+                <div class="mt-1.5 text-sm font-bold text-[var(--ink-primary)]">{topic.title}</div>
+                <p class="mt-1 text-xs text-[var(--ink-secondary)] line-clamp-2">{topic.tldr}</p>
+              </a>
+            ))
+          }
+        </div>
+      </section>
+
+      <!-- Browse by Platform -->
+      <section class="rounded-xl border border-[var(--border-subtle)] bg-white p-4">
+        <h2 class="text-sm font-bold uppercase tracking-wide text-[var(--ink-primary)]">
+          {ui.browseByPlatformTitle}
+        </h2>
+        <div class="mt-3 grid grid-cols-2 gap-2">
+          {
+            ALL_PLATFORMS.map((os) => {
+              const count = apps.filter((a) => a.platforms.includes(os)).length;
+              return (
+                <a
+                  href={`/${os}/`}
+                  class="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                >
+                  <PlatformIcon os={os} showLabel size={14} />
+                  <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
+                    {count}
+                  </span>
+                </a>
+              );
+            })
+          }
+        </div>
+      </section>
+
+      <!-- Programmatic OS x Category Hubs -->
+      <section class="rounded-xl border border-[var(--border-subtle)] bg-white p-4">
+        <h2 class="text-sm font-bold uppercase tracking-wide text-[var(--ink-primary)]">
+          {ui.browseByCategoryTitle}
+        </h2>
+        <ul class="mt-3 space-y-1.5 text-xs">
+          {
+            osCategoryPairs.map(({ os, category, apps: matched }) => {
+              const indexable = isOsCategoryIndexable(matched.length);
+              return (
+                <li>
+                  <a
+                    href={`/${os}/${category.slug}/`}
+                    class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100"
+                  >
+                    <span>
+                      {formatOsLabel(os)} · {category.name}
+                    </span>
+                    <span
+                      class:list={[
+                        'rounded px-1.5 py-0.5 font-mono text-[11px]',
+                        indexable
+                          ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'
+                          : 'bg-slate-100 text-slate-500',
+                      ]}
+                    >
+                      {matched.length}
+                    </span>
+                  </a>
+                </li>
+              );
+            })
+          }
+        </ul>
+      </section>
+    </aside>
+  </div>
+</BaseLayout>

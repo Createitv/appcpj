@@ -1,0 +1,157 @@
+---
+import type { SoftwareApp } from '@app-picks/shared';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AppCard from '../../components/AppCard.astro';
+import { formatOsLabel, siteConfig, ui } from '../../config/sites.js';
+import { getAlternativesForApp, getApps, getCategories } from '../../lib/cms.js';
+import { buildListPageGraph } from '../../lib/jsonld.js';
+import { getRobotsContent, isAlternativesIndexable } from '../../lib/seo-gates.js';
+
+export async function getStaticPaths() {
+  const apps = await getApps();
+  return apps.map((app) => ({
+    params: { slug: app.slug },
+    props: { app },
+  }));
+}
+
+interface Props {
+  app: SoftwareApp;
+}
+
+const { app } = Astro.props;
+const [alternatives, categories] = await Promise.all([
+  getAlternativesForApp(app),
+  getCategories(),
+]);
+const categoriesBySlug = new Map(categories.map((c) => [c.slug, c]));
+
+const indexable = isAlternativesIndexable(alternatives.length);
+const robots = getRobotsContent(indexable);
+
+const pageTitle = `${app.name} ${ui.alternativesPageTitleSuffix}`;
+const pageDescription = `${ui.alternativesSubtitlePrefix} ${app.name}: ${alternatives.map((a) => a.name).join(', ') || app.subtitle}`;
+
+const breadcrumbs = [
+  { name: ui.breadcrumbHome, url: `${siteConfig.siteUrl}/` },
+  { name: app.name, url: `${siteConfig.siteUrl}/app/${app.slug}/` },
+  {
+    name: ui.alternativesPageTitleSuffix,
+    url: `${siteConfig.siteUrl}/alternatives/${app.slug}/`,
+  },
+];
+
+const comparisonList = [app, ...alternatives];
+const jsonLd = buildListPageGraph(
+  `${siteConfig.siteUrl}/alternatives/${app.slug}/`,
+  pageTitle,
+  pageDescription,
+  breadcrumbs,
+  alternatives,
+  siteConfig,
+);
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  canonicalPath={`/alternatives/${app.slug}/`}
+  robots={robots}
+  jsonLd={jsonLd}
+>
+  <nav aria-label="Breadcrumb" class="mb-4 text-xs text-slate-500" data-pagefind-ignore>
+    <ol class="flex flex-wrap items-center gap-1.5">
+      <li><a href="/" class="hover:text-[var(--accent)] hover:underline">{ui.breadcrumbHome}</a></li>
+      <li aria-hidden="true">/</li>
+      <li>
+        <a href={`/app/${app.slug}/`} class="hover:text-[var(--accent)] hover:underline">
+          {app.name}
+        </a>
+      </li>
+      <li aria-hidden="true">/</li>
+      <li class="font-semibold text-slate-800">{ui.alternativesPageTitleSuffix}</li>
+    </ol>
+  </nav>
+
+  <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5 sm:p-6">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h1 class="text-2xl font-extrabold text-[var(--ink-primary)]">{pageTitle}</h1>
+      <span
+        class:list={[
+          'rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold',
+          indexable
+            ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'
+            : 'bg-amber-100 text-amber-900',
+        ]}
+      >
+        {robots}
+      </span>
+    </div>
+    <p class="mt-2 text-sm text-[var(--ink-secondary)]">{app.tldr}</p>
+
+    {
+      !indexable && (
+        <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
+          <p class="font-bold">{ui.thinHubNoticeTitle}</p>
+          <p class="mt-1">{ui.thinHubNoticeBody}</p>
+        </div>
+      )
+    }
+  </section>
+
+  {
+    comparisonList.length > 1 && (
+      <section class="mt-6 rounded-xl border border-[var(--border-subtle)] bg-white p-5">
+        <div class="overflow-x-auto">
+          <table class="fact-table">
+            <caption>
+              {app.name} — {ui.comparisonCaptionSuffix}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">{ui.colAppName}</th>
+                <th scope="col">{ui.colPricing}</th>
+                <th scope="col">{ui.colOpenSource}</th>
+                <th scope="col">{ui.colAdFree}</th>
+                <th scope="col">{ui.colPlatforms}</th>
+                <th scope="col">{ui.colRating}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {comparisonList.map((peer) => {
+                const isBaseline = peer.slug === app.slug;
+                return (
+                  <tr class={isBaseline ? 'bg-emerald-50/40 font-medium' : ''}>
+                    <th scope="row">
+                      <a href={`/app/${peer.slug}/`} class="text-[var(--accent)] hover:underline">
+                        {peer.name}
+                      </a>
+                      {isBaseline && (
+                        <span class="ml-1.5 rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--accent-ink)]">
+                          {ui.alternativesCurrentBadge}
+                        </span>
+                      )}
+                    </th>
+                    <td>{peer.pricingLabel}</td>
+                    <td>{peer.openSource ? ui.yesLabel : ui.noLabel}</td>
+                    <td>{peer.adFree ? ui.yesLabel : ui.noLabel}</td>
+                    <td>{peer.platforms.map(formatOsLabel).join(', ')}</td>
+                    <td class="font-mono">{peer.rating.toFixed(1)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="mt-6 space-y-3.5">
+    {
+      alternatives.map((alt) => (
+        <AppCard app={alt} category={categoriesBySlug.get(alt.categorySlug)} />
+      ))
+    }
+  </section>
+</BaseLayout>

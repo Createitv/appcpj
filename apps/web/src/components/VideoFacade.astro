@@ -1,0 +1,155 @@
+---
+import type { VideoTutorial } from '@app-picks/shared';
+import { formatSeconds, ui } from '../config/sites.js';
+
+interface Props {
+  video: VideoTutorial;
+  appSlug: string;
+}
+
+const { video, appSlug } = Astro.props;
+const playerId = `video-facade-${appSlug}`;
+const providerLabel =
+  video.provider === 'bilibili'
+    ? 'Bilibili'
+    : video.provider === 'youtube'
+      ? 'YouTube Lite'
+      : 'ArtPlayer';
+---
+
+<section
+  id="video-tutorial"
+  class="mt-8 rounded-xl border border-[var(--border-subtle)] bg-white p-5"
+>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-lg font-bold text-[var(--ink-primary)]">{ui.videoSectionTitle}</h2>
+    <a
+      href={video.watchUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="text-xs font-semibold text-[var(--accent)] hover:underline"
+    >
+      {ui.videoWatchExternal}
+    </a>
+  </div>
+
+  <p class="mt-1.5 text-sm text-[var(--ink-secondary)]">{video.title}</p>
+
+  <!-- Zero-JS Facade before click -->
+  <div
+    id={playerId}
+    class="relative mt-4 aspect-video w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-900"
+    data-provider={video.provider}
+    data-embed-url={video.embedUrl}
+    data-title={video.title}
+  >
+    <img
+      src={video.thumbnailUrl}
+      alt={video.posterAlt}
+      width="1280"
+      height="720"
+      loading="lazy"
+      class="h-full w-full object-cover"
+    />
+    <div
+      class="absolute inset-0 flex flex-col items-center justify-center bg-black/35 p-4 text-center"
+    >
+      <button
+        type="button"
+        data-facade-play
+        class="inline-flex cursor-pointer items-center gap-2.5 rounded-full bg-white px-5 py-3 text-sm font-bold text-slate-900 shadow-lg transition-transform hover:scale-105"
+      >
+        <svg class="h-5 w-5 text-[var(--accent)]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M8 5v14l11-7z" />
+        </svg>
+        <span>{ui.videoPlayButton}</span>
+      </button>
+      <div class="mt-3 flex items-center gap-2 text-xs text-white/90">
+        <span class="rounded bg-black/60 px-2 py-0.5 font-semibold">{providerLabel}</span>
+        <span class="rounded bg-black/60 px-2 py-0.5 font-mono">{video.durationDisplay}</span>
+      </div>
+    </div>
+  </div>
+
+  <p class="mt-2 text-xs text-slate-500">{ui.videoZeroJsNotice}</p>
+
+  {
+    video.chapters.length > 0 && (
+      <div class="mt-5">
+        <h3 class="text-sm font-bold text-[var(--ink-primary)]">{ui.videoChaptersTitle}</h3>
+        <ol class="mt-2.5 space-y-2">
+          {video.chapters.map((chapter, idx) => (
+            <li
+              id={`t=${chapter.startOffset}`}
+              class="rounded-lg border border-slate-200 bg-[var(--surface-subtle)] p-3"
+            >
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-facade-target={playerId}
+                  data-start-offset={chapter.startOffset}
+                  class="cursor-pointer rounded bg-[var(--accent)] px-2 py-0.5 font-mono text-xs font-semibold text-white hover:opacity-90"
+                >
+                  {formatSeconds(chapter.startOffset)}
+                </button>
+                <span class="text-sm font-semibold text-[var(--ink-primary)]">
+                  {idx + 1}. {chapter.name}
+                </span>
+              </div>
+              <p class="mt-1 text-xs text-[var(--ink-secondary)]">{chapter.summary}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    )
+  }
+</section>
+
+<script is:inline>
+  (() => {
+    function mountVideoIframe(container, startOffset) {
+      if (!container) return;
+      const baseEmbed = container.dataset.embedUrl;
+      const provider = container.dataset.provider;
+      const title = container.dataset.title || 'Video tutorial';
+      if (!baseEmbed) return;
+
+      let src = baseEmbed;
+      if (typeof startOffset === 'number' && startOffset > 0) {
+        const sep = src.includes('?') ? '&' : '?';
+        src = provider === 'bilibili' ? `${src}${sep}t=${startOffset}` : `${src}${sep}start=${startOffset}`;
+      }
+
+      const iframe = document.createElement('iframe');
+      iframe.src = src;
+      iframe.title = title;
+      iframe.className = 'h-full w-full border-0';
+      iframe.allow =
+        'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+      iframe.allowFullscreen = true;
+      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+
+      container.innerHTML = '';
+      container.appendChild(iframe);
+    }
+
+    document.querySelectorAll('[data-facade-play]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const container = btn.closest('[data-embed-url]');
+        mountVideoIframe(container, 0);
+      });
+    });
+
+    document.querySelectorAll('[data-facade-target]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.facadeTarget;
+        const offset = Number(btn.dataset.startOffset || '0');
+        const container = targetId ? document.getElementById(targetId) : null;
+        if (container) {
+          mountVideoIframe(container, offset);
+          container.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      });
+    });
+  })();
+</script>

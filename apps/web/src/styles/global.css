@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+:root {
+  --font-sans: system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --surface-page: #f5f6f8;
+  --surface-card: #ffffff;
+  --surface-subtle: #f1f5f9;
+  --border-subtle: #e2e8f0;
+  --ink-primary: #111827;
+  --ink-secondary: #4b5563;
+  --accent: #15803d;
+  --accent-soft: #dcfce7;
+  --accent-ink: #14532d;
+}
+
+[data-theme="global"] {
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --surface-page: #fafaf9;
+  --surface-card: #ffffff;
+  --surface-subtle: #f5f5f4;
+  --border-subtle: #e7e5e4;
+  --ink-primary: #18181b;
+  --ink-secondary: #52525b;
+  --accent: #0f766e;
+  --accent-soft: #ccfbf1;
+  --accent-ink: #115e59;
+}
+
+html {
+  font-family: var(--font-sans);
+  background-color: var(--surface-page);
+  color: var(--ink-primary);
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+.editorial-prose h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-top: 1.5rem;
+  margin-bottom: 0.65rem;
+  color: var(--ink-primary);
+}
+
+.editorial-prose h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-top: 1.15rem;
+  margin-bottom: 0.45rem;
+  color: var(--ink-primary);
+}
+
+.editorial-prose p {
+  margin-bottom: 0.85rem;
+  color: var(--ink-secondary);
+}
+
+.editorial-prose ul,
+.editorial-prose ol {
+  margin-bottom: 0.9rem;
+  padding-left: 1.35rem;
+  color: var(--ink-secondary);
+}
+
+.editorial-prose ul {
+  list-style-type: disc;
+}
+
+.editorial-prose ol {
+  list-style-type: decimal;
+}
+
+.editorial-prose li {
+  margin-bottom: 0.35rem;
+}
+
+.editorial-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.25rem;
+  padding: 0.1rem 0.35rem;
+  color: var(--ink-primary);
+}
+
+.fact-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.fact-table caption {
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--ink-secondary);
+  margin-bottom: 0.5rem;
+}
+
+.fact-table th,
+.fact-table td {
+  border: 1px solid var(--border-subtle);
+  padding: 0.65rem 0.85rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.fact-table thead th {
+  background-color: var(--surface-subtle);
+  font-weight: 600;
+  color: var(--ink-primary);
+}

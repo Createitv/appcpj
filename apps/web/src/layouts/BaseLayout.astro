@@ -1,0 +1,81 @@
+---
+import '../styles/global.css';
+import { siteConfig } from '../config/sites.js';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import UmamiAnalytics from '../components/UmamiAnalytics.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  robots?: string;
+  markdownTwinHref?: string;
+  jsonLd?: Record<string, unknown>;
+  ogType?: 'website' | 'article';
+}
+
+const {
+  title,
+  description,
+  canonicalPath = Astro.url.pathname,
+  robots = 'index, follow',
+  markdownTwinHref,
+  jsonLd,
+  ogType = 'website',
+} = Astro.props;
+
+const fullTitle = title.includes(siteConfig.siteName)
+  ? title
+  : `${title} — ${siteConfig.siteName}`;
+const canonicalUrl = `${siteConfig.siteUrl}${canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`}`;
+---
+
+<!doctype html>
+<html lang={siteConfig.lang} data-theme={siteConfig.theme}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content={robots} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={`${siteConfig.siteName} RSS`}
+      href={`${siteConfig.siteUrl}/rss.xml`}
+    />
+    {
+      markdownTwinHref && (
+        <link rel="alternate" type="text/markdown" href={markdownTwinHref} />
+      )
+    }
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={siteConfig.siteName} />
+    <meta property="og:locale" content={siteConfig.locale} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+
+    {
+      jsonLd && (
+        <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+      )
+    }
+    <UmamiAnalytics />
+  </head>
+  <body class="flex min-h-screen flex-col">
+    <Header />
+    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

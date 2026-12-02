@@ -1,0 +1,31 @@
+{
+  "name": "app-picks-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "App Picks — Decoupled Open-Source Software Discovery & Editorial Review Platform (Astro 5 + Payload CMS 3 + 6-Layer SEO/GEO Engine)",
+  "packageManager": "pnpm@10.26.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @app-picks/web dev",
+    "dev:cn": "node -e \"process.env.SITE_TARGET='cn';\" && pnpm --filter @app-picks/web dev:cn",
+    "dev:global": "pnpm --filter @app-picks/web dev:global",
+    "dev:cms": "pnpm --filter @app-picks/cms dev",
+    "build": "pnpm --filter @app-picks/web build:cn",
+    "build:cn": "pnpm --filter @app-picks/web build:cn",
+    "build:global": "pnpm --filter @app-picks/web build:global",
+    "preview": "pnpm --filter @app-picks/web preview",
+    "typecheck": "pnpm --filter @app-picks/shared typecheck && pnpm --filter @app-picks/cms typecheck && pnpm --filter @app-picks/web typecheck",
+    "seo:push": "node scripts/seo-push.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "sharp"
+    ]
+  }
+}

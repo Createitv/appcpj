@@ -1,0 +1,182 @@
+import { z } from 'zod';
+
+export const SiteTargetSchema = z.enum(['cn', 'global']);
+export type SiteTarget = z.infer<typeof SiteTargetSchema>;
+
+export const PlatformOSSchema = z.enum(['windows', 'macos', 'ios', 'android']);
+export type PlatformOS = z.infer<typeof PlatformOSSchema>;
+
+export const ALL_PLATFORMS: readonly PlatformOS[] = [
+  'windows',
+  'macos',
+  'ios',
+  'android',
+] as const;
+
+export const PricingModelSchema = z.enum([
+  'open-source',
+  'free',
+  'freemium',
+  'paid',
+]);
+export type PricingModel = z.infer<typeof PricingModelSchema>;
+
+export const DownloadChannelTypeSchema = z.enum([
+  'official',
+  'github',
+  'quark',
+  'lanzou',
+  'winget',
+  'homebrew',
+  'appstore',
+  'playstore',
+  'fdroid',
+  'other',
+]);
+export type DownloadChannelType = z.infer<typeof DownloadChannelTypeSchema>;
+
+export const DownloadChannelSchema = z.object({
+  label: z.string().min(1),
+  url: z.string().url(),
+  channelType: DownloadChannelTypeSchema,
+  platform: PlatformOSSchema.optional(),
+  note: z.string().optional(),
+  extractCode: z.string().optional(),
+  installCommand: z.string().optional(),
+});
+export type DownloadChannel = z.infer<typeof DownloadChannelSchema>;
+
+export const VideoChapterSchema = z.object({
+  name: z.string().min(1),
+  startOffset: z.number().int().nonnegative(),
+  endOffset: z.number().int().positive().optional(),
+  summary: z.string().min(1),
+});
+export type VideoChapter = z.infer<typeof VideoChapterSchema>;
+
+export const VideoTutorialSchema = z.object({
+  title: z.string().min(1),
+  description: z.string().min(1),
+  provider: z.enum(['bilibili', 'youtube', 'self-hosted']),
+  videoId: z.string().min(1),
+  embedUrl: z.string().url(),
+  watchUrl: z.string().url(),
+  durationIso: z.string().min(2),
+  durationDisplay: z.string().min(2),
+  uploadDate: z.string().min(8),
+  thumbnailUrl: z.string().min(1),
+  posterAlt: z.string().min(1),
+  chapters: z.array(VideoChapterSchema).default([]),
+});
+export type VideoTutorial = z.infer<typeof VideoTutorialSchema>;
+
+export const FaqItemSchema = z.object({
+  question: z.string().min(1),
+  answer: z.string().min(1),
+});
+export type FaqItem = z.infer<typeof FaqItemSchema>;
+
+export const VersionEntrySchema = z.object({
+  version: z.string().min(1),
+  date: z.string().min(8),
+  highlights: z.array(z.string().min(1)).min(1),
+});
+export type VersionEntry = z.infer<typeof VersionEntrySchema>;
+
+export const SoftwareAppSchema = z.object({
+  id: z.string().min(1),
+  slug: z.string().regex(/^[a-z0-9-]+$/),
+  siteTarget: SiteTargetSchema,
+  name: z.string().min(1),
+  subtitle: z.string().min(1),
+  /** Answer-First 60-90 char TL;DR definition lead displayed directly under H1 */
+  tldr: z.string().min(20).max(180),
+  summary: z.string().min(20),
+  bodyMarkdown: z.string().min(20),
+  platforms: z.array(PlatformOSSchema).min(1),
+  categorySlug: z.string().min(1),
+  tags: z.array(z.string()).default([]),
+  version: z.string().min(1),
+  sizeDisplay: z.string().min(1),
+  osRequirements: z.string().min(1),
+  license: z.string().min(1),
+  pricing: PricingModelSchema,
+  pricingLabel: z.string().min(1),
+  adFree: z.boolean(),
+  adFreeNote: z.string().min(1),
+  networkRequirement: z.string().min(1),
+  openSource: z.boolean(),
+  officialUrl: z.string().url(),
+  githubUrl: z.string().url().optional(),
+  sameAs: z.array(z.string().url()).default([]),
+  testedEnv: z.string().min(1),
+  verifiedDate: z.string().min(8),
+  publishedAt: z.string().min(8),
+  updatedAt: z.string().min(8),
+  rating: z.number().min(1).max(5),
+  reviewAuthor: z.string().min(1),
+  bestFor: z.array(z.string().min(1)).min(1),
+  skipIf: z.array(z.string().min(1)).min(1),
+  downloadChannels: z.array(DownloadChannelSchema).min(1),
+  video: VideoTutorialSchema.optional(),
+  faqs: z.array(FaqItemSchema).min(1),
+  changelog: z.array(VersionEntrySchema).default([]),
+  alternativeSlugs: z.array(z.string()).default([]),
+  featured: z.boolean().default(false),
+  accentColor: z.string().default('#16a34a'),
+  iconBadge: z.string().min(1).max(4),
+});
+export type SoftwareApp = z.infer<typeof SoftwareAppSchema>;
+
+export const CategorySchema = z.object({
+  slug: z.string().regex(/^[a-z0-9-]+$/),
+  siteTarget: SiteTargetSchema,
+  name: z.string().min(1),
+  description: z.string().min(1),
+  seoDescription: z.string().min(1),
+});
+export type Category = z.infer<typeof CategorySchema>;
+
+export const TopicCollectionSchema = z.object({
+  slug: z.string().regex(/^[a-z0-9-]+$/),
+  siteTarget: SiteTargetSchema,
+  title: z.string().min(1),
+  tldr: z.string().min(20),
+  description: z.string().min(20),
+  badge: z.string().min(1),
+  updatedAt: z.string().min(8),
+  appSlugs: z.array(z.string()).min(1),
+  editorNote: z.string().min(1),
+});
+export type TopicCollection = z.infer<typeof TopicCollectionSchema>;
+
+export const NavLinkSchema = z.object({
+  label: z.string().min(1),
+  href: z.string().min(1),
+  badge: z.string().optional(),
+});
+export type NavLink = z.infer<typeof NavLinkSchema>;
+
+export const SiteTargetConfigSchema = z.object({
+  target: SiteTargetSchema,
+  siteName: z.string().min(1),
+  siteTagline: z.string().min(1),
+  siteUrl: z.string().url(),
+  locale: z.string().min(2),
+  lang: z.string().min(2),
+  theme: z.enum(['cn', 'global']),
+  description: z.string().min(1),
+  organizationName: z.string().min(1),
+  organizationUrl: z.string().url(),
+  authorName: z.string().min(1),
+  pagefindLang: z.enum(['zh', 'en']),
+  robotsAllowedBots: z.array(z.string().min(1)).min(1),
+  navLinks: z.array(NavLinkSchema).min(1),
+});
+export type SiteTargetConfig = z.infer<typeof SiteTargetConfigSchema>;
+
+export interface SeedDataset {
+  apps: SoftwareApp[];
+  categories: Category[];
+  topics: TopicCollection[];
+}
