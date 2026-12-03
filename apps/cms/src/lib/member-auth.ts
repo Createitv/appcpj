@@ -80,6 +80,8 @@ interface MemberRow {
   display_name: string;
   avatar_url: string | null;
   bio: string;
+  marketing_subscribed: boolean;
+  unsubscribe_token: string | null;
   status: string;
   last_login_at: string | Date | null;
   created_at: string | Date;
@@ -98,7 +100,26 @@ export interface PublicMember {
   displayName: string;
   avatarUrl: string | null;
   bio: string;
+  marketingSubscribed: boolean;
   createdAt: string;
+}
+
+function generateUnsubscribeToken(): string {
+  return crypto.randomBytes(24).toString('hex');
+}
+
+export function isSyntheticNoReplyEmail(email: string | null | undefined): boolean {
+  if (!email) return true;
+  const lower = email.trim().toLowerCase();
+  if (!lower) return true;
+  return lower.endsWith('@users.noreply.github.com');
+}
+
+export function memberRequiresEmailBinding(member: {
+  email: string | null;
+  emailVerified: boolean;
+}): boolean {
+  return !member.email || !member.emailVerified || isSyntheticNoReplyEmail(member.email);
 }
 
 export interface AuthenticatedContext {
@@ -150,6 +171,8 @@ export async function ensureMemberTables(pool: PgPoolLike): Promise<void> {
           display_name TEXT NOT NULL,
           avatar_url TEXT,
           bio TEXT NOT NULL DEFAULT '',
+          marketing_subscribed BOOLEAN NOT NULL DEFAULT TRUE,
+          unsubscribe_token TEXT,
           status TEXT NOT NULL DEFAULT 'active',
           last_login_at TIMESTAMPTZ,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -160,6 +183,20 @@ export async function ensureMemberTables(pool: PgPoolLike): Promise<void> {
       await pool.query(`ALTER TABLE site_members ADD COLUMN IF NOT EXISTS google_sub TEXT UNIQUE;`);
       await pool.query(`ALTER TABLE site_members ADD COLUMN IF NOT EXISTS github_id TEXT UNIQUE;`);
       await pool.query(`ALTER TABLE site_members ADD COLUMN IF NOT EXISTS github_login TEXT;`);
+      await pool.query(
+        `ALTER TABLE site_members ADD COLUMN IF NOT EXISTS marketing_subscribed BOOLEAN NOT NULL DEFAULT TRUE;`,
+      );
+      await pool.query(`ALTER TABLE site_members ADD COLUMN IF NOT EXISTS unsubscribe_token TEXT;`);
+      await pool.query(`
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_site_members_unsubscribe_token
+        ON site_members (unsubscribe_token)
+        WHERE unsubscribe_token IS NOT NULL;
+      `);
+      await pool.query(`
+        UPDATE site_members
+        SET unsubscribe_token = md5(random()::text || clock_timestamp()::text || id) || substr(md5(id || random()::text), 1, 16)
+        WHERE unsubscribe_token IS NULL;
+      `);
 
       await pool.query(`
         CREATE TABLE IF NOT EXISTS site_sessions (
@@ -231,6 +268,7 @@ function toPublicMember(row: MemberRow): PublicMember {
     displayName: row.display_name,
     avatarUrl: row.avatar_url || null,
     bio: row.bio || '',
+    marketingSubscribed: row.marketing_subscribed !== false,
     createdAt:
       row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
   };
@@ -298,7 +336,8 @@ export async function getAuthenticatedMember(req: Request): Promise<Authenticate
        s.id AS session_id,
        m.id, m.email, m.email_verified, m.password_hash,
        m.wechat_openid, m.wechat_unionid, m.google_sub, m.github_id, m.github_login,
-       m.display_name, m.avatar_url, m.bio, m.status, m.last_login_at,
+       m.display_name, m.avatar_url, m.bio, m.marketing_subscribed, m.unsubscribe_token,
+       m.status, m.last_login_at,
        m.created_at, m.updated_at
      FROM site_sessions s
      INNER JOIN site_members m ON m.id = s.member_id
@@ -352,7 +391,7 @@ function verifyAntiBotChallengeFromReq(
 async function consumeEmailCode(
   pool: PgPoolLike,
   email: string,
-  purpose: EmailCodePurpose,
+  purpose: EmailCodePurpose | EmailCodePurpose[],
   code: string,
 ): Promise<{ ok: boolean; error?: string; status?: number }> {
   const normalized = normalizeEmail(email);
@@ -361,20 +400,22 @@ async function consumeEmailCode(
     return { ok: false, error: '请输入 6 位数字验证码', status: 400 };
   }
 
+  const purposes = Array.isArray(purpose) ? purpose : [purpose];
   const res = await pool.query<{
     id: number;
+    purpose: EmailCodePurpose;
     code_hash: string;
     attempts: number;
   }>(
-    `SELECT id, code_hash, attempts
+    `SELECT id, purpose, code_hash, attempts
      FROM site_email_codes
      WHERE email = $1
-       AND purpose = $2
+       AND purpose = ANY($2::text[])
        AND used_at IS NULL
        AND expires_at > NOW()
      ORDER BY created_at DESC
      LIMIT 1`,
-    [normalized, purpose],
+    [normalized, purposes],
   );
 
   const record = res.rows[0];
@@ -387,7 +428,7 @@ async function consumeEmailCode(
     return { ok: false, error: '验证码错误次数过多，已失效，请重新获取', status: 429 };
   }
 
-  const expectedHash = hashEmailCode(normalized, purpose, cleanCode);
+  const expectedHash = hashEmailCode(normalized, record.purpose, cleanCode);
   if (!safeEqualStrings(expectedHash, record.code_hash)) {
     const nextAttempts = Number(record.attempts) + 1;
     if (nextAttempts >= EMAIL_CODE_MAX_ATTEMPTS) {
@@ -456,6 +497,7 @@ export async function handleEmailRegisterRequest(req: Request): Promise<Response
     challenge?: unknown;
     pow?: unknown;
     code?: unknown;
+    marketingSubscribed?: unknown;
   };
   try {
     body = (await req.json()) as typeof body;
@@ -477,14 +519,27 @@ export async function handleEmailRegisterRequest(req: Request): Promise<Response
   const password = typeof body.password === 'string' ? body.password : '';
   const displayNameRaw = typeof body.displayName === 'string' ? body.displayName : '';
   const code = typeof body.code === 'string' ? body.code.trim() : '';
+  const marketingSubscribed = body.marketingSubscribed !== false;
 
-  if (!isValidEmail(email)) {
-    return jsonNoStore({ ok: false, error: '请输入有效的邮箱地址' }, 400);
+  if (!isValidEmail(email) || isSyntheticNoReplyEmail(email)) {
+    return jsonNoStore({ ok: false, error: '请输入有效的常用邮箱地址' }, 400);
   }
 
   const pwCheck = validatePassword(password);
   if (!pwCheck.ok) {
     return jsonNoStore({ ok: false, error: pwCheck.error || '密码格式不符合要求' }, 400);
+  }
+
+  const emailDeliveryEnabled = isEmailDeliveryConfigured();
+  if (emailDeliveryEnabled && !code) {
+    return jsonNoStore(
+      {
+        ok: false,
+        code: 'EMAIL_CODE_REQUIRED',
+        error: '请先获取并输入 6 位邮箱验证码完成验证',
+      },
+      400,
+    );
   }
 
   const { pool } = await getPayloadAndPool();
@@ -498,8 +553,8 @@ export async function handleEmailRegisterRequest(req: Request): Promise<Response
   }
 
   let emailVerified = false;
-  if (code) {
-    const codeCheck = await consumeEmailCode(pool, email, 'register', code);
+  if (emailDeliveryEnabled || code) {
+    const codeCheck = await consumeEmailCode(pool, email, ['register', 'login'], code);
     if (!codeCheck.ok) {
       return jsonNoStore(
         { ok: false, error: codeCheck.error || '验证码无效' },
@@ -512,12 +567,15 @@ export async function handleEmailRegisterRequest(req: Request): Promise<Response
   const memberId = crypto.randomUUID();
   const passwordHash = await hashPassword(password);
   const displayName = sanitizeDisplayName(displayNameRaw, email);
+  const unsubscribeToken = generateUnsubscribeToken();
 
   const inserted = await pool.query<MemberRow>(
-    `INSERT INTO site_members (id, email, email_verified, password_hash, display_name)
-     VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO site_members (
+       id, email, email_verified, password_hash, display_name, marketing_subscribed, unsubscribe_token
+     )
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING *`,
-    [memberId, email, emailVerified, passwordHash, displayName],
+    [memberId, email, emailVerified, passwordHash, displayName, marketingSubscribed, unsubscribeToken],
   );
 
   const memberRow = inserted.rows[0];
@@ -595,6 +653,18 @@ export async function handleEmailLoginRequest(req: Request): Promise<Response> {
     return jsonNoStore({ ok: false, error: '邮箱或密码不正确' }, 401);
   }
 
+  if (!memberRow.email_verified) {
+    return jsonNoStore(
+      {
+        ok: false,
+        code: 'EMAIL_VERIFICATION_REQUIRED',
+        email: memberRow.email,
+        error: '为保障账号安全，请先完成邮箱验证码核验',
+      },
+      403,
+    );
+  }
+
   const { rawToken, maxAgeSec } = await createMemberSession({
     pool,
     memberId: memberRow.id,
@@ -624,11 +694,17 @@ export async function handleEmailSendCodeRequest(req: Request): Promise<Response
 
   const email = typeof body.email === 'string' ? normalizeEmail(body.email) : '';
   const purpose = (typeof body.purpose === 'string' ? body.purpose.trim() : '') as EmailCodePurpose;
-  if (!isValidEmail(email)) {
-    return jsonNoStore({ ok: false, error: '请输入有效的邮箱地址' }, 400);
+  if (!isValidEmail(email) || isSyntheticNoReplyEmail(email)) {
+    return jsonNoStore({ ok: false, error: '请输入有效的常用邮箱地址' }, 400);
   }
   if (!VALID_PURPOSES.has(purpose)) {
     return jsonNoStore({ ok: false, error: '不支持的验证码用途' }, 400);
+  }
+  if (purpose === 'bind_email') {
+    const auth = await getAuthenticatedMember(req);
+    if (!auth) {
+      return jsonNoStore({ ok: false, error: '请先登录后再绑定邮箱' }, 401);
+    }
   }
 
   if (!isEmailDeliveryConfigured()) {
@@ -696,12 +772,12 @@ export async function handleEmailCodeLoginRequest(req: Request): Promise<Respons
   const code = typeof body.code === 'string' ? body.code : '';
   const remember = body.remember !== false;
 
-  if (!isValidEmail(email)) {
-    return jsonNoStore({ ok: false, error: '请输入有效的邮箱地址' }, 400);
+  if (!isValidEmail(email) || isSyntheticNoReplyEmail(email)) {
+    return jsonNoStore({ ok: false, error: '请输入有效的常用邮箱地址' }, 400);
   }
 
   const { pool } = await getPayloadAndPool();
-  const codeCheck = await consumeEmailCode(pool, email, 'login', code);
+  const codeCheck = await consumeEmailCode(pool, email, ['login', 'register'], code);
   if (!codeCheck.ok) {
     return jsonNoStore(
       { ok: false, error: codeCheck.error || '验证码无效' },
@@ -718,11 +794,14 @@ export async function handleEmailCodeLoginRequest(req: Request): Promise<Respons
   if (!memberRow) {
     const memberId = crypto.randomUUID();
     const displayName = sanitizeDisplayName('', email);
+    const unsubscribeToken = generateUnsubscribeToken();
     const created = await pool.query<MemberRow>(
-      `INSERT INTO site_members (id, email, email_verified, display_name)
-       VALUES ($1, $2, TRUE, $3)
+      `INSERT INTO site_members (
+         id, email, email_verified, display_name, marketing_subscribed, unsubscribe_token
+       )
+       VALUES ($1, $2, TRUE, $3, TRUE, $4)
        RETURNING *`,
-      [memberId, email, displayName],
+      [memberId, email, displayName, unsubscribeToken],
     );
     memberRow = created.rows[0];
   } else {
@@ -750,6 +829,74 @@ export async function handleEmailCodeLoginRequest(req: Request): Promise<Respons
     200,
     [buildMemberSessionCookie(rawToken, maxAgeSec, isHttpsRequest(req))],
   );
+}
+
+export async function handleEmailVerifyAndLoginRequest(req: Request): Promise<Response> {
+  return handleEmailCodeLoginRequest(req);
+}
+
+export async function handleEmailBindRequest(req: Request): Promise<Response> {
+  const ctx = isAllowedRequestContext(req.headers);
+  if (!ctx.ok) {
+    return jsonNoStore({ ok: false, error: ctx.reason || 'Forbidden' }, 403);
+  }
+
+  const auth = await getAuthenticatedMember(req);
+  if (!auth) {
+    return jsonNoStore({ ok: false, error: '请先登录' }, 401);
+  }
+
+  let body: { email?: unknown; code?: unknown; marketingSubscribed?: unknown };
+  try {
+    body = (await req.json()) as typeof body;
+  } catch {
+    return jsonNoStore({ ok: false, error: '请求格式不正确' }, 400);
+  }
+
+  const email = typeof body.email === 'string' ? normalizeEmail(body.email) : '';
+  const code = typeof body.code === 'string' ? body.code.trim() : '';
+  const marketingSubscribed =
+    typeof body.marketingSubscribed === 'boolean' ? body.marketingSubscribed : null;
+
+  if (!isValidEmail(email) || isSyntheticNoReplyEmail(email)) {
+    return jsonNoStore({ ok: false, error: '请输入有效的常用邮箱地址' }, 400);
+  }
+
+  const { pool } = await getPayloadAndPool();
+  const codeCheck = await consumeEmailCode(pool, email, 'bind_email', code);
+  if (!codeCheck.ok) {
+    return jsonNoStore(
+      { ok: false, error: codeCheck.error || '验证码无效' },
+      codeCheck.status || 400,
+    );
+  }
+
+  const dup = await pool.query<{ id: string }>(
+    'SELECT id FROM site_members WHERE email = $1 AND id <> $2 LIMIT 1',
+    [email, auth.member.id],
+  );
+  if (dup.rows.length > 0) {
+    return jsonNoStore({ ok: false, error: '该邮箱已被其他账号使用，请更换邮箱' }, 409);
+  }
+
+  const updated = await pool.query<MemberRow>(
+    `UPDATE site_members
+     SET email = $2,
+         email_verified = TRUE,
+         marketing_subscribed = COALESCE($3, marketing_subscribed),
+         unsubscribe_token = COALESCE(unsubscribe_token, $4),
+         updated_at = NOW()
+     WHERE id = $1
+     RETURNING *`,
+    [auth.member.id, email, marketingSubscribed, generateUnsubscribeToken()],
+  );
+
+  const nextMember = toPublicMember(updated.rows[0] ?? auth.rawMember);
+  return jsonNoStore({
+    ok: true,
+    member: nextMember,
+    requiresEmailBinding: memberRequiresEmailBinding(nextMember),
+  });
 }
 
 export async function handleEmailResetPasswordRequest(req: Request): Promise<Response> {
@@ -927,11 +1074,14 @@ async function upsertOrLinkWechatMember(params: {
 
   const memberId = crypto.randomUUID();
   const displayName = sanitizeDisplayName(nickname || `微信用户_${openId.slice(-4)}`);
+  const unsubscribeToken = generateUnsubscribeToken();
   const created = await pool.query<MemberRow>(
-    `INSERT INTO site_members (id, wechat_openid, wechat_unionid, display_name, avatar_url)
-     VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO site_members (
+       id, wechat_openid, wechat_unionid, display_name, avatar_url, marketing_subscribed, unsubscribe_token
+     )
+     VALUES ($1, $2, $3, $4, $5, TRUE, $6)
      RETURNING *`,
-    [memberId, openId, unionId || null, displayName, avatarUrl || null],
+    [memberId, openId, unionId || null, displayName, avatarUrl || null, unsubscribeToken],
   );
   return { memberRow: created.rows[0] };
 }
@@ -1087,6 +1237,7 @@ export async function handleMeRequest(req: Request): Promise<Response> {
     ok: true,
     authenticated: Boolean(auth),
     member: auth ? auth.member : null,
+    requiresEmailBinding: auth ? memberRequiresEmailBinding(auth.member) : false,
   });
 }
 
@@ -1101,7 +1252,7 @@ export async function handleProfileUpdateRequest(req: Request): Promise<Response
     return jsonNoStore({ ok: false, error: '请先登录' }, 401);
   }
 
-  let body: { displayName?: unknown; bio?: unknown };
+  let body: { displayName?: unknown; bio?: unknown; marketingSubscribed?: unknown };
   try {
     body = (await req.json()) as typeof body;
   } catch {
@@ -1113,14 +1264,21 @@ export async function handleProfileUpdateRequest(req: Request): Promise<Response
     auth.member.email,
   );
   const bio = sanitizeBio(typeof body.bio === 'string' ? body.bio : auth.member.bio);
+  const marketingSubscribed =
+    typeof body.marketingSubscribed === 'boolean'
+      ? body.marketingSubscribed
+      : auth.member.marketingSubscribed;
 
   const { pool } = await getPayloadAndPool();
   const updated = await pool.query<MemberRow>(
     `UPDATE site_members
-     SET display_name = $2, bio = $3, updated_at = NOW()
+     SET display_name = $2,
+         bio = $3,
+         marketing_subscribed = $4,
+         updated_at = NOW()
      WHERE id = $1
      RETURNING *`,
-    [auth.member.id, displayName, bio],
+    [auth.member.id, displayName, bio, marketingSubscribed],
   );
 
   return jsonNoStore({
@@ -1491,6 +1649,16 @@ export async function handleSubmissionsPostRequest(req: Request): Promise<Respon
   const auth = await getAuthenticatedMember(req);
   if (!auth) {
     return jsonNoStore({ ok: false, error: '请先登录后再提交产品推荐' }, 401);
+  }
+  if (memberRequiresEmailBinding(auth.member)) {
+    return jsonNoStore(
+      {
+        ok: false,
+        code: 'EMAIL_BINDING_REQUIRED',
+        error: '请先绑定并验证您的常用邮箱后再提交产品推荐',
+      },
+      403,
+    );
   }
 
   let body: {
@@ -1909,11 +2077,22 @@ async function upsertOrLinkGoogleMember(params: {
   // 4. Create new member
   const memberId = crypto.randomUUID();
   const safeName = sanitizeDisplayName(displayName, normalizedEmail);
+  const unsubscribeToken = generateUnsubscribeToken();
   const created = await pool.query<MemberRow>(
-    `INSERT INTO site_members (id, email, email_verified, google_sub, display_name, avatar_url)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO site_members (
+       id, email, email_verified, google_sub, display_name, avatar_url, marketing_subscribed, unsubscribe_token
+     )
+     VALUES ($1, $2, $3, $4, $5, $6, TRUE, $7)
      RETURNING *`,
-    [memberId, normalizedEmail, Boolean(normalizedEmail && emailVerified), sub, safeName, avatarUrl || null],
+    [
+      memberId,
+      normalizedEmail,
+      Boolean(normalizedEmail && emailVerified),
+      sub,
+      safeName,
+      avatarUrl || null,
+      unsubscribeToken,
+    ],
   );
   return { memberRow: created.rows[0] };
 }
@@ -1929,7 +2108,12 @@ async function upsertOrLinkGithubMember(params: {
   avatarUrl: string | null;
 }): Promise<{ memberRow?: MemberRow; error?: string }> {
   const { pool, linkMemberId, githubId, githubLogin, email, emailVerified, displayName, avatarUrl } = params;
-  const normalizedEmail = email ? normalizeEmail(email) : null;
+  const rawNormalized = email ? normalizeEmail(email) : null;
+  const hasRealVerifiedEmail = Boolean(
+    rawNormalized && emailVerified && !isSyntheticNoReplyEmail(rawNormalized),
+  );
+  const normalizedEmail = hasRealVerifiedEmail ? rawNormalized : null;
+  const effectiveEmailVerified = hasRealVerifiedEmail;
 
   const existingByGh = await pool.query<MemberRow>(
     'SELECT * FROM site_members WHERE github_id = $1 LIMIT 1',
@@ -1956,7 +2140,7 @@ async function upsertOrLinkGithubMember(params: {
         githubId,
         githubLogin,
         normalizedEmail,
-        Boolean(normalizedEmail && emailVerified),
+        effectiveEmailVerified,
         avatarUrl || '',
       ],
     );
@@ -1984,7 +2168,7 @@ async function upsertOrLinkGithubMember(params: {
   }
 
   // 3. Match existing member by verified email
-  if (normalizedEmail && emailVerified) {
+  if (normalizedEmail && effectiveEmailVerified) {
     const existingByEmail = await pool.query<MemberRow>(
       'SELECT * FROM site_members WHERE email = $1 LIMIT 1',
       [normalizedEmail],
@@ -2011,18 +2195,23 @@ async function upsertOrLinkGithubMember(params: {
   // 4. Create new member
   const memberId = crypto.randomUUID();
   const safeName = sanitizeDisplayName(displayName || githubLogin, normalizedEmail);
+  const unsubscribeToken = generateUnsubscribeToken();
   const created = await pool.query<MemberRow>(
-    `INSERT INTO site_members (id, email, email_verified, github_id, github_login, display_name, avatar_url)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `INSERT INTO site_members (
+       id, email, email_verified, github_id, github_login, display_name, avatar_url,
+       marketing_subscribed, unsubscribe_token
+     )
+     VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE, $8)
      RETURNING *`,
     [
       memberId,
       normalizedEmail,
-      Boolean(normalizedEmail && emailVerified),
+      effectiveEmailVerified,
       githubId,
       githubLogin,
       safeName,
       avatarUrl || null,
+      unsubscribeToken,
     ],
   );
   return { memberRow: created.rows[0] };
@@ -2062,7 +2251,8 @@ async function fetchGithubUserProfile(accessToken: string): Promise<{
   };
   if (!ghUser.id || !ghUser.login) return null;
 
-  let email: string | null = ghUser.email || null;
+  // Never trust unverified or synthetic @users.noreply.github.com addresses
+  let email: string | null = null;
   let emailVerified = false;
 
   try {
@@ -2076,8 +2266,12 @@ async function fetchGithubUserProfile(accessToken: string): Promise<{
         verified?: boolean;
       }>;
       if (Array.isArray(emails)) {
-        const primaryVerified = emails.find((e) => e.primary && e.verified && e.email);
-        const anyVerified = emails.find((e) => e.verified && e.email);
+        const primaryVerified = emails.find(
+          (e) => e.primary && e.verified && e.email && !isSyntheticNoReplyEmail(e.email),
+        );
+        const anyVerified = emails.find(
+          (e) => e.verified && e.email && !isSyntheticNoReplyEmail(e.email),
+        );
         if (primaryVerified?.email) {
           email = primaryVerified.email;
           emailVerified = true;
@@ -2088,7 +2282,7 @@ async function fetchGithubUserProfile(accessToken: string): Promise<{
       }
     }
   } catch {
-    // Proceed with public profile email if /user/emails is unavailable
+    // Leave email null so post-OAuth email binding prompt collects a real verified email
   }
 
   return {
@@ -2269,6 +2463,19 @@ export async function handleGoogleCallbackRequest(req: Request): Promise<Respons
       origin: parsedState.origin,
       returnTo: parsedState.returnTo,
       error: '无法读取 Google 用户资料',
+      setCookies: [clearStateCookie],
+    });
+  }
+
+  if (!profile.email || profile.email_verified !== true) {
+    console.error('[auth/google/callback] google account missing verified email:', {
+      hasEmail: Boolean(profile.email),
+      emailVerified: profile.email_verified,
+    });
+    return buildOAuthRedirectResponse({
+      origin: parsedState.origin,
+      returnTo: parsedState.returnTo,
+      error: '该 Google 账号尚未验证邮箱，请先在 Google 验证邮箱后重试',
       setCookies: [clearStateCookie],
     });
   }
@@ -2688,8 +2895,224 @@ export async function handleGithubDevicePollRequest(req: Request): Promise<Respo
       ok: true,
       status: 'authenticated',
       member: toPublicMember(upserted.memberRow),
+      requiresEmailBinding: memberRequiresEmailBinding(toPublicMember(upserted.memberRow)),
     },
     200,
     [buildMemberSessionCookie(rawToken, maxAgeSec, isHttpsRequest(req))],
   );
+}
+
+// ==============================================================================
+// Marketing Unsubscribe (1-Click CAN-SPAM / Resend Compliance) & Admin Export
+// ==============================================================================
+
+function escapeHtml(str: string): string {
+  return str
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function buildUnsubscribeHtml(params: {
+  ok: boolean;
+  title: string;
+  body: string;
+  email?: string | null;
+}): string {
+  const siteUrl = (process.env.WEB_PUBLIC_URL || 'https://appcpj.com').replace(/\/+$/, '');
+  const emailLine = params.email
+    ? `<p style="margin:16px 0 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:#242424;background:#F9F9F9;border:1px solid #F2F2F2;border-radius:4px;padding:10px 14px;">${escapeHtml(params.email)}</p>`
+    : '';
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>${escapeHtml(params.title)} · 软件测评君</title>
+</head>
+<body style="margin:0;padding:48px 16px;background:#FFFFFF;color:#242424;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;">
+  <main style="max-width:480px;margin:0 auto;border:1px solid #F2F2F2;border-radius:6px;padding:36px 32px;background:#FFFFFF;">
+    <div style="font-size:12px;font-weight:600;color:#6B6B6B;letter-spacing:0.04em;padding-bottom:14px;border-bottom:1px solid #F2F2F2;">
+      软件测评君 · 邮件订阅管理
+    </div>
+    <h1 style="margin:20px 0 10px;font-size:22px;line-height:30px;font-weight:700;color:${params.ok ? '#242424' : '#B91C1C'};">
+      ${escapeHtml(params.title)}
+    </h1>
+    <p style="margin:0;font-size:15px;line-height:24px;color:#6B6B6B;">
+      ${escapeHtml(params.body)}
+    </p>
+    ${emailLine}
+    <div style="margin-top:28px;display:flex;gap:12px;flex-wrap:wrap;">
+      <a href="${escapeHtml(siteUrl)}/account/#profile" style="display:inline-block;border-radius:9999px;background:#242424;color:#FFFFFF;text-decoration:none;padding:9px 20px;font-size:13px;font-weight:500;">
+        前往个人中心管理偏好
+      </a>
+      <a href="${escapeHtml(siteUrl)}/" style="display:inline-block;border-radius:9999px;border:1px solid #E5E5E5;background:#FFFFFF;color:#242424;text-decoration:none;padding:9px 20px;font-size:13px;font-weight:500;">
+        返回首页
+      </a>
+    </div>
+  </main>
+</body>
+</html>`;
+}
+
+export async function handleUnsubscribeRequest(req: Request): Promise<Response> {
+  const url = new URL(req.url);
+  const token = (url.searchParams.get('token') || '').trim();
+
+  if (!token || token.length < 16) {
+    return new Response(
+      buildUnsubscribeHtml({
+        ok: false,
+        title: '退订链接无效',
+        body: '缺少有效的退订凭证。您可以随时登录软件测评君个人中心关闭邮件订阅。',
+      }),
+      {
+        status: 400,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store',
+        },
+      },
+    );
+  }
+
+  const { pool } = await getPayloadAndPool();
+  const updated = await pool.query<{ email: string | null; display_name: string }>(
+    `UPDATE site_members
+     SET marketing_subscribed = FALSE, updated_at = NOW()
+     WHERE unsubscribe_token = $1
+     RETURNING email, display_name`,
+    [token],
+  );
+
+  if (updated.rows.length === 0) {
+    return new Response(
+      buildUnsubscribeHtml({
+        ok: false,
+        title: '退订链接已失效',
+        body: '未找到对应的订阅记录，可能已被退订或链接有误。您也可以登录个人中心确认订阅状态。',
+      }),
+      {
+        status: 404,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store',
+        },
+      },
+    );
+  }
+
+  const row = updated.rows[0];
+  return new Response(
+    buildUnsubscribeHtml({
+      ok: true,
+      title: '已成功退订软件测评君周报',
+      body: '我们将不再向此邮箱发送精选好软推荐与限免情报邮件（重要账号安全验证码不受影响）。如需重新订阅，可随时在个人中心开启。',
+      email: row.email,
+    }),
+    {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+      },
+    },
+  );
+}
+
+function escapeCsvCell(val: unknown): string {
+  const str = String(val ?? '');
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replaceAll('"', '""')}"`;
+  }
+  return str;
+}
+
+export async function handleMarketingSubscribersExportRequest(req: Request): Promise<Response> {
+  const { payload, pool } = await getPayloadAndPool();
+
+  const expectedSecret = (process.env.PAYLOAD_SECRET || '').trim();
+  const headerSecret = (req.headers.get('x-admin-secret') || '').trim();
+  let authorized = Boolean(expectedSecret && headerSecret && safeEqualStrings(headerSecret, expectedSecret));
+
+  if (!authorized) {
+    try {
+      const authResult = await payload.auth({ headers: req.headers });
+      if (authResult?.user) {
+        authorized = true;
+      }
+    } catch {
+      authorized = false;
+    }
+  }
+
+  if (!authorized) {
+    return jsonNoStore({ ok: false, error: 'Unauthorized' }, 401);
+  }
+
+  const res = await pool.query<{
+    email: string;
+    display_name: string;
+    marketing_subscribed: boolean;
+    unsubscribe_token: string | null;
+    created_at: string | Date;
+    last_login_at: string | Date | null;
+  }>(
+    `SELECT email, display_name, marketing_subscribed, unsubscribe_token, created_at, last_login_at
+     FROM site_members
+     WHERE status = 'active'
+       AND email IS NOT NULL
+       AND email_verified = TRUE
+       AND marketing_subscribed = TRUE
+     ORDER BY created_at DESC`,
+  );
+
+  const siteUrl = (process.env.WEB_PUBLIC_URL || 'https://appcpj.com').replace(/\/+$/, '');
+  const subscribers = res.rows.map((row) => ({
+    email: row.email,
+    display_name: row.display_name,
+    marketing_subscribed: Boolean(row.marketing_subscribed),
+    unsubscribe_url: row.unsubscribe_token
+      ? `${siteUrl}/api/auth/unsubscribe?token=${encodeURIComponent(row.unsubscribe_token)}`
+      : null,
+    created_at: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
+    last_login_at: row.last_login_at
+      ? row.last_login_at instanceof Date
+        ? row.last_login_at.toISOString()
+        : String(row.last_login_at)
+      : null,
+  }));
+
+  const url = new URL(req.url);
+  if ((url.searchParams.get('format') || '').toLowerCase() === 'csv') {
+    const header = 'email,display_name,marketing_subscribed,created_at,last_login_at,unsubscribe_url';
+    const lines = subscribers.map((s) =>
+      [
+        escapeCsvCell(s.email),
+        escapeCsvCell(s.display_name),
+        escapeCsvCell(s.marketing_subscribed),
+        escapeCsvCell(s.created_at),
+        escapeCsvCell(s.last_login_at || ''),
+        escapeCsvCell(s.unsubscribe_url || ''),
+      ].join(','),
+    );
+    const csv = `\uFEFF${[header, ...lines].join('\r\n')}\r\n`;
+    return new Response(csv, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="appcpj-marketing-subscribers.csv"',
+        'Cache-Control': 'no-store',
+      },
+    });
+  }
+
+  return jsonNoStore({
+    ok: true,
+    count: subscribers.length,
+    subscribers,
+  });
 }

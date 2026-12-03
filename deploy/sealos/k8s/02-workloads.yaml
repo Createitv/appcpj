@@ -136,6 +136,14 @@ spec:
                   name: appcpj-secrets
                   key: OAUTH_RELAY_SECRET
                   optional: true
+            - name: RESEND_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: appcpj-secrets
+                  key: RESEND_API_KEY
+                  optional: true
+            - name: MAIL_FROM
+              value: "软件测评君 <noreply@appcpj.com>"
             - name: DB_USER
               valueFrom:
                 secretKeyRef:

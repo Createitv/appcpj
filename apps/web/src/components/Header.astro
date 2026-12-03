@@ -225,6 +225,13 @@ function isPartitionActive(href: string): boolean {
               >
                 -
               </div>
+              <button
+                type="button"
+                id="header-verify-email-btn"
+                class="mt-1.5 hidden w-full cursor-pointer rounded-full border border-[#1A8917] bg-white px-2.5 py-1 text-center text-[11px] font-medium text-[#1A8917] transition-colors hover:bg-[#1A8917] hover:text-white"
+              >
+                {isCn ? '请绑定并验证常用邮箱' : 'Verify email address'}
+              </button>
             </div>
             <div class="py-1">
               <a
@@ -388,6 +395,7 @@ function isPartitionActive(href: string): boolean {
     const nickEl = document.getElementById('header-user-nickname');
     const ddNameEl = document.getElementById('header-dropdown-name');
     const ddEmailEl = document.getElementById('header-dropdown-email');
+    const verifyEmailBtn = document.getElementById('header-verify-email-btn');
     const logoutBtn = document.getElementById('header-logout-btn');
 
     function maskEmail(email) {
@@ -422,6 +430,7 @@ function isPartitionActive(href: string): boolean {
             ddEmailEl.textContent = ddEmailEl.dataset.wechatOnly || 'OAuth';
           }
         }
+        verifyEmailBtn?.classList.toggle('hidden', Boolean(m.email && m.emailVerified));
         if (avatarEl) {
           if (m.avatarUrl && /^https?:\/\//i.test(m.avatarUrl)) {
             avatarEl.innerHTML = '';
@@ -450,6 +459,13 @@ function isPartitionActive(href: string): boolean {
     document.addEventListener('click', (e) => {
       if (userDropdown && menuWrap && !menuWrap.contains(e.target)) {
         userDropdown.classList.add('hidden');
+      }
+    });
+
+    verifyEmailBtn?.addEventListener('click', () => {
+      userDropdown?.classList.add('hidden');
+      if (window.__apAuth && typeof window.__apAuth.openBindEmail === 'function') {
+        window.__apAuth.openBindEmail();
       }
     });
 

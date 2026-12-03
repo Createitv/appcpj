@@ -357,6 +357,11 @@ const fallbackErr = isCn ? '点赞暂不可用，请稍后重试' : 'Unable to u
 
           const data = await res.json().catch(() => null);
           if (!res.ok || !data || !data.ok) {
+            if (data && data.code === 'EMAIL_BINDING_REQUIRED') {
+              if (window.__apAuth && typeof window.__apAuth.openBindEmail === 'function') {
+                window.__apAuth.openBindEmail({ message: data.error });
+              }
+            }
             showHint((data && data.error) || fallbackErr);
             if (res.status === 409 || res.status === 422 || res.status === 403) {
               await fetchChallenge();

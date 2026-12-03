@@ -37,24 +37,81 @@ export function isEmailDeliveryConfigured(): boolean {
   );
 }
 
+function getRelayConfig(): { url: string; secret: string } | null {
+  const url = (process.env.OAUTH_RELAY_URL || '').trim().replace(/\/+$/, '');
+  const secret = (process.env.OAUTH_RELAY_SECRET || '').trim();
+  if (!url || !secret) return null;
+  return { url, secret };
+}
+
 function buildEmailHtml(purpose: EmailCodePurpose, code: string): string {
   const meta = PURPOSE_META[purpose];
   return `<!doctype html>
 <html lang="zh-CN">
-<body style="margin:0;padding:32px 16px;background:#FFFFFF;color:#242424;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif;">
-  <div style="max-width:480px;margin:0 auto;border:1px solid #F2F2F2;border-radius:6px;padding:32px 28px;background:#FFFFFF;">
-    <div style="font-size:13px;color:#6B6B6B;letter-spacing:0.02em;">软件测评君 · App Picks</div>
-    <h1 style="margin:12px 0 8px;font-size:22px;line-height:30px;color:#242424;font-weight:700;">${meta.heading}</h1>
-    <p style="margin:0 0 24px;font-size:15px;line-height:24px;color:#6B6B6B;">${meta.intro}</p>
-    <div style="background:#F9F9F9;border:1px solid #E5E5E5;border-radius:4px;padding:18px;text-align:center;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:30px;font-weight:700;letter-spacing:8px;color:#242424;">
+<body style="margin:0;padding:36px 16px;background:#FFFFFF;color:#242424;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;">
+  <div style="max-width:480px;margin:0 auto;border:1px solid #F2F2F2;border-radius:6px;padding:36px 32px;background:#FFFFFF;">
+    <div style="font-size:12px;font-weight:600;color:#6B6B6B;letter-spacing:0.04em;padding-bottom:16px;border-bottom:1px solid #F2F2F2;">
+      软件测评君 · 邮箱安全验证码
+    </div>
+    <h1 style="margin:20px 0 8px;font-size:22px;line-height:30px;color:#242424;font-weight:700;letter-spacing:-0.02em;">
+      ${meta.heading}
+    </h1>
+    <p style="margin:0 0 24px;font-size:15px;line-height:24px;color:#6B6B6B;">
+      ${meta.intro}
+    </p>
+    <div style="background:#F9F9F9;border:1px solid #E5E5E5;border-radius:6px;padding:22px 16px;text-align:center;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:32px;line-height:38px;font-weight:700;letter-spacing:10px;color:#242424;">
       ${code}
     </div>
-    <p style="margin:24px 0 0;font-size:12px;line-height:20px;color:#6B6B6B;">
-      如果这不是您的本人操作，请忽略此邮件。切勿将验证码转发给他人。
+    <p style="margin:20px 0 0;font-size:13px;line-height:20px;color:#242424;">
+      此验证码 <strong>10 分钟内有效</strong>，仅限本次操作使用。
+    </p>
+    <p style="margin:12px 0 0;font-size:12px;line-height:19px;color:#6B6B6B;padding-top:16px;border-top:1px solid #F2F2F2;">
+      如果这不是您的本人操作，请安全忽略此邮件，切勿将验证码泄露给他人。<br />
+      软件测评君 · <a href="https://appcpj.com" style="color:#6B6B6B;text-decoration:underline;">appcpj.com</a>
     </p>
   </div>
 </body>
 </html>`;
+}
+
+async function postResendEmail(payload: {
+  from: string;
+  to: string[];
+  subject: string;
+  html: string;
+  text: string;
+}, resendKey: string): Promise<Response> {
+  const body = JSON.stringify(payload);
+  try {
+    return await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        'Content-Type': 'application/json',
+      },
+      body,
+      signal: AbortSignal.timeout(5_000),
+    });
+  } catch (directErr) {
+    const relay = getRelayConfig();
+    if (!relay) {
+      throw directErr;
+    }
+    console.warn(
+      '[mailer:resend] direct fetch to api.resend.com failed, retrying via OAuth relay (/resend/emails):',
+      directErr instanceof Error ? directErr.message : directErr,
+    );
+    return fetch(`${relay.url}/resend/emails`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        'x-relay-secret': relay.secret,
+        'Content-Type': 'application/json',
+      },
+      body,
+      signal: AbortSignal.timeout(10_000),
+    });
+  }
 }
 
 export async function sendVerificationEmail(params: {
@@ -66,25 +123,21 @@ export async function sendVerificationEmail(params: {
   const meta = PURPOSE_META[purpose];
   const from = (process.env.MAIL_FROM || '软件测评君 <noreply@appcpj.com>').trim();
   const html = buildEmailHtml(purpose, code);
-  const text = `${meta.heading}\n\n${meta.intro}\n\n验证码：${code}\n\n如非本人操作请忽略此邮件。`;
+  const text = `软件测评君 · 邮箱安全验证码\n\n${meta.heading}\n\n${meta.intro}\n\n验证码：${code}\n\n此验证码 10 分钟内有效。如非本人操作请忽略此邮件。`;
 
   const resendKey = process.env.RESEND_API_KEY?.trim();
   if (resendKey) {
     try {
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${resendKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+      const res = await postResendEmail(
+        {
           from,
           to: [to],
           subject: meta.subject,
           html,
           text,
-        }),
-      });
+        },
+        resendKey,
+      );
       if (!res.ok) {
         const errBody = await res.text().catch(() => '');
         console.error('[mailer:resend] failed:', res.status, errBody);

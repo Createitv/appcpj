@@ -492,6 +492,16 @@ export async function handleLikeRequest(req: Request): Promise<Response> {
   const secret = getEngagementSecret();
   const cookies = parseCookies(req.headers.get('cookie'));
   const authMember = await getAuthenticatedMember(req);
+  if (authMember && (!authMember.member.email || !authMember.member.emailVerified)) {
+    return jsonNoStore(
+      {
+        ok: false,
+        code: 'EMAIL_BINDING_REQUIRED',
+        error: '请先绑定并验证您的常用邮箱后再点赞收藏',
+      },
+      403,
+    );
+  }
   const { actorHash: cookieActorHash, visitorCookie } = resolveActorHash(cookies, secret);
   const actorHash = authMember ? memberActorHash(authMember.member.id, secret) : cookieActorHash;
   if (!actorHash) {

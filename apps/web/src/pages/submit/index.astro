@@ -449,6 +449,14 @@ const pageDescription = isCn
           window.dispatchEvent(new CustomEvent('ap:open-auth'));
           return;
         }
+        if (!activeMember.email || !activeMember.emailVerified) {
+          if (window.__apAuth && typeof window.__apAuth.openBindEmail === 'function') {
+            window.__apAuth.openBindEmail();
+          } else {
+            window.dispatchEvent(new CustomEvent('ap:open-auth'));
+          }
+          return;
+        }
 
         const fd = new FormData(form);
         const platforms = fd.getAll('platforms').map(String);
@@ -487,6 +495,15 @@ const pageDescription = isCn
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload),
           });
+          if (res.status === 403) {
+            const errData = await res.json().catch(() => null);
+            if (errData && errData.code === 'EMAIL_BINDING_REQUIRED') {
+              if (window.__apAuth && typeof window.__apAuth.openBindEmail === 'function') {
+                window.__apAuth.openBindEmail({ message: errData.error });
+              }
+              return;
+            }
+          }
           remoteSaved = res.ok;
         } catch {
           remoteSaved = false;

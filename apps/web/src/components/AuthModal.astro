@@ -22,16 +22,23 @@ const copy = isCn
       nicknamePlaceholder: '展示在个人中心与投稿记录中',
       codeLabel: '6 位邮箱验证码',
       codePlaceholder: '请输入 6 位数字验证码',
-      sendCode: '获取验证码',
+      sendCode: '发送验证码',
       rememberLabel: '30 天内保持登录',
+      marketingOptIn: '订阅每周精选无广告神器与限免周报（随时可退订）',
       loginBtn: '邮箱登录',
-      registerBtn: '立即注册并登录',
-      codeLoginBtn: '验证码登录',
+      registerBtn: '验证邮箱并立即注册',
+      codeLoginBtn: '验证并登录',
       resetBtn: '重置密码',
-      switchToOtp: '验证码免密登录',
+      switchToOtp: '邮箱验证码免密登录',
       switchToPassword: '使用密码登录',
       forgotPassword: '忘记密码？',
       backToLogin: '返回密码登录',
+      verifyEmailPrompt: '为保障账号安全，请先点击「发送验证码」完成邮箱核验',
+      bindTitle: '请绑定并验证你的常用邮箱（最后一步）',
+      bindSubtitle: '为保障账号安全并解锁推荐投稿、跨设备点赞收藏与精选周报，请完成常用邮箱的 6 位验证码核验。',
+      bindSubmitBtn: '确认绑定并完成登录',
+      bindSuccess: '邮箱绑定并验证成功！',
+      bindLogoutLink: '暂不绑定，退出当前账号',
       otpUnavailableNote: '邮件验证码通道暂未启用，如需协助重置密码请联系编辑部。',
       strengthWeak: '强度：弱（至少 8 位且含字母和数字）',
       strengthMedium: '强度：中',
@@ -81,14 +88,21 @@ const copy = isCn
       codePlaceholder: 'Enter 6-digit code',
       sendCode: 'Send code',
       rememberLabel: 'Keep me signed in for 30 days',
+      marketingOptIn: 'Subscribe to weekly ad-free software picks & deal digests (unsubscribe anytime)',
       loginBtn: 'Sign in with email',
-      registerBtn: 'Create account',
-      codeLoginBtn: 'Sign in with code',
+      registerBtn: 'Verify email & create account',
+      codeLoginBtn: 'Verify & sign in',
       resetBtn: 'Reset password',
       switchToOtp: 'Sign in with email code',
       switchToPassword: 'Sign in with password',
       forgotPassword: 'Forgot password?',
       backToLogin: 'Back to sign in',
+      verifyEmailPrompt: 'Please click "Send code" to verify your email before signing in.',
+      bindTitle: 'Verify your email address (Final step)',
+      bindSubtitle: 'Please bind and verify your email with a 6-digit code to protect your account and unlock submissions & synced likes.',
+      bindSubmitBtn: 'Verify email & continue',
+      bindSuccess: 'Email verified successfully!',
+      bindLogoutLink: 'Sign out instead',
       otpUnavailableNote: 'Email OTP delivery is not configured yet. Please use email & password sign-in.',
       strengthWeak: 'Strength: Weak (need 8+ chars with letters & digits)',
       strengthMedium: 'Strength: Fair',
@@ -129,7 +143,7 @@ const copy = isCn
   data-copy={JSON.stringify(copy)}
   data-pagefind-ignore
 >
-  <div class="relative w-full max-w-[440px] rounded-[8px] border border-[#E6E6E6] bg-white px-6 py-7 shadow-lg sm:px-8">
+  <div class="relative max-h-[92vh] w-full max-w-[440px] overflow-y-auto rounded-[8px] border border-[#E6E6E6] bg-white px-6 py-7 shadow-lg sm:px-8">
     <button
       type="button"
       data-close-auth
@@ -139,6 +153,97 @@ const copy = isCn
       ×
     </button>
 
+    <!-- Shared Alert Banner -->
+    <div
+      id="ap-auth-alert"
+      class="mb-4 hidden rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] px-3.5 py-2.5 text-[13px] leading-[19px]"
+      role="alert"
+    ></div>
+
+    <!-- POST-OAUTH MANDATORY EMAIL BINDING STEP -->
+    <div id="ap-bind-email-view" class="hidden">
+      <div class="text-center">
+        <h2 class="font-editorial-serif text-[22px] font-bold tracking-[-0.02em] text-[#242424]">
+          {copy.bindTitle}
+        </h2>
+        <p class="mt-2 text-[13px] leading-[20px] text-[#6B6B6B]">
+          {copy.bindSubtitle}
+        </p>
+      </div>
+
+      <form id="ap-bind-email-form" class="mt-5 space-y-4">
+        <div>
+          <label for="ap-bind-email-input" class="block text-[13px] font-medium text-[#242424]">
+            {copy.emailLabel}
+          </label>
+          <input
+            id="ap-bind-email-input"
+            name="email"
+            type="email"
+            required
+            autocomplete="email"
+            placeholder={copy.emailPlaceholder}
+            class="mt-1.5 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[14px] text-[#242424] placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="ap-bind-email-code" class="block text-[13px] font-medium text-[#242424]">
+            {copy.codeLabel}
+          </label>
+          <div class="mt-1.5 flex gap-2">
+            <input
+              id="ap-bind-email-code"
+              name="code"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              required
+              placeholder={copy.codePlaceholder}
+              class="min-w-0 flex-1 rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2.5 font-mono text-[14px] tracking-widest text-[#242424] placeholder:font-sans placeholder:tracking-normal placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
+            />
+            <button
+              type="button"
+              data-send-code-btn="bind_email"
+              class="shrink-0 cursor-pointer rounded-[4px] border border-[#242424] bg-white px-3.5 py-2 text-[13px] font-medium text-[#242424] transition-colors hover:bg-[#242424] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {copy.sendCode}
+            </button>
+          </div>
+        </div>
+
+        <label class="flex cursor-pointer items-start gap-2 text-[12px] leading-[18px] text-[#6B6B6B]">
+          <input
+            type="checkbox"
+            name="marketingSubscribed"
+            checked
+            class="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#1A8917]"
+          />
+          <span>{copy.marketingOptIn}</span>
+        </label>
+
+        <button
+          type="submit"
+          data-submit-btn
+          class="flex w-full cursor-pointer items-center justify-center rounded-full bg-[#1A8917] py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#156d12] disabled:cursor-wait disabled:opacity-60"
+        >
+          {copy.bindSubmitBtn}
+        </button>
+
+        <div class="pt-1 text-center">
+          <button
+            type="button"
+            id="ap-bind-logout-btn"
+            class="cursor-pointer text-[12px] text-[#6B6B6B] hover:text-[#242424] hover:underline"
+          >
+            {copy.bindLogoutLink}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- STANDARD AUTH VIEW (OAuth + Email Login/Register + WeChat) -->
+    <div id="ap-auth-standard-view">
     <div class="text-center">
       <h2 class="font-editorial-serif text-[24px] font-bold tracking-[-0.02em] text-[#242424]">
         {copy.title}
@@ -260,13 +365,6 @@ const copy = isCn
         {copy.tabWechat}
       </button>
     </div>
-
-    <!-- Shared Alert Banner -->
-    <div
-      id="ap-auth-alert"
-      class="mt-4 hidden rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] px-3.5 py-2.5 text-[13px] leading-[19px]"
-      role="alert"
-    ></div>
 
     <!-- PANEL 1: Email Login (Password + Optional OTP / Reset) -->
     <div data-auth-panel="login" class="mt-5">
@@ -512,6 +610,31 @@ const copy = isCn
           />
         </div>
 
+        <div id="ap-reg-code-wrap">
+          <label for="ap-reg-code" class="block text-[13px] font-medium text-[#242424]">
+            {copy.codeLabel}
+          </label>
+          <div class="mt-1 flex gap-2">
+            <input
+              id="ap-reg-code"
+              name="code"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              required
+              placeholder={copy.codePlaceholder}
+              class="min-w-0 flex-1 rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2 font-mono text-[14px] tracking-widest text-[#242424] placeholder:font-sans placeholder:tracking-normal placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
+            />
+            <button
+              type="button"
+              data-send-code-btn="register"
+              class="shrink-0 cursor-pointer rounded-[4px] border border-[#242424] bg-white px-3.5 py-2 text-[13px] font-medium text-[#242424] transition-colors hover:bg-[#242424] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {copy.sendCode}
+            </button>
+          </div>
+        </div>
+
         <div>
           <label for="ap-reg-password" class="block text-[13px] font-medium text-[#242424]">
             {copy.passwordLabel}
@@ -549,6 +672,16 @@ const copy = isCn
             class="mt-1 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2 text-[14px] text-[#242424] placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
           />
         </div>
+
+        <label class="flex cursor-pointer items-start gap-2 pt-0.5 text-[12px] leading-[18px] text-[#6B6B6B]">
+          <input
+            type="checkbox"
+            name="marketingSubscribed"
+            checked
+            class="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#1A8917]"
+          />
+          <span>{copy.marketingOptIn}</span>
+        </label>
 
         <button
           type="submit"
@@ -612,6 +745,7 @@ const copy = isCn
         </button>
       </div>
     </div>
+    </div><!-- /#ap-auth-standard-view -->
   </div>
 </div>
 
@@ -629,10 +763,16 @@ const copy = isCn
     } catch {}
 
     const alertEl = document.getElementById('ap-auth-alert');
+    const standardView = document.getElementById('ap-auth-standard-view');
+    const bindEmailView = document.getElementById('ap-bind-email-view');
+    const bindEmailForm = document.getElementById('ap-bind-email-form');
+    const bindLogoutBtn = document.getElementById('ap-bind-logout-btn');
     const loginForm = document.getElementById('ap-login-form');
     const otpLoginForm = document.getElementById('ap-otp-login-form');
     const resetPwForm = document.getElementById('ap-reset-pw-form');
     const regForm = document.getElementById('ap-register-form');
+    const regCodeWrap = document.getElementById('ap-reg-code-wrap');
+    const regCodeInput = document.getElementById('ap-reg-code');
     const otpToggleRow = document.getElementById('ap-otp-toggle-row');
 
     const wxLiveBox = document.getElementById('ap-wechat-live-box');
@@ -663,6 +803,7 @@ const copy = isCn
     let pendingRedirect = null;
     let ghDevicePollTimer = null;
     let ghDeviceActive = false;
+    let bindPromptAutoOpened = false;
 
     function stopGithubDeviceFlow() {
       ghDeviceActive = false;
@@ -742,6 +883,10 @@ const copy = isCn
       window.dispatchEvent(new CustomEvent('app-picks:auth-changed', { detail: currentMember }));
     }
 
+    function memberNeedsEmailBinding(member) {
+      return Boolean(member && member.id && (!member.email || !member.emailVerified));
+    }
+
     async function refreshSession() {
       try {
         const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
@@ -752,6 +897,10 @@ const copy = isCn
         const data = await res.json();
         const m = data && data.ok && data.authenticated ? data.member : null;
         broadcastMember(m);
+        if (m && (data.requiresEmailBinding || memberNeedsEmailBinding(m)) && !bindPromptAutoOpened) {
+          bindPromptAutoOpened = true;
+          openBindEmail();
+        }
         return m;
       } catch {
         return currentMember;
@@ -789,6 +938,12 @@ const copy = isCn
       }
 
       otpToggleRow?.classList.toggle('hidden', !providers.emailOtp);
+      if (regCodeWrap) {
+        regCodeWrap.classList.toggle('hidden', !providers.emailOtp);
+      }
+      if (regCodeInput) {
+        regCodeInput.required = Boolean(providers.emailOtp);
+      }
       if (providers.wechatConfigured) {
         wxLiveBox?.classList.remove('hidden');
         wxDevBox?.classList.add('hidden');
@@ -826,9 +981,29 @@ const copy = isCn
       }
     }
 
+    function openBindEmail(opts) {
+      const options = opts || {};
+      if (options.redirectTo) pendingRedirect = options.redirectTo;
+      clearAlert();
+      stopGithubDeviceFlow();
+      standardView?.classList.add('hidden');
+      bindEmailView?.classList.remove('hidden');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      const input = document.getElementById('ap-bind-email-input');
+      if (input && currentMember && currentMember.email && !currentMember.email.endsWith('@users.noreply.github.com')) {
+        input.value = currentMember.email;
+      }
+      if (options.message) {
+        showAlert(options.message, 'info');
+      }
+    }
+
     function openModal(opts) {
       const options = typeof opts === 'string' ? { redirectTo: opts } : opts || {};
       pendingRedirect = options.redirectTo || null;
+      bindEmailView?.classList.add('hidden');
+      standardView?.classList.remove('hidden');
       setTab(options.tab || 'login');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -845,6 +1020,11 @@ const copy = isCn
     function finishAuth(member) {
       stopGithubDeviceFlow();
       broadcastMember(member);
+      if (memberNeedsEmailBinding(member)) {
+        bindPromptAutoOpened = true;
+        openBindEmail();
+        return;
+      }
       closeModal();
       if (pendingRedirect) {
         const dest = pendingRedirect;
@@ -944,8 +1124,10 @@ const copy = isCn
     // Expose global auth API
     window.__apAuth = {
       getMember: () => currentMember,
+      needsEmailBinding: () => memberNeedsEmailBinding(currentMember),
       refresh: refreshSession,
       openModal,
+      openBindEmail,
       closeModal,
       getProviders: loadProviders,
       startGithubBind: () => {
@@ -1142,6 +1324,17 @@ const copy = isCn
         });
         const data = await res.json().catch(() => null);
         if (!res.ok || !data || !data.ok) {
+          if (data && data.code === 'EMAIL_VERIFICATION_REQUIRED') {
+            const targetEmail = data.email || String(fd.get('email') || '').trim();
+            loginForm.classList.add('hidden');
+            resetPwForm?.classList.add('hidden');
+            otpLoginForm?.classList.remove('hidden');
+            const otpEmailInput = document.getElementById('ap-otp-email');
+            if (otpEmailInput && targetEmail) otpEmailInput.value = targetEmail;
+            showAlert(data.error || copy.verifyEmailPrompt, 'info');
+            document.getElementById('ap-otp-code')?.focus();
+            return;
+          }
           showAlert((data && data.error) || copy.networkError, 'error');
           return;
         }
@@ -1185,6 +1378,8 @@ const copy = isCn
           body: JSON.stringify({
             displayName: String(fd.get('displayName') || '').trim(),
             email: String(fd.get('email') || '').trim(),
+            code: String(fd.get('code') || '').trim(),
+            marketingSubscribed: fd.get('marketingSubscribed') === 'on',
             password,
             challenge,
             pow,
@@ -1219,7 +1414,7 @@ const copy = isCn
       }
       try {
         const fd = new FormData(otpLoginForm);
-        const res = await fetch('/api/auth/email/code-login', {
+        const res = await fetch('/api/auth/email/verify-and-login', {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
@@ -1284,6 +1479,50 @@ const copy = isCn
           btn.textContent = orig;
         }
       }
+    });
+
+    // Submit: Post-OAuth Mandatory Email Binding
+    bindEmailForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAlert();
+      const btn = bindEmailForm.querySelector('[data-submit-btn]');
+      const orig = btn?.textContent || '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = copy.submitting || 'Submitting…';
+      }
+      try {
+        const fd = new FormData(bindEmailForm);
+        const res = await fetch('/api/auth/email/bind', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: String(fd.get('email') || '').trim(),
+            code: String(fd.get('code') || '').trim(),
+            marketingSubscribed: fd.get('marketingSubscribed') === 'on',
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok) {
+          showAlert((data && data.error) || copy.networkError, 'error');
+          return;
+        }
+        bindEmailForm.reset();
+        finishAuth(data.member);
+      } catch {
+        showAlert(copy.networkError, 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = orig;
+        }
+      }
+    });
+
+    bindLogoutBtn?.addEventListener('click', async () => {
+      await window.__apAuth.logout();
+      closeModal();
     });
 
     // WeChat Live OAuth

@@ -42,6 +42,9 @@ const copy = isCn
       profileNickLabel: '展示昵称',
       profileBioLabel: '个人简介',
       profileBioPlaceholder: '一句话介绍你的常用系统或软件偏好（最多 200 字）',
+      marketingLabel: '接收每周精选好软与限免情报邮件',
+      marketingHint: '仅推送编辑部人工精选的高质量无广告软件评测与限免动态，随时可一键退订。',
+      verifyEmailBtn: '绑定并验证邮箱',
       saveProfileBtn: '保存资料',
       profileSaved: '个人资料已更新',
       securityBindingsTitle: '登录方式与账号绑定',
@@ -97,6 +100,9 @@ const copy = isCn
       profileNickLabel: 'Display name',
       profileBioLabel: 'Bio',
       profileBioPlaceholder: 'Tell readers about your favorite OS and tools (max 200 chars)',
+      marketingLabel: 'Receive weekly curated software picks & deal digests',
+      marketingHint: 'Hand-picked ad-free software reviews and limited-time deals only. Unsubscribe anytime.',
+      verifyEmailBtn: 'Verify email',
       saveProfileBtn: 'Save profile',
       profileSaved: 'Profile saved',
       securityBindingsTitle: 'Sign-in Methods',
@@ -296,6 +302,21 @@ const copy = isCn
               class="mt-1.5 w-full rounded-[4px] border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[14px] text-[#242424] placeholder:text-[#6B6B6B] focus:border-[#242424] focus:outline-none"
             ></textarea>
           </div>
+          <div class="rounded-[4px] border border-[#F2F2F2] bg-[#F9F9F9] px-4 py-3.5">
+            <label class="flex cursor-pointer items-start gap-2.5">
+              <input
+                id="acct-input-marketing"
+                name="marketingSubscribed"
+                type="checkbox"
+                checked
+                class="mt-0.5 h-4 w-4 shrink-0 accent-[#1A8917]"
+              />
+              <span>
+                <span class="block text-[14px] font-medium text-[#242424]">{copy.marketingLabel}</span>
+                <span class="mt-0.5 block text-[12px] leading-[18px] text-[#6B6B6B]">{copy.marketingHint}</span>
+              </span>
+            </label>
+          </div>
           <button
             type="submit"
             class="cursor-pointer rounded-full bg-[#242424] px-6 py-2 text-[14px] font-medium text-white transition-colors hover:bg-[#191919]"
@@ -316,7 +337,16 @@ const copy = isCn
                 <div class="font-medium text-[#242424]">{isCn ? '邮箱账号 (Email)' : 'Email'}</div>
                 <div id="acct-sec-email" class="mt-0.5 font-mono text-[12px] text-[#6B6B6B]">-</div>
               </div>
-              <span id="acct-sec-email-badge" class="rounded-full bg-white px-2.5 py-0.5 text-[12px] text-[#6B6B6B] ring-1 ring-[#E5E5E5]">-</span>
+              <div class="flex items-center gap-2">
+                <span id="acct-sec-email-badge" class="rounded-full bg-white px-2.5 py-0.5 text-[12px] text-[#6B6B6B] ring-1 ring-[#E5E5E5]">-</span>
+                <button
+                  type="button"
+                  id="acct-bind-email-btn"
+                  class="hidden cursor-pointer rounded-full border border-[#1A8917] bg-white px-3 py-1 text-[12px] font-medium text-[#1A8917] transition-colors hover:bg-[#1A8917] hover:text-white"
+                >
+                  {copy.verifyEmailBtn}
+                </button>
+              </div>
             </div>
             <div class="flex items-center justify-between gap-4 py-3.5 text-[14px]">
               <div>
@@ -492,6 +522,7 @@ const copy = isCn
       const profileForm = document.getElementById('acct-profile-form');
       const profileNameInput = document.getElementById('acct-input-name');
       const profileBioInput = document.getElementById('acct-input-bio');
+      const profileMarketingInput = document.getElementById('acct-input-marketing');
       const profileMsg = document.getElementById('acct-profile-msg');
 
       const pwForm = document.getElementById('acct-password-form');
@@ -588,9 +619,13 @@ const copy = isCn
 
         if (profileNameInput) profileNameInput.value = member.displayName || '';
         if (profileBioInput) profileBioInput.value = member.bio || '';
+        if (profileMarketingInput) {
+          profileMarketingInput.checked = member.marketingSubscribed !== false;
+        }
 
         const secEmail = document.getElementById('acct-sec-email');
         const secEmailBadge = document.getElementById('acct-sec-email-badge');
+        const bindEmailBtn = document.getElementById('acct-bind-email-btn');
         const secGoogle = document.getElementById('acct-sec-google');
         const secGoogleBadge = document.getElementById('acct-sec-google-badge');
         const bindGoogleBtn = document.getElementById('acct-bind-google-btn');
@@ -609,6 +644,7 @@ const copy = isCn
               : copy.emailBound
             : copy.emailUnbound;
         }
+        bindEmailBtn?.classList.toggle('hidden', Boolean(member.email && member.emailVerified));
         if (secGoogle) secGoogle.textContent = member.hasGoogle ? copy.googleBound : copy.googleUnbound;
         if (secGoogleBadge) secGoogleBadge.textContent = member.hasGoogle ? copy.googleBound : copy.googleUnbound;
         bindGoogleBtn?.classList.toggle('hidden', Boolean(member.hasGoogle));
@@ -734,6 +770,7 @@ const copy = isCn
             body: JSON.stringify({
               displayName: String(fd.get('displayName') || '').trim(),
               bio: String(fd.get('bio') || '').trim(),
+              marketingSubscribed: fd.get('marketingSubscribed') === 'on',
             }),
           });
           const data = await res.json().catch(() => null);
@@ -780,6 +817,12 @@ const copy = isCn
           loadActivity();
         } catch {
           setMsg(pwMsg, copy.networkErr, false);
+        }
+      });
+
+      document.getElementById('acct-bind-email-btn')?.addEventListener('click', () => {
+        if (window.__apAuth && typeof window.__apAuth.openBindEmail === 'function') {
+          window.__apAuth.openBindEmail();
         }
       });
 
