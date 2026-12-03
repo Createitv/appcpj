@@ -122,12 +122,13 @@ const clientCopy = isCn
   markdownTwinHref="/install-pack.md"
   jsonLd={jsonLd}
 >
-  <div
-    class="mx-auto max-w-[960px] px-4 pb-44 pt-8 sm:px-6"
-    data-install-pack
-    data-apps={JSON.stringify(clientCatalog)}
-    data-copy={JSON.stringify(clientCopy)}
-  >
+  <div class="px-4 sm:px-6">
+    <div
+      class="mx-auto max-w-[1336px] pb-44 pt-8"
+      data-install-pack
+      data-apps={JSON.stringify(clientCatalog)}
+      data-copy={JSON.stringify(clientCopy)}
+    >
     <!-- Header -->
     <header class="border-b border-[#F2F2F2] pb-8" data-pagefind-body>
       <div class="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#6B6B6B]">
@@ -305,14 +306,15 @@ const clientCopy = isCn
         }
       </div>
     </section>
+    </div>
   </div>
 
   <!-- Sticky Pure-White Command & Export Bar -->
   <div
-    class="fixed inset-x-0 bottom-0 z-30 border-t border-[#E5E5E5] bg-white/95 backdrop-blur"
+    class="fixed inset-x-0 bottom-0 z-30 border-t border-[#E5E5E5] bg-white/95 px-4 py-3.5 backdrop-blur sm:px-6"
     data-pagefind-ignore
   >
-    <div class="mx-auto max-w-[960px] px-4 py-3.5 sm:px-6">
+    <div class="mx-auto max-w-[1336px]">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2 text-[13px]">
           <span class="font-bold text-[#242424]" id="ip-selected-summary">

@@ -119,9 +119,10 @@ if (kind === 'guide' && guide) {
   ogType="article"
   hideFooter
 >
-  <div class="mx-auto flex max-w-[1336px] justify-center">
-    <div class="min-w-0 flex-1 border-[#F2F2F2] px-4 pb-16 pt-8 sm:px-6 lg:border-r lg:pr-12">
-      <div class="mx-auto max-w-[728px]" data-pagefind-body>
+  <div class="px-4 sm:px-6">
+    <div class="mx-auto flex max-w-[1336px]">
+      <div class="min-w-0 flex-1 border-[#F2F2F2] pb-16 pt-8 lg:border-r lg:pr-8 xl:pr-12">
+        <div class="w-full" data-pagefind-body>
         <nav aria-label="Breadcrumb" class="text-[13px] text-[#6B6B6B]" data-pagefind-ignore>
           <ol class="flex flex-wrap items-center gap-1.5">
             <li><a href="/" class="hover:text-[#242424] hover:underline">{ui.breadcrumbHome}</a></li>
@@ -330,5 +331,6 @@ if (kind === 'guide' && guide) {
       topics={topics}
       tutorialSeries={tutorialSeries}
     />
+    </div>
   </div>
 </BaseLayout>

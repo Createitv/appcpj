@@ -4,10 +4,10 @@ const isCn = siteConfig.target === 'cn';
 ---
 
 <footer
-  class="mt-12 border-t border-[#F2F2F2] bg-white py-6 text-[12px] text-[#6B6B6B]"
+  class="mt-12 border-t border-[#F2F2F2] bg-white px-4 py-6 text-[12px] text-[#6B6B6B] sm:px-6"
   data-pagefind-ignore
 >
-  <div class="mx-auto flex max-w-[1336px] flex-wrap items-center justify-between gap-4 px-6">
+  <div class="mx-auto flex max-w-[1336px] flex-wrap items-center justify-between gap-4">
     <span>{siteConfig.organizationName}</span>
     <div class="flex flex-wrap items-center gap-4">
       <a href="/ai/" class="hover:text-[#242424]">{isCn ? 'AI 产品' : 'AI Tools'}</a>

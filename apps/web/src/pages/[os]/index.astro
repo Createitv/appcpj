@@ -106,10 +106,11 @@ const jsonLd = buildListPageGraph(
   jsonLd={jsonLd}
   hideFooter
 >
-  <div class="mx-auto flex max-w-[1336px] justify-center">
-    <!-- Left Main Column (Medium Topic Portal Anatomy) -->
-    <div class="min-w-0 flex-1 border-[#F2F2F2] px-4 pb-16 pt-6 sm:px-6 lg:border-r lg:pr-12">
-      <div class="mx-auto max-w-[728px]">
+  <div class="px-4 sm:px-6">
+    <div class="mx-auto flex max-w-[1336px]">
+      <!-- Left Main Column (Medium Topic Portal Anatomy) -->
+      <div class="min-w-0 flex-1 border-[#F2F2F2] pb-16 pt-6 lg:border-r lg:pr-8 xl:pr-12">
+        <div class="w-full">
         <!-- 1. Top Horizontal Pill Carousel (Active OS pill filled #242424) -->
         <TopicPillCarousel activePath={`/${os}/`} categories={categories} />
 
@@ -293,5 +294,6 @@ const jsonLd = buildListPageGraph(
       topics={topics}
       tutorialSeries={tutorialSeries}
     />
+    </div>
   </div>
 </BaseLayout>

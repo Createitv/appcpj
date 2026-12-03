@@ -53,9 +53,10 @@ const jsonLd = buildListPageGraph(
   jsonLd={jsonLd}
   hideFooter
 >
-  <div class="mx-auto flex max-w-[1336px] justify-center">
-    <div class="min-w-0 flex-1 border-[#F2F2F2] px-4 pb-16 pt-8 sm:px-6 lg:border-r lg:pr-12">
-      <article data-pagefind-body class="mx-auto max-w-[728px]">
+  <div class="px-4 sm:px-6">
+    <div class="mx-auto flex max-w-[1336px]">
+      <div class="min-w-0 flex-1 border-[#F2F2F2] pb-16 pt-8 lg:border-r lg:pr-8 xl:pr-12">
+        <article data-pagefind-body class="w-full">
         <header class="border-b border-[#F2F2F2] pb-8">
           <div class="flex flex-wrap items-center gap-2.5 text-[13px] text-[#6B6B6B]">
             <span class="inline-flex items-center gap-1 rounded-full bg-[#F2F2F2] px-3 py-1 font-medium text-[#242424]">
@@ -91,5 +92,6 @@ const jsonLd = buildListPageGraph(
       topics={topics}
       tutorialSeries={tutorialSeries}
     />
+    </div>
   </div>
 </BaseLayout>

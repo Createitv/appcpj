@@ -19,9 +19,10 @@ const pageDescription = isCn
   canonicalPath="/submit/"
   robots="noindex, follow"
 >
-  <div
-    class="mx-auto max-w-[728px] px-4 pb-16 pt-8 sm:px-6"
-    data-submit-page
+  <div class="px-4 sm:px-6">
+    <div
+      class="mx-auto max-w-[1336px] pb-16 pt-8"
+      data-submit-page
     data-default-nick={isCn ? '成员' : 'Member'}
     data-default-avatar={isCn ? '我' : 'M'}
     data-empty-msg={isCn ? '你还没有提交过软件推荐，填写上方表单即可发起第一条投稿。' : 'No submissions yet. Use the form above to submit your first product.'}
@@ -353,6 +354,7 @@ const pageDescription = isCn
         </h2>
         <div id="my-submissions-list" class="mt-4 divide-y divide-[#F2F2F2] border-t border-[#F2F2F2]"></div>
       </section>
+    </div>
     </div>
   </div>
 
