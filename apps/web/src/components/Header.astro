@@ -13,41 +13,29 @@ const collectionsHref =
   SITE_TARGET === 'global'
     ? '/collections/indie-essentials/'
     : '/collections/zhuangji-bibei/';
-const isTutorialsActive = currentPath.startsWith('/tutorials');
-const isCollectionsActive = currentPath.startsWith('/collections');
 const isSubmitActive = currentPath.startsWith('/submit');
-
-const partitionNavItems: Array<{ label: string; href: string; highlight?: boolean }> = isCn
-  ? [
-      { label: '精选首页', href: '/' },
-      { label: 'AI 产品', href: '/ai/', highlight: true },
-      { label: '浏览器插件', href: '/extensions/', highlight: true },
-      { label: 'Windows', href: '/windows/' },
-      { label: 'macOS', href: '/macos/' },
-      { label: 'iOS', href: '/ios/' },
-      { label: 'Android', href: '/android/' },
-      { label: 'Linux', href: '/linux/' },
-      { label: '开源免费', href: '/open-source/' },
-      { label: '视频教程', href: '/tutorials/' },
-      { label: '一键装机', href: '/install-pack/' },
-      { label: '软件平替', href: '/alternatives/' },
-      { label: '软件PK', href: '/vs/' },
-    ]
-  : [
-      { label: 'Home', href: '/' },
-      { label: 'AI Tools', href: '/ai/', highlight: true },
-      { label: 'Extensions', href: '/extensions/', highlight: true },
-      { label: 'Windows', href: '/windows/' },
-      { label: 'macOS', href: '/macos/' },
-      { label: 'iOS', href: '/ios/' },
-      { label: 'Android', href: '/android/' },
-      { label: 'Linux', href: '/linux/' },
-      { label: 'Open Source', href: '/open-source/' },
-      { label: 'Courses', href: '/tutorials/' },
-      { label: 'Install Pack', href: '/install-pack/' },
-      { label: 'Alternatives', href: '/alternatives/' },
-      { label: 'Compare', href: '/vs/' },
-    ];
+const categoryItems = [
+  { label: isCn ? 'AI 产品' : 'AI Tools', href: '/ai/' },
+  { label: isCn ? '浏览器插件' : 'Extensions', href: '/extensions/' },
+  ...['windows', 'macos', 'ios', 'android', 'linux'].map((os) => ({ label: formatOsLabel(os as PlatformOS), href: `/${os}/` })),
+  { label: isCn ? '开源免费' : 'Open Source', href: '/open-source/' },
+];
+const contentItems = [
+  { label: isCn ? '软件评荐' : 'Software Reviews', href: '/' },
+  { label: isCn ? '软件平替' : 'Alternatives', href: '/alternatives/' },
+  { label: isCn ? '软件 PK' : 'Compare', href: '/vs/' },
+];
+const navGroups = [
+  { label: isCn ? '软件分类' : 'Software', items: categoryItems, contentItems },
+  { label: isCn ? '教程' : 'Tutorials', items: [
+    { label: isCn ? '系列教程' : 'Video Courses', href: '/tutorials/' },
+    { label: isCn ? '视频教程' : 'Walkthroughs', href: '/videos/' },
+  ] },
+  { label: isCn ? '装机清单' : 'Setup', items: [
+    { label: isCn ? '装机合集' : 'Collections', href: collectionsHref },
+    { label: isCn ? '一键装机' : 'Install Pack', href: '/install-pack/' },
+  ] },
+];
 
 function isPartitionActive(href: string): boolean {
   if (href === '/') return currentPath === '/' || currentPath === '';
@@ -60,8 +48,8 @@ function isPartitionActive(href: string): boolean {
   data-pagefind-ignore
 >
   <!-- Top Bar (57px pure-white Medium header) -->
-  <div class="h-[57px] border-b border-[#F2F2F2] px-4 sm:px-6">
-    <div class="mx-auto flex h-full max-w-[1336px] items-center justify-between gap-4">
+  <div class="h-[57px] border-b border-[#F2F2F2] px-4 max-[380px]:h-auto max-[380px]:py-2 sm:px-6">
+    <div class="mx-auto flex h-full max-w-[1336px] items-center justify-between gap-4 max-[380px]:flex-wrap max-[380px]:gap-2">
       <!-- Left: Editorial Serif Wordmark + Immediately Adjacent #F9F9F9 Pill Search Bar -->
       <div class="flex min-w-0 items-center gap-4">
         <a
@@ -138,36 +126,12 @@ function isPartitionActive(href: string): boolean {
       </div>
 
       <!-- Right: Clean Medium-style Nav Actions -->
-      <nav aria-label="Header Actions" class="flex shrink-0 items-center gap-3 sm:gap-5">
-        <a
-          href="/tutorials/"
-          class:list={[
-            'hidden lg:inline-flex items-center gap-1.5 text-[14px] transition-colors',
-            isTutorialsActive ? 'font-medium text-[#242424]' : 'text-[#6B6B6B] hover:text-[#242424]',
-          ]}
-        >
-          <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <polygon points="10 8.5 16 12 10 15.5" fill="currentColor" stroke="none" />
-          </svg>
-          <span>{isCn ? '系列教程' : 'Video Courses'}</span>
-        </a>
-
-        <a
-          href={collectionsHref}
-          class:list={[
-            'hidden md:inline-flex items-center gap-1.5 text-[14px] transition-colors',
-            isCollectionsActive ? 'font-medium text-[#242424]' : 'text-[#6B6B6B] hover:text-[#242424]',
-          ]}
-        >
-          <span>{ui.headerCollectionsBtn}</span>
-        </a>
-
+      <nav aria-label="Header Actions" class="flex shrink-0 items-center gap-3 max-[380px]:w-full max-[380px]:justify-end sm:gap-5">
         <a
           href="/submit/"
           data-header-submit-cta
           class:list={[
-            'hidden sm:inline-flex items-center gap-1 text-[14px] transition-colors',
+            'inline-flex items-center gap-1 text-[12px] sm:text-[14px] transition-colors',
             isSubmitActive ? 'font-medium text-[#242424]' : 'text-[#6B6B6B] hover:text-[#242424]',
           ]}
         >
@@ -192,7 +156,9 @@ function isPartitionActive(href: string): boolean {
           <button
             type="button"
             id="header-user-menu-btn"
-            class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#E5E5E5] bg-white py-1 pl-1 pr-3 text-[13px] font-medium text-[#242424] transition-colors hover:border-[#242424]"
+            aria-label={isCn ? '打开账户菜单' : 'Open account menu'}
+            aria-expanded="false"
+            class="inline-flex cursor-pointer items-center justify-center rounded-full border border-[#E5E5E5] bg-white p-1 text-[13px] text-[#242424] hover:border-[#242424]"
           >
             <span
               id="header-user-avatar"
@@ -204,7 +170,7 @@ function isPartitionActive(href: string): boolean {
             <span
               id="header-user-nickname"
               data-default-nick={isCn ? '成员' : 'Member'}
-              class="hidden max-w-[96px] truncate sm:inline"
+              class="sr-only"
             >
               {isCn ? '成员' : 'Member'}
             </span>
@@ -272,34 +238,37 @@ function isPartitionActive(href: string): boolean {
     aria-label={isCn ? '全站分区导航' : 'Site Partitions'}
     class="bg-white px-4 sm:px-6"
   >
-    <div class="no-scrollbar mx-auto flex max-w-[1336px] items-center gap-5 overflow-x-auto text-[13.5px] sm:gap-6">
-      {
-        partitionNavItems.map((item) => {
-          const active = isPartitionActive(item.href);
-          return (
-            <a
-              href={item.href}
-              aria-current={active ? 'page' : undefined}
-              class:list={[
-                'relative shrink-0 whitespace-nowrap py-2.5 transition-colors',
-                active
-                  ? 'border-b-2 border-[#242424] font-semibold text-[#242424]'
-                  : item.highlight
-                    ? 'border-b-2 border-transparent font-medium text-[#242424] hover:border-[#E5E5E5]'
-                    : 'border-b-2 border-transparent text-[#6B6B6B] hover:text-[#242424]',
-              ]}
-            >
-              {item.label}
-            </a>
-          );
-        })
-      }
+    <div class="mx-auto flex max-w-[1336px] items-center gap-5 text-[13.5px] sm:gap-6">
+      <a href="/" aria-current={isPartitionActive('/') ? 'page' : undefined}
+        class:list={['shrink-0 border-b-2 py-2.5', isPartitionActive('/') ? 'border-[#242424] font-semibold text-[#242424]' : 'border-transparent text-[#6B6B6B]']}>{isCn ? '首页' : 'Home'}</a>
+      {navGroups.map((group, index) => (
+        <details name="main-navigation" class="relative">
+          <summary class:list={['cursor-pointer list-none whitespace-nowrap border-b-2 py-2.5', group.items.some((item) => isPartitionActive(item.href)) ? 'border-[#242424] font-semibold text-[#242424]' : 'border-transparent text-[#6B6B6B]']}>
+            {group.label} <span aria-hidden="true" class="text-[10px]">⌄</span>
+          </summary>
+          <div class:list={['absolute top-full z-50 max-h-[70vh] w-44 overflow-y-auto rounded-lg border border-[#E5E5E5] bg-white p-2 shadow-sm', index === 2 ? 'right-0 sm:left-0 sm:right-auto' : 'left-0']}>
+            {group.items.map((item) => <a href={item.href} aria-current={isPartitionActive(item.href) ? 'page' : undefined} class="block rounded px-3 py-2 text-[#242424] hover:bg-[#F9F9F9]">{item.label}</a>)}
+            {group.contentItems && <div class="mt-1 border-t border-[#F2F2F2] pt-1">
+              <p class="px-3 py-1 text-[11px] text-[#6B6B6B]">{isCn ? '内容类型' : 'Content'}</p>
+              {group.contentItems.map((item) => <a href={item.href} class="block rounded px-3 py-2 text-[#242424] hover:bg-[#F9F9F9]">{item.label}</a>)}
+            </div>}
+          </div>
+        </details>
+      ))}
     </div>
   </nav>
 </header>
 
 <script is:inline>
   (() => {
+    document.addEventListener('click', (event) => {
+      document.querySelectorAll('details[name="main-navigation"]').forEach((menu) => {
+        if (!menu.contains(event.target)) menu.open = false;
+      });
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') document.querySelectorAll('details[name="main-navigation"]').forEach((menu) => { menu.open = false; });
+    });
     // 1. Inline Pagefind Search Dropdown + /?q= Auto-Execute (Google Sitelinks SearchBox + OpenSearch)
     const input = document.getElementById('medium-header-search');
     const searchForm = document.getElementById('medium-header-search-form');
@@ -454,6 +423,7 @@ function isPartitionActive(href: string): boolean {
     menuBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
       userDropdown?.classList.toggle('hidden');
+      menuBtn.setAttribute('aria-expanded', String(!userDropdown?.classList.contains('hidden')));
     });
 
     document.addEventListener('click', (e) => {

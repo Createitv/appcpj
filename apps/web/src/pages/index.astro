@@ -1,7 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import AppCard from '../components/AppCard.astro';
-import TopicPillCarousel from '../components/TopicPillCarousel.astro';
 import EditorialSidebar from '../components/EditorialSidebar.astro';
 import AppIcon from '../components/AppIcon.astro';
 import SparkleIcon from '../components/SparkleIcon.astro';
@@ -61,10 +60,7 @@ const digestParagraph =
       <!-- Left Main Column (flex-1, flush left with Header, vertical hairline divider on lg:) -->
       <div class="min-w-0 flex-1 border-[#F2F2F2] pb-16 pt-6 lg:border-r lg:pr-8 xl:pr-12">
         <div class="w-full">
-        <!-- 1. Top Horizontal Pill Carousel -->
-        <TopicPillCarousel activePath="/" categories={categories} />
-
-        <!-- 2. Medium Sticky Underline Feed Tab Bar -->
+        <!-- Focused editorial feed navigation -->
         <div
           class="no-scrollbar mt-4 flex items-center gap-7 overflow-x-auto border-b border-[#F2F2F2] text-[14px]"
           data-pagefind-ignore
@@ -73,34 +69,13 @@ const digestParagraph =
             href="#feed-stream"
             class="shrink-0 border-b border-[#242424] pb-3.5 font-medium text-[#242424]"
           >
-            {ui.tabForYou}
+            {SITE_TARGET === 'cn' ? '精选推荐' : 'Featured'}
           </a>
           <a
             href="#latest-stream"
             class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]"
           >
             {ui.tabLatest}
-          </a>
-          <a href="/ios/" class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]">
-            iOS
-          </a>
-          <a href="/windows/" class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]">
-            Windows
-          </a>
-          <a href="/macos/" class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]">
-            macOS
-          </a>
-          <a href="/android/" class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]">
-            Android
-          </a>
-          <a href="/linux/" class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]">
-            Linux
-          </a>
-          <a href="/tutorials/" class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]">
-            {SITE_TARGET === 'cn' ? '系列教程' : 'Courses'}
-          </a>
-          <a href="/videos/" class="shrink-0 pb-3.5 text-[#6B6B6B] transition-colors hover:text-[#242424]">
-            {ui.tabVideos}
           </a>
         </div>
 
