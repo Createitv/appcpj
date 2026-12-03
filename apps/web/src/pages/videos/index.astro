@@ -1,7 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import AppCard from '../../components/AppCard.astro';
-import TopicPillCarousel from '../../components/TopicPillCarousel.astro';
 import EditorialSidebar from '../../components/EditorialSidebar.astro';
 import { SITE_TARGET, siteConfig, ui } from '../../config/sites.js';
 import { getDataset } from '../../lib/cms.js';
@@ -36,7 +35,6 @@ const jsonLd = buildListPageGraph(
     <div class="mx-auto flex max-w-[1336px]">
       <div class="min-w-0 flex-1 border-[#F2F2F2] pb-16 pt-6 lg:border-r lg:pr-8 xl:pr-12">
         <div class="w-full">
-        <TopicPillCarousel activePath="/videos/" categories={categories} />
 
         <header class="border-b border-[#F2F2F2] pb-7 pt-8">
           <h1 class="editorial-h1 font-semibold">{ui.videosPageTitle}</h1>

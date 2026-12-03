@@ -2,7 +2,6 @@
 import type { Category, PlatformOS, SoftwareApp } from '@app-picks/shared';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import AppCard from '../../components/AppCard.astro';
-import TopicPillCarousel from '../../components/TopicPillCarousel.astro';
 import EditorialSidebar from '../../components/EditorialSidebar.astro';
 import { SITE_TARGET, formatOsLabel, siteConfig, ui } from '../../config/sites.js';
 import { getAllOsCategoryPairs, getDataset } from '../../lib/cms.js';
@@ -10,7 +9,7 @@ import { buildListPageGraph } from '../../lib/jsonld.js';
 import { getRobotsContent, isOsCategoryIndexable } from '../../lib/seo-gates.js';
 
 export async function getStaticPaths() {
-  const pairs = await getAllOsCategoryPairs();
+  const pairs = await getAllOsCategoryPairs(true);
   return pairs.map(({ os, category, apps }) => ({
     params: { os, category: category.slug },
     props: { os, category, apps },
@@ -64,7 +63,6 @@ const jsonLd = buildListPageGraph(
     <div class="mx-auto flex max-w-[1336px]">
       <div class="min-w-0 flex-1 border-[#F2F2F2] pb-16 pt-6 lg:border-r lg:pr-8 xl:pr-12">
         <div class="w-full">
-        <TopicPillCarousel activePath={`/${os}/`} categories={categories} />
 
         <nav aria-label="Breadcrumb" class="mt-6 text-[13px] text-[#6B6B6B]" data-pagefind-ignore>
           <ol class="flex flex-wrap items-center gap-1.5">
@@ -80,7 +78,7 @@ const jsonLd = buildListPageGraph(
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h1 class="editorial-h1 font-semibold">{osLabel} · {category.name}</h1>
             <span class="rounded-full bg-[#F9F9F9] px-3 py-1 font-mono text-[12px] text-[#6B6B6B] ring-1 ring-[#F2F2F2]">
-              {robots}
+              {apps.length} {ui.appsCountUnit}
             </span>
           </div>
           <p class="mt-2.5 text-[17px] leading-[26px] text-[#6B6B6B]">{category.description}</p>
@@ -96,6 +94,10 @@ const jsonLd = buildListPageGraph(
         </header>
 
         <section class="pt-2">
+          {apps.length === 0 && <div class="border-b border-[#F2F2F2] py-8 text-[15px] text-[#6B6B6B]" role="status">
+            <p>{SITE_TARGET === 'cn' ? '此平台分类暂无已收录的软件，欢迎稍后再来。' : 'No reviewed apps are available in this platform category yet.'}</p>
+            <a href={`/${os}/`} class="mt-3 inline-block text-[#242424] underline">{SITE_TARGET === 'cn' ? '查看此平台全部软件' : 'Browse all apps for this platform'}</a>
+          </div>}
           {apps.map((app) => <AppCard app={app} category={category} contextOs={os} />)}
         </section>
       </div>

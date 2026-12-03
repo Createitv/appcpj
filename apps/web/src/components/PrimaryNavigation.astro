@@ -1,0 +1,26 @@
+---
+interface Item { label: string; href: string }
+interface Props { items: Item[]; overflow: Item[]; currentPath: string; moreLabel: string }
+const { items, overflow, currentPath, moreLabel } = Astro.props;
+const active = (href: string) => href === '/' ? currentPath === '/' : currentPath.startsWith(href);
+const selectedOverflow = overflow.find((item) => active(item.href));
+---
+<nav aria-label={moreLabel === '更多' ? '一级分类' : 'Primary categories'} class="primary-navigation flex min-w-0 items-center gap-3 text-[13px] xl:gap-3.5">
+  <div class="no-scrollbar flex min-w-0 flex-1 items-center gap-4 overflow-x-auto xl:flex-none xl:gap-3.5" data-primary-scroll>
+    {items.map((item) => <a href={item.href} aria-current={active(item.href) ? 'page' : undefined}
+      class:list={['inline-flex shrink-0 items-center justify-center whitespace-nowrap border-b-2 py-3 transition-colors max-xl:min-w-[44px]', active(item.href) ? 'border-[#242424] font-semibold text-[#242424]' : 'border-transparent text-[#6B6B6B] hover:text-[#242424]']}>{item.label}</a>)}
+  </div>
+  <details name="main-navigation" class="relative shrink-0">
+    <summary aria-controls="primary-overflow-menu" class:list={['cursor-pointer list-none whitespace-nowrap border-b-2 py-3 max-xl:min-w-[44px]', selectedOverflow ? 'border-[#242424] font-semibold text-[#242424]' : 'border-transparent text-[#6B6B6B]']}>
+      {selectedOverflow?.label ?? moreLabel} <span aria-hidden="true">⌄</span>
+    </summary>
+    <div id="primary-overflow-menu" class="absolute right-0 top-full z-50 max-h-[70vh] w-44 overflow-y-auto overscroll-contain rounded-lg border border-[#E5E5E5] bg-white p-2 shadow-sm">
+      <div class="mb-1 border-b border-[#F2F2F2] pb-1 xl:hidden">
+        {items.map((item) => <a href={item.href} aria-current={active(item.href) ? 'page' : undefined}
+          class:list={['flex min-h-[44px] items-center rounded px-3 py-2 hover:bg-[#F9F9F9]', active(item.href) ? 'font-semibold text-[#242424]' : 'text-[#6B6B6B]']}>{item.label}</a>)}
+      </div>
+      {overflow.map((item) => <a href={item.href} aria-current={active(item.href) ? 'page' : undefined}
+        class:list={['flex items-center rounded px-3 py-2 hover:bg-[#F9F9F9] max-xl:min-h-[44px]', active(item.href) ? 'font-semibold text-[#242424]' : 'text-[#6B6B6B]']}>{item.label}</a>)}
+    </div>
+  </details>
+</nav>

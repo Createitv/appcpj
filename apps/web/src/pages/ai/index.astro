@@ -1,4 +1,5 @@
 ---
+import DirectoryFilter from '../../components/DirectoryFilter.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import AppCard from '../../components/AppCard.astro';
 import EditorialSidebar from '../../components/EditorialSidebar.astro';
@@ -56,22 +57,6 @@ const pageDescription = isCn
 const pageKeywords = isCn
   ? ['AI产品', '本地大模型', '开源AI工具', 'Cherry Studio', 'Ollama', 'LM Studio', 'Open WebUI', 'DeepSeek桌面客户端', '离线语音转文字', 'AI图片放大']
   : ['AI tools', 'local LLM', 'open source AI', 'Cherry Studio', 'Ollama', 'LM Studio', 'Open WebUI', 'Whisper transcription', 'AI upscaler'];
-
-const filterTabs = isCn
-  ? [
-      { key: 'all', label: '全部 AI 工具' },
-      { key: 'local', label: '本地离线模型' },
-      { key: 'multi', label: '多模型聚合' },
-      { key: 'oss', label: '开源免费' },
-      { key: 'media', label: '视觉与语音' },
-    ]
-  : [
-      { key: 'all', label: 'All AI Tools' },
-      { key: 'local', label: 'Local Offline LLM' },
-      { key: 'multi', label: 'Multi-Model Hub' },
-      { key: 'oss', label: 'Open Source' },
-      { key: 'media', label: 'Vision & Audio' },
-    ];
 
 function getFilterKeys(app: (typeof sortedAiApps)[number]): string {
   const keys = new Set<string>(['all']);
@@ -141,31 +126,6 @@ const jsonLd = buildListPageGraph(
             }
           </p>
 
-          <!-- Sub-filter Tabs -->
-          <div
-            class="no-scrollbar mt-6 flex items-center gap-2 overflow-x-auto"
-            role="tablist"
-            data-pagefind-ignore
-          >
-            {
-              filterTabs.map((tab, idx) => (
-                <button
-                  type="button"
-                  role="tab"
-                  data-ai-filter={tab.key}
-                  aria-selected={idx === 0 ? 'true' : 'false'}
-                  class:list={[
-                    'shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors',
-                    idx === 0
-                      ? 'bg-[#242424] text-white'
-                      : 'bg-[#F2F2F2] text-[#242424] hover:bg-[#E5E5E5]',
-                  ]}
-                >
-                  {tab.label}
-                </button>
-              ))
-            }
-          </div>
         </header>
 
         <!-- Answer-First Structured Comparison Table -->
@@ -190,7 +150,7 @@ const jsonLd = buildListPageGraph(
               <tbody>
                 {
                   sortedAiApps.map((app) => (
-                    <tr>
+                    <tr data-directory-row data-ai-keys={getFilterKeys(app)}>
                       <th scope="row">
                         <a
                           href={`/app/${app.slug}/`}
@@ -222,6 +182,7 @@ const jsonLd = buildListPageGraph(
             </span>
           </div>
 
+          <DirectoryFilter kind="ai" />
           <div id="ai-cards-list">
             {
               sortedAiApps.map((app) => (
@@ -261,34 +222,4 @@ const jsonLd = buildListPageGraph(
     </div>
   </div>
 
-  <script is:inline>
-    (() => {
-      const buttons = document.querySelectorAll('[data-ai-filter]');
-      const cards = document.querySelectorAll('[data-ai-card]');
-      const countEl = document.getElementById('ai-visible-count');
-      buttons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const key = btn.getAttribute('data-ai-filter') || 'all';
-          buttons.forEach((b) => {
-            const active = b === btn;
-            b.setAttribute('aria-selected', active ? 'true' : 'false');
-            b.classList.toggle('bg-[#242424]', active);
-            b.classList.toggle('text-white', active);
-            b.classList.toggle('bg-[#F2F2F2]', !active);
-            b.classList.toggle('text-[#242424]', !active);
-          });
-          let shown = 0;
-          cards.forEach((card) => {
-            const keys = (card.getAttribute('data-ai-keys') || '').split(',');
-            const match = key === 'all' || keys.includes(key);
-            card.classList.toggle('hidden', !match);
-            if (match) shown++;
-          });
-          if (countEl) {
-            countEl.textContent = countEl.textContent.replace(/^\d+/, String(shown));
-          }
-        });
-      });
-    })();
-  </script>
 </BaseLayout>

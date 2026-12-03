@@ -1,6 +1,8 @@
 ---
 import type { PlatformOS } from '@app-picks/shared';
-import { SITE_TARGET, formatOsLabel, ui } from '../config/sites.js';
+import { SITE_TARGET, ui } from '../config/sites.js';
+import { getDataset } from '../lib/cms.js';
+import PrimaryNavigation from './PrimaryNavigation.astro';
 
 interface Props {
   activeOs?: PlatformOS;
@@ -14,33 +16,49 @@ const collectionsHref =
     ? '/collections/indie-essentials/'
     : '/collections/zhuangji-bibei/';
 const isSubmitActive = currentPath.startsWith('/submit');
-const categoryItems = [
-  { label: isCn ? 'AI 产品' : 'AI Tools', href: '/ai/' },
-  { label: isCn ? '浏览器插件' : 'Extensions', href: '/extensions/' },
-  ...['windows', 'macos', 'ios', 'android', 'linux'].map((os) => ({ label: formatOsLabel(os as PlatformOS), href: `/${os}/` })),
-  { label: isCn ? '开源免费' : 'Open Source', href: '/open-source/' },
+const primaryItems = [
+  { label: isCn ? '精选' : 'Featured', href: '/' },
+  { label: 'AI', href: '/ai/' },
+  { label: 'Android', href: '/android/' },
+  { label: 'iOS', href: '/ios/' },
+  { label: 'macOS', href: '/macos/' },
+  { label: 'Windows', href: '/windows/' },
+  { label: isCn ? '插件' : 'Extensions', href: '/extensions/' },
 ];
-const contentItems = [
-  { label: isCn ? '软件评荐' : 'Software Reviews', href: '/' },
+const overflowItems = [
+  { label: 'Linux', href: '/linux/' },
+  { label: isCn ? '教程' : 'Tutorials', href: '/tutorials/' },
+  { label: isCn ? '装机清单' : 'Setup', href: '/install-pack/' },
+  { label: isCn ? '开源免费' : 'Open Source', href: '/open-source/' },
   { label: isCn ? '软件平替' : 'Alternatives', href: '/alternatives/' },
   { label: isCn ? '软件 PK' : 'Compare', href: '/vs/' },
 ];
-const navGroups = [
-  { label: isCn ? '软件分类' : 'Software', items: categoryItems, contentItems },
-  { label: isCn ? '教程' : 'Tutorials', items: [
-    { label: isCn ? '系列教程' : 'Video Courses', href: '/tutorials/' },
-    { label: isCn ? '视频教程' : 'Walkthroughs', href: '/videos/' },
-  ] },
-  { label: isCn ? '装机清单' : 'Setup', items: [
-    { label: isCn ? '装机合集' : 'Collections', href: collectionsHref },
-    { label: isCn ? '一键装机' : 'Install Pack', href: '/install-pack/' },
-  ] },
-];
-
-function isPartitionActive(href: string): boolean {
-  if (href === '/') return currentPath === '/' || currentPath === '';
-  return currentPath === href || currentPath.startsWith(href);
+if (currentPath.startsWith('/videos/')) overflowItems[1].href = '/videos/';
+if (currentPath.startsWith('/collections/')) overflowItems[2].href = collectionsHref;
+const { apps, categories } = await getDataset();
+type SecondaryItem = { label: string; href: string; filter?: string };
+let secondaryItems: SecondaryItem[] = [];
+if (activeOs) {
+  secondaryItems = [
+    { label: isCn ? '全部' : 'All', href: `/${activeOs}/` },
+    ...categories.filter((category) => apps.some((app) => app.platforms.includes(activeOs) && app.categorySlug === category.slug) || currentPath === `/${activeOs}/${category.slug}/`)
+      .map((category) => ({ label: category.name, href: `/${activeOs}/${category.slug}/` })),
+  ];
+} else if (currentPath.startsWith('/ai/')) {
+  secondaryItems = [
+    ['all', isCn ? '全部' : 'All'], ['local', isCn ? '本地离线模型' : 'Local models'],
+    ['multi', isCn ? '多模型聚合' : 'Multi-model'], ['oss', isCn ? '开源免费' : 'Open Source'],
+    ['media', isCn ? '视觉与语音' : 'Vision & Audio'],
+  ].map(([filter, label]) => ({ label, filter, href: filter === 'all' ? '/ai/' : `/ai/?filter=${filter}` }));
+} else if (currentPath.startsWith('/extensions/')) {
+  secondaryItems = [['all', isCn ? '全部' : 'All'], ['chrome', 'Chrome'], ['edge', 'Edge'], ['firefox', 'Firefox'], ['safari', 'Safari']]
+    .map(([filter, label]) => ({ label, filter, href: filter === 'all' ? '/extensions/' : `/extensions/?browser=${filter}` }));
+} else if (currentPath.startsWith('/tutorials/') || currentPath.startsWith('/videos/')) {
+  secondaryItems = [{ label: isCn ? '系列教程' : 'Courses', href: '/tutorials/' }, { label: isCn ? '视频教程' : 'Walkthroughs', href: '/videos/' }];
+} else if (currentPath.startsWith('/install-pack/') || currentPath.startsWith('/collections/')) {
+  secondaryItems = [{ label: isCn ? '一键装机' : 'Install Pack', href: '/install-pack/' }, { label: isCn ? '装机合集' : 'Collections', href: collectionsHref }];
 }
+
 ---
 
 <header
@@ -48,13 +66,13 @@ function isPartitionActive(href: string): boolean {
   data-pagefind-ignore
 >
   <!-- Top Bar (57px pure-white Medium header) -->
-  <div class="h-[57px] border-b border-[#F2F2F2] px-4 max-[380px]:h-auto max-[380px]:py-2 sm:px-6">
-    <div class="mx-auto flex h-full max-w-[1336px] items-center justify-between gap-4 max-[380px]:flex-wrap max-[380px]:gap-2">
+  <div class="border-b border-[#F2F2F2] px-4 sm:px-6">
+    <div class="mx-auto flex min-h-[57px] max-w-[1336px] flex-wrap items-center justify-between gap-x-3 gap-y-0 max-[380px]:pt-2 xl:flex-nowrap">
       <!-- Left: Editorial Serif Wordmark + Immediately Adjacent #F9F9F9 Pill Search Bar -->
-      <div class="flex min-w-0 items-center gap-4">
+      <div class="contents">
         <a
           href="/"
-          class="inline-flex shrink-0 items-center gap-2.5 no-underline transition-opacity hover:opacity-80"
+          class="inline-flex shrink-0 items-center gap-2.5 no-underline transition-opacity hover:opacity-80 max-xl:min-h-[44px]"
         >
           <img
             src="/favicon.svg"
@@ -67,12 +85,12 @@ function isPartitionActive(href: string): boolean {
           <span class="font-editorial-wordmark">{ui.wordmark}</span>
         </a>
 
-        <div class="relative hidden sm:block">
+        <div class="relative order-3 my-2 w-full xl:order-none xl:my-0 xl:w-[180px] xl:shrink-0 2xl:w-[200px]">
           <form
             id="medium-header-search-form"
             action="/"
             method="get"
-            class="flex h-[40px] w-[260px] items-center gap-2 rounded-full bg-[#F9F9F9] px-3.5 transition-colors focus-within:bg-[#F2F2F2] lg:w-[290px]"
+            class="flex h-[36px] w-full items-center gap-2 rounded-full bg-[#F9F9F9] px-3 transition-colors focus-within:bg-[#F2F2F2] max-xl:h-[44px]"
           >
             <svg
               class="h-4 w-4 shrink-0 text-[#6B6B6B]"
@@ -86,22 +104,6 @@ function isPartitionActive(href: string): boolean {
               <path d="m20 20-3.8-3.8" stroke-linecap="round" />
             </svg>
 
-            {
-              activeOs && (
-                <a
-                  href="/"
-                  title={ui.breadcrumbHome}
-                  class="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[12px] font-medium text-[#242424] ring-1 ring-[#E5E5E5] hover:bg-[#F2F2F2]"
-                >
-                  <span>
-                    {ui.searchInPrefix} {formatOsLabel(activeOs)}
-                  </span>
-                  <span aria-hidden="true" class="text-[#6B6B6B]">
-                    ×
-                  </span>
-                </a>
-              )
-            }
 
             <label for="medium-header-search" class="sr-only">{ui.searchPlaceholder}</label>
             <input
@@ -109,7 +111,8 @@ function isPartitionActive(href: string): boolean {
               name="q"
               type="search"
               autocomplete="off"
-              placeholder={activeOs ? '' : ui.searchPlaceholder}
+              aria-controls="medium-search-dropdown"
+              placeholder={ui.searchPlaceholder}
               data-no-results={ui.searchNoResults}
               data-hint={ui.searchHint}
               class="w-full min-w-0 bg-transparent text-[14px] text-[#242424] placeholder:text-[#6B6B6B] focus:outline-none"
@@ -118,20 +121,25 @@ function isPartitionActive(href: string): boolean {
 
           <div
             id="medium-search-dropdown"
-            class="hidden absolute left-0 top-[46px] z-50 max-h-[420px] w-[380px] overflow-y-auto rounded-xl border border-[#F2F2F2] bg-white p-2 shadow-sm"
-            role="listbox"
+            class="hidden absolute left-0 top-[46px] z-50 max-h-[420px] w-[min(380px,90vw)] overflow-y-auto rounded-xl border border-[#F2F2F2] bg-white p-2 shadow-sm"
+            role="region"
+            aria-label={isCn ? '搜索结果' : 'Search results'}
           >
           </div>
         </div>
       </div>
 
+      <div class="order-4 w-full xl:order-none xl:w-auto xl:min-w-0 xl:flex-1 xl:pl-2">
+        <PrimaryNavigation items={primaryItems} overflow={overflowItems} currentPath={currentPath} moreLabel={isCn ? '更多' : 'More'} />
+      </div>
+
       <!-- Right: Clean Medium-style Nav Actions -->
-      <nav aria-label="Header Actions" class="flex shrink-0 items-center gap-3 max-[380px]:w-full max-[380px]:justify-end sm:gap-5">
+      <nav aria-label="Header Actions" class="order-2 flex shrink-0 items-center gap-3 max-[380px]:w-full max-[380px]:justify-end xl:order-none">
         <a
           href="/submit/"
           data-header-submit-cta
           class:list={[
-            'inline-flex items-center gap-1 text-[12px] sm:text-[14px] transition-colors',
+            'inline-flex items-center gap-1 text-[12px] sm:text-[14px] transition-colors max-xl:min-h-[44px]',
             isSubmitActive ? 'font-medium text-[#242424]' : 'text-[#6B6B6B] hover:text-[#242424]',
           ]}
         >
@@ -146,7 +154,7 @@ function isPartitionActive(href: string): boolean {
           type="button"
           id="header-auth-login-btn"
           data-open-auth
-          class="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#242424] px-4 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-[#191919]"
+          class="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#242424] px-4 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-[#191919] max-xl:min-h-[44px]"
         >
           <span>{isCn ? '登录 / 注册' : 'Sign in / Sign up'}</span>
         </button>
@@ -158,7 +166,8 @@ function isPartitionActive(href: string): boolean {
             id="header-user-menu-btn"
             aria-label={isCn ? '打开账户菜单' : 'Open account menu'}
             aria-expanded="false"
-            class="inline-flex cursor-pointer items-center justify-center rounded-full border border-[#E5E5E5] bg-white p-1 text-[13px] text-[#242424] hover:border-[#242424]"
+            aria-controls="header-user-dropdown"
+            class="inline-flex cursor-pointer items-center justify-center rounded-full border border-[#E5E5E5] bg-white p-1 text-[13px] text-[#242424] hover:border-[#242424] max-xl:min-h-[44px] max-xl:min-w-[44px]"
           >
             <span
               id="header-user-avatar"
@@ -202,19 +211,19 @@ function isPartitionActive(href: string): boolean {
             <div class="py-1">
               <a
                 href="/account/"
-                class="block rounded-lg px-3 py-2 text-[13px] font-medium text-[#242424] no-underline hover:bg-[#F9F9F9]"
+                class="block min-h-[44px] rounded-lg px-3 py-2 text-[13px] font-medium text-[#242424] no-underline hover:bg-[#F9F9F9]"
               >
                 {isCn ? '个人中心' : 'Account Center'}
               </a>
               <a
                 href="/account/#likes"
-                class="block rounded-lg px-3 py-2 text-[13px] text-[#6B6B6B] no-underline hover:bg-[#F9F9F9] hover:text-[#242424]"
+                class="block min-h-[44px] rounded-lg px-3 py-2 text-[13px] text-[#6B6B6B] no-underline hover:bg-[#F9F9F9] hover:text-[#242424]"
               >
                 {isCn ? '我赞过的内容' : 'Liked Content'}
               </a>
               <a
                 href="/submit/"
-                class="block rounded-lg px-3 py-2 text-[13px] text-[#6B6B6B] no-underline hover:bg-[#F9F9F9] hover:text-[#242424]"
+                class="block min-h-[44px] rounded-lg px-3 py-2 text-[13px] text-[#6B6B6B] no-underline hover:bg-[#F9F9F9] hover:text-[#242424]"
               >
                 {isCn ? '推荐好软件' : 'Submit a Product'}
               </a>
@@ -223,7 +232,7 @@ function isPartitionActive(href: string): boolean {
             <button
               type="button"
               id="header-logout-btn"
-              class="block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-[13px] text-[#6B6B6B] hover:bg-[#F9F9F9] hover:text-[#242424]"
+              class="block min-h-[44px] w-full cursor-pointer rounded-lg px-3 py-2 text-left text-[13px] text-[#6B6B6B] hover:bg-[#F9F9F9] hover:text-[#242424]"
             >
               {isCn ? '退出登录' : 'Sign out'}
             </button>
@@ -233,30 +242,16 @@ function isPartitionActive(href: string): boolean {
     </div>
   </div>
 
-  <!-- Global Medium-Style Pure-White Partition Navigation Bar -->
-  <nav
-    aria-label={isCn ? '全站分区导航' : 'Site Partitions'}
-    class="bg-white px-4 sm:px-6"
-  >
-    <div class="mx-auto flex max-w-[1336px] items-center gap-5 text-[13.5px] sm:gap-6">
-      <a href="/" aria-current={isPartitionActive('/') ? 'page' : undefined}
-        class:list={['shrink-0 border-b-2 py-2.5', isPartitionActive('/') ? 'border-[#242424] font-semibold text-[#242424]' : 'border-transparent text-[#6B6B6B]']}>{isCn ? '首页' : 'Home'}</a>
-      {navGroups.map((group, index) => (
-        <details name="main-navigation" class="relative">
-          <summary class:list={['cursor-pointer list-none whitespace-nowrap border-b-2 py-2.5', group.items.some((item) => isPartitionActive(item.href)) ? 'border-[#242424] font-semibold text-[#242424]' : 'border-transparent text-[#6B6B6B]']}>
-            {group.label} <span aria-hidden="true" class="text-[10px]">⌄</span>
-          </summary>
-          <div class:list={['absolute top-full z-50 max-h-[70vh] w-44 overflow-y-auto rounded-lg border border-[#E5E5E5] bg-white p-2 shadow-sm', index === 2 ? 'right-0 sm:left-0 sm:right-auto' : 'left-0']}>
-            {group.items.map((item) => <a href={item.href} aria-current={isPartitionActive(item.href) ? 'page' : undefined} class="block rounded px-3 py-2 text-[#242424] hover:bg-[#F9F9F9]">{item.label}</a>)}
-            {group.contentItems && <div class="mt-1 border-t border-[#F2F2F2] pt-1">
-              <p class="px-3 py-1 text-[11px] text-[#6B6B6B]">{isCn ? '内容类型' : 'Content'}</p>
-              {group.contentItems.map((item) => <a href={item.href} class="block rounded px-3 py-2 text-[#242424] hover:bg-[#F9F9F9]">{item.label}</a>)}
-            </div>}
-          </div>
-        </details>
-      ))}
+  {secondaryItems.length > 0 && <nav aria-label={isCn ? '二级分类' : 'Secondary categories'} class="bg-white px-4 sm:px-6">
+    <div class="no-scrollbar mx-auto flex max-w-[1336px] items-center gap-5 overflow-x-auto text-[13px]" data-secondary-scroll>
+      {secondaryItems.map((item) => {
+        const active = item.filter ? item.filter === 'all' : currentPath === item.href || (item.href !== `/${activeOs}/` && currentPath.startsWith(item.href));
+        return <a href={item.href} data-directory-filter={item.filter} aria-current={active ? 'page' : undefined}
+          class:list={['inline-flex shrink-0 items-center justify-center whitespace-nowrap border-b-2 py-2.5 transition-colors max-xl:min-h-[44px] max-xl:min-w-[44px]', active ? 'border-[#242424] font-semibold text-[#242424]' : 'border-transparent text-[#6B6B6B] hover:text-[#242424]']}>{item.label}</a>;
+      })}
     </div>
-  </nav>
+  </nav>}
+
 </header>
 
 <script is:inline>
@@ -267,8 +262,27 @@ function isPartitionActive(href: string): boolean {
       });
     });
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') document.querySelectorAll('details[name="main-navigation"]').forEach((menu) => { menu.open = false; });
+      if (event.key === 'Escape') document.querySelectorAll('details[name="main-navigation"][open]').forEach((menu) => {
+        menu.open = false;
+        menu.querySelector('summary')?.focus();
+      });
     });
+    document.querySelectorAll('details[name="main-navigation"]').forEach((menu) => {
+      const summary = menu.querySelector('summary');
+      summary?.setAttribute('aria-expanded', String(menu.open));
+      menu.addEventListener('toggle', () => summary?.setAttribute('aria-expanded', String(menu.open)));
+      menu.addEventListener('focusout', () => requestAnimationFrame(() => {
+        if (!menu.contains(document.activeElement)) menu.open = false;
+      }));
+    });
+    function revealSelectedNavigation() {
+      document.querySelectorAll('[data-primary-scroll], [data-secondary-scroll]').forEach((strip) => {
+        const selected = strip.querySelector('[aria-current="page"]');
+        if (selected) strip.scrollLeft += selected.getBoundingClientRect().left - strip.getBoundingClientRect().left - 16;
+      });
+    }
+    revealSelectedNavigation();
+    window.addEventListener('resize', () => requestAnimationFrame(revealSelectedNavigation));
     // 1. Inline Pagefind Search Dropdown + /?q= Auto-Execute (Google Sitelinks SearchBox + OpenSearch)
     const input = document.getElementById('medium-header-search');
     const searchForm = document.getElementById('medium-header-search-form');
@@ -344,6 +358,15 @@ function isPartitionActive(href: string): boolean {
           dropdown.classList.add('hidden');
         }
       });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !dropdown.classList.contains('hidden')) {
+          dropdown.classList.add('hidden');
+          input.focus();
+        }
+      });
+      searchForm?.parentElement?.addEventListener('focusout', () => requestAnimationFrame(() => {
+        if (!searchForm.parentElement.contains(document.activeElement)) dropdown.classList.add('hidden');
+      }));
 
       // Auto-execute /?q=... query parameter for Google SearchAction & OpenSearch
       try {
@@ -366,6 +389,11 @@ function isPartitionActive(href: string): boolean {
     const ddEmailEl = document.getElementById('header-dropdown-email');
     const verifyEmailBtn = document.getElementById('header-verify-email-btn');
     const logoutBtn = document.getElementById('header-logout-btn');
+
+    function setUserMenuOpen(open) {
+      userDropdown?.classList.toggle('hidden', !open);
+      menuBtn?.setAttribute('aria-expanded', String(open));
+    }
 
     function maskEmail(email) {
       if (!email || !email.includes('@')) return '';
@@ -416,31 +444,40 @@ function isPartitionActive(href: string): boolean {
       } else {
         loginBtn?.classList.remove('hidden');
         menuWrap?.classList.add('hidden');
-        userDropdown?.classList.add('hidden');
+        setUserMenuOpen(false);
       }
     }
 
     menuBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
-      userDropdown?.classList.toggle('hidden');
-      menuBtn.setAttribute('aria-expanded', String(!userDropdown?.classList.contains('hidden')));
+      setUserMenuOpen(userDropdown?.classList.contains('hidden'));
     });
 
     document.addEventListener('click', (e) => {
       if (userDropdown && menuWrap && !menuWrap.contains(e.target)) {
-        userDropdown.classList.add('hidden');
+        setUserMenuOpen(false);
+      }
+    });
+    menuWrap?.addEventListener('focusout', () => requestAnimationFrame(() => {
+      if (!menuWrap.contains(document.activeElement)) setUserMenuOpen(false);
+    }));
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && userDropdown && !userDropdown.classList.contains('hidden')) {
+        setUserMenuOpen(false);
+        menuBtn?.focus();
       }
     });
 
     verifyEmailBtn?.addEventListener('click', () => {
-      userDropdown?.classList.add('hidden');
+      setUserMenuOpen(false);
       if (window.__apAuth && typeof window.__apAuth.openBindEmail === 'function') {
         window.__apAuth.openBindEmail();
       }
     });
 
     logoutBtn?.addEventListener('click', async () => {
-      userDropdown?.classList.add('hidden');
+      setUserMenuOpen(false);
       if (window.__apAuth && typeof window.__apAuth.logout === 'function') {
         await window.__apAuth.logout();
       } else {

@@ -1,0 +1,65 @@
+---
+import { SITE_TARGET } from '../config/sites.js';
+interface Props { kind: 'ai' | 'browser' }
+const { kind } = Astro.props;
+const isCn = SITE_TARGET === 'cn';
+---
+<p id="directory-empty" role="status" hidden class="border-t border-[#F2F2F2] py-8 text-[15px] text-[#6B6B6B]">
+  {isCn ? '当前筛选暂无已收录的软件，可选择「全部」查看现有内容。' : 'No reviewed apps match this filter yet. Choose All to browse the directory.'}
+  <a href={kind === 'ai' ? '/ai/' : '/extensions/'} data-directory-reset class="mt-3 flex min-h-[44px] items-center text-[#242424] underline">{isCn ? '重置筛选' : 'Reset filters'}</a>
+</p>
+<script is:inline define:vars={{ kind }}>
+  const initializeDirectory = () => {
+    const parameter = kind === 'ai' ? 'filter' : 'browser';
+    const cardAttribute = kind === 'ai' ? 'data-ai-card' : 'data-ext-card';
+    const keysAttribute = kind === 'ai' ? 'data-ai-keys' : 'data-browsers';
+    const links = [...document.querySelectorAll('[data-directory-filter]')];
+    const cards = [...document.querySelectorAll(`[${cardAttribute}]`)];
+    function apply() {
+      const requested = new URL(location.href).searchParams.get(parameter) || 'all';
+      const valid = links.some((link) => link.dataset.directoryFilter === requested);
+      const key = valid ? requested : 'all';
+      links.forEach((link) => {
+        const active = link.dataset.directoryFilter === key;
+        if (active) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('border-[#242424]', active);
+        link.classList.toggle('font-semibold', active);
+        link.classList.toggle('text-[#242424]', active);
+        link.classList.toggle('border-transparent', !active);
+        link.classList.toggle('text-[#6B6B6B]', !active);
+      });
+      let shown = 0;
+      cards.forEach((card) => {
+        const match = key === 'all' || (card.getAttribute(keysAttribute) || '').split(',').includes(key);
+        card.hidden = !match;
+        if (match) shown++;
+      });
+      document.querySelectorAll('[data-directory-row]').forEach((row) => {
+        row.hidden = key !== 'all' && !(row.getAttribute(keysAttribute) || '').split(',').includes(key);
+      });
+      const count = document.getElementById(kind === 'ai' ? 'ai-visible-count' : 'ext-visible-count');
+      if (count) count.textContent = count.textContent.replace(/\d+/, String(shown));
+      document.getElementById('directory-empty').hidden = shown > 0;
+      const selected = links.find((link) => link.getAttribute('aria-current') === 'page');
+      const strip = selected?.closest('[data-secondary-scroll]');
+      if (strip) strip.scrollLeft += selected.getBoundingClientRect().left - strip.getBoundingClientRect().left - 16;
+    }
+    links.forEach((link) => link.addEventListener('click', (event) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.pushState(null, '', link.href);
+      apply();
+    }));
+    document.querySelector('[data-directory-reset]')?.addEventListener('click', (event) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.pushState(null, '', event.currentTarget.href);
+      apply();
+    });
+    window.addEventListener('popstate', apply);
+    apply();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initializeDirectory, { once: true });
+  else initializeDirectory();
+</script>

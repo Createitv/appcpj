@@ -1,5 +1,6 @@
 ---
-import { ALL_BROWSERS, type BrowserTarget } from '@app-picks/shared';
+import type { BrowserTarget } from '@app-picks/shared';
+import DirectoryFilter from '../../components/DirectoryFilter.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import AppCard from '../../components/AppCard.astro';
 import EditorialSidebar from '../../components/EditorialSidebar.astro';
@@ -122,35 +123,6 @@ const jsonLd = buildListPageGraph(
             }
           </p>
 
-          <!-- Browser Compatibility Filter Pills -->
-          <div
-            class="no-scrollbar mt-6 flex items-center gap-2 overflow-x-auto"
-            role="tablist"
-            data-pagefind-ignore
-          >
-            <button
-              type="button"
-              role="tab"
-              data-browser-filter="all"
-              aria-selected="true"
-              class="shrink-0 cursor-pointer rounded-full bg-[#242424] px-3.5 py-1.5 text-[13px] font-medium text-white transition-colors"
-            >
-              {isCn ? '全部浏览器' : 'All Browsers'}
-            </button>
-            {
-              ALL_BROWSERS.map((b) => (
-                <button
-                  type="button"
-                  role="tab"
-                  data-browser-filter={b}
-                  aria-selected="false"
-                  class="shrink-0 cursor-pointer rounded-full bg-[#F2F2F2] px-3.5 py-1.5 text-[13px] font-medium text-[#242424] transition-colors hover:bg-[#E5E5E5]"
-                >
-                  {BROWSER_LABELS[b]}
-                </button>
-              ))
-            }
-          </div>
         </header>
 
         <!-- Answer-First Browser Extension Comparison Table -->
@@ -175,7 +147,7 @@ const jsonLd = buildListPageGraph(
               <tbody>
                 {
                   sortedExtApps.map((app) => (
-                    <tr>
+                    <tr data-directory-row data-browsers={(app.browsers?.length ? app.browsers : ['chrome', 'edge', 'firefox']).join(',')}>
                       <th scope="row">
                         <a
                           href={`/app/${app.slug}/`}
@@ -217,6 +189,7 @@ const jsonLd = buildListPageGraph(
             </span>
           </div>
 
+          <DirectoryFilter kind="browser" />
           <div id="ext-cards-list">
             {
               sortedExtApps.map((app) => {
@@ -260,34 +233,4 @@ const jsonLd = buildListPageGraph(
     </div>
   </div>
 
-  <script is:inline>
-    (() => {
-      const buttons = document.querySelectorAll('[data-browser-filter]');
-      const cards = document.querySelectorAll('[data-ext-card]');
-      const countEl = document.getElementById('ext-visible-count');
-      buttons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const browser = btn.getAttribute('data-browser-filter') || 'all';
-          buttons.forEach((b) => {
-            const active = b === btn;
-            b.setAttribute('aria-selected', active ? 'true' : 'false');
-            b.classList.toggle('bg-[#242424]', active);
-            b.classList.toggle('text-white', active);
-            b.classList.toggle('bg-[#F2F2F2]', !active);
-            b.classList.toggle('text-[#242424]', !active);
-          });
-          let shown = 0;
-          cards.forEach((card) => {
-            const list = (card.getAttribute('data-browsers') || '').split(',');
-            const match = browser === 'all' || list.includes(browser);
-            card.classList.toggle('hidden', !match);
-            if (match) shown++;
-          });
-          if (countEl) {
-            countEl.textContent = countEl.textContent.replace(/^\d+/, String(shown));
-          }
-        });
-      });
-    })();
-  </script>
 </BaseLayout>

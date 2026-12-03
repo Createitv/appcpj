@@ -373,7 +373,7 @@ export async function getAppsByOsAndCategory(
   return apps.filter((a) => a.platforms.includes(os) && a.categorySlug === categorySlug);
 }
 
-export async function getAllOsCategoryPairs(): Promise<
+export async function getAllOsCategoryPairs(includeEmpty = false): Promise<
   Array<{ os: PlatformOS; category: Category; apps: SoftwareApp[] }>
 > {
   const [apps, categories] = await Promise.all([getApps(), getCategories()]);
@@ -384,9 +384,7 @@ export async function getAllOsCategoryPairs(): Promise<
       const matched = apps.filter(
         (a) => a.platforms.includes(os) && a.categorySlug === category.slug,
       );
-      if (matched.length > 0) {
-        pairs.push({ os, category, apps: matched });
-      }
+      if (includeEmpty || matched.length > 0) pairs.push({ os, category, apps: matched });
     }
   }
   return pairs;
