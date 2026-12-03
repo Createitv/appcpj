@@ -8,6 +8,11 @@ on:
       - 'deploy/**'
       - '**.md'
   workflow_dispatch:
+    inputs:
+      web_only:
+        description: Build only the frontend (leave CMS unchanged)
+        type: boolean
+        default: true
 
 concurrency:
   group: sealos-images-${{ github.ref }}
@@ -23,6 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        exclude: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.web_only && '[{"image_name":"appcpj-cms"}]' || '[]') }}
         include:
           - image_name: appcpj-web
             dockerfile: apps/web/Dockerfile
